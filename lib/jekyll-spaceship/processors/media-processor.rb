@@ -40,8 +40,8 @@ module Jekyll::Spaceship
     def handle_normal_audio(element)
       handle_media(element, {
         media_type: 'audio',
-        host: '(https?:\\/\\/)?.*\\/',
-        id: '(.+?\\.(mp3|wav|ogg|mid|midi|aac|wma))'
+        host: '\\A(https?:\\/\\/)?[^?#]*\\/',
+        id: '([^/?#]+\\.(mp3|wav|ogg|mid|midi|aac|wma))(?=[?#]|\\z)'
       })
     end
 
@@ -53,8 +53,8 @@ module Jekyll::Spaceship
     def handle_normal_video(element)
       handle_media(element, {
         media_type: 'video',
-        host: '(https?:\\/\\/)?.*\\/',
-        id: '(.+?\\.(avi|mp4|webm|ogg|ogv|flv|mkv|mov|wmv|3gp|rmvb|asf))'
+        host: '\\A(https?:\\/\\/)?[^?#]*\\/',
+        id: '([^/?#]+\\.(avi|mp4|webm|ogg|ogv|flv|mkv|mov|wmv|3gp|rmvb|asf))(?=[?#]|\\z)'
       })
     end
 
