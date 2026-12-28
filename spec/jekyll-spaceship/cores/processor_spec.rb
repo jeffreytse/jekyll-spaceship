@@ -195,6 +195,11 @@ RSpec.describe Jekyll::Spaceship::Processor do
   end
 
   describe '.make_img_tag' do
+    it 'leaves an svg without a css class as it is' do
+      tag = described_class.make_img_tag('type' => 'image/svg+xml', 'body' => '<svg class="f"></svg>', 'class' => '')
+      expect(tag).to eq('<svg class="f"></svg>')
+    end
+
     it 'links to the url' do
       tag = described_class.make_img_tag('type' => 'url', 'body' => 'https://x/a.svg', 'class' => 'c')
       expect(tag).to eq('<img class="c" src="https://x/a.svg">')

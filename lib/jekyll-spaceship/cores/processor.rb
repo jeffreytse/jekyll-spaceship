@@ -325,6 +325,17 @@ module Jekyll::Spaceship
       end
     end
 
+    # Add css_class to an svg's attributes; an svg can already have a class
+    # (e.g. Mermaid's "flowchart"), and a second class attribute is dropped
+    def self.svg_attrs_with_class(attrs, css_class)
+      return attrs if css_class.nil? || css_class.empty?
+
+      existing = /\sclass="([^"]*)"/
+      return " class=\"#{css_class}\"#{attrs}" unless attrs.match?(existing)
+
+      attrs.sub(existing) { " class=\"#{css_class} #{Regexp.last_match(1)}\"" }
+    end
+
     def self.make_img_tag(data)
       css_class = data['class']
       type = data['type']
@@ -334,7 +345,7 @@ module Jekyll::Spaceship
       elsif type.include?('svg')
         body.gsub(/\<\?xml.*?\?>/, '')
           .gsub(/<!--[^\0]*?-->/, '')
-          .sub(/<svg /, "<svg class=\"#{css_class}\" ")
+          .sub(/<svg\b([^>]*)>/) { "<svg#{svg_attrs_with_class(Regexp.last_match(1), css_class)}>" }
       else
         body = Base64.encode64(body)
         body = "data:#{type};base64, #{body}"

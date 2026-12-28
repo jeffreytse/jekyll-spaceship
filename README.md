@@ -220,7 +220,9 @@ jekyll-spaceship:
       custom: ['@startuml', '@enduml']
     src: https://www.plantuml.com/plantuml/svg/
   mermaid-processor:
-    mode: default  # mode value 'pre-fetch' for fetching image at building stage
+    # 'pre-fetch' fetches the SVG while building; 'pre-build' and
+    # 'pre-build-inline' render it locally with Mermaid CLI (see below)
+    mode: default
     css:
       class: mermaid
     syntax:
@@ -228,6 +230,8 @@ jekyll-spaceship:
       custom: ['@startmermaid', '@endmermaid']
     config:
       theme: default
+    mmdc_args: []           # extra Mermaid CLI arguments for local modes
+    svg_dir: assets/mermaid # where 'pre-build' writes SVG files
     src: https://mermaid.ink/svg/
   media-processor:
     default:
@@ -756,6 +760,157 @@ pie title Pets adopted by volunteers
 Code above would be parsed as:
 
 ![Mermaid Diagram](https://user-images.githubusercontent.com/9413601/85282355-2e317300-b4be-11ea-9c30-8f9d61540d14.png)
+
+#### Local pre-build rendering
+
+Diagrams can be rendered on your machine or CI runner with
+[Mermaid CLI](https://github.com/mermaid-js/mermaid-cli) (`mmdc`) instead of
+mermaid.ink, so they don't depend on a third-party service and their source
+never leaves the build.
+
+Add Mermaid CLI to the site's `package.json` so builds use a reproducible
+version:
+
+```json
+{
+  "devDependencies": {
+    "@mermaid-js/mermaid-cli": "^11.16.0"
+  }
+}
+```
+
+Install it from `package-lock.json`, or generate/update the lock file when one
+does not exist:
+
+```sh
+npm ci
+# or: npm install
+```
+
+Jekyll Spaceship uses the site's own `node_modules/.bin/mmdc` first, then an
+`mmdc` found on `PATH` (for example after
+`npm install --global @mermaid-js/mermaid-cli`).
+
+Then enable local rendering in `_config.yml`:
+
+```yaml
+jekyll-spaceship:
+  mermaid-processor:
+    mode: pre-build
+```
+
+Two local output modes are available:
+
+| Mode | Output |
+|------|--------|
+| `pre-build` | Writes each diagram to an SVG file under `svg_dir` (default `assets/mermaid`) and links it with an `<img>` element. |
+| `pre-build-inline` | Embeds the complete `<svg>` element directly in the page. |
+
+The diagram's `config` is passed to Mermaid CLI as its configuration file, and
+each diagram gets its own SVG id, so several inline diagrams on one page keep
+their own styles. Rendered SVGs are kept in the build cache, so a diagram is
+only rendered again when its code, `config` or `mmdc_args` change.
+
+If `mmdc` is not installed or fails, a warning is logged and the diagram falls
+back to `pre-fetch`, then to the configured URL: a missing `mmdc` never breaks
+the build.
+
+##### GitHub Actions example
+
+This example uses Ubuntu 24.04 package names. Keep the package list aligned
+with the Linux image used by your workflow.
+
+```yaml
+name: Build Jekyll site
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+          bundler-cache: true
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+
+      - name: Install Chrome runtime libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libasound2t64 libatk-bridge2.0-0 libatk1.0-0 libcups2 \
+            libdrm2 libgbm1 libgtk-3-0 libnss3 libx11-xcb1 \
+            libxcomposite1 libxdamage1 libxfixes3 libxkbcommon0 libxrandr2
+
+      - name: Install Mermaid CLI
+        run: |
+          npm ci
+          # Optional if the npm install did not download a compatible browser:
+          npx puppeteer browsers install chrome
+
+      - name: Build site
+        run: bundle exec jekyll build
+```
+
+##### Passing extra `mmdc` arguments
+
+Use `mmdc_args` to pass additional Mermaid CLI arguments without a wrapper
+script in either local mode. For example, to select a Puppeteer configuration
+file while generating linked SVG files:
+
+```yaml
+jekyll-spaceship:
+  mermaid-processor:
+    mode: pre-build
+    mmdc_args:
+      - --puppeteerConfigFile
+      - .github/puppeteer-config.json
+```
+
+A failed local command still follows the normal local mode → `pre-fetch` →
+configured URL fallback chain.
+
+##### Troubleshooting local rendering
+
+###### `mmdc not found`
+
+Run `npm ci` or `npm install` in the site's source directory after adding
+`@mermaid-js/mermaid-cli` to its development dependencies. For a global
+installation, verify that `mmdc --version` works in the same shell that runs
+`bundle exec jekyll build`.
+
+###### `Puppeteer cannot launch headless Chrome`
+
+Mermaid CLI uses Puppeteer and Chrome. Linux runners and containers must have
+Chrome's shared-library dependencies installed. Consult the
+[Puppeteer troubleshooting guide](https://pptr.dev/troubleshooting) for the
+package list matching your Linux distribution. If Chrome itself is missing,
+`npx puppeteer browsers install chrome` can install a compatible browser.
+
+###### Chrome sandbox errors in CI
+
+Some restricted CI/container environments cannot use Chrome's sandbox. Create
+`puppeteer-config.json` only when the runner requires this workaround:
+
+```json
+{
+  "args": ["--no-sandbox", "--disable-setuid-sandbox"]
+}
+```
+
+Then pass it through `mmdc_args` as shown above. Mermaid CLI receives it as
+`--puppeteerConfigFile .github/puppeteer-config.json`. Disabling Chrome's
+sandbox reduces isolation, so use these flags only on trusted, isolated CI
+runners where sandboxing is unavailable.
 
 ### 5. Media Usage
 
