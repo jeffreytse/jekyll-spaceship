@@ -46,12 +46,10 @@ RSpec.describe Jekyll::Spaceship::MathjaxProcessor do
     end
 
     it 'keeps \\( \\) delimiters intact through kramdown' do
-      pending 'known bug: delimiter backslashes are not escaped, kramdown renders \\(a\\) as (a)'
       expect(markdown_to_html(escaped('\\(a\\)'))).to include('\\(a\\)')
     end
 
     it 'keeps \\[ \\] delimiters intact through kramdown' do
-      pending 'known bug: delimiter backslashes are not escaped, kramdown renders \\[a\\] as [a]'
       expect(markdown_to_html(escaped('\\[a\\]'))).to include('\\[a\\]')
     end
 
