@@ -25,7 +25,7 @@ module Jekyll::Spaceship
         self.handled = true
 
         css_class = CGI.escapeHTML(config['css']['class'].to_s)
-        src = CGI.escapeHTML("#{config['src']}#{emoji.image_filename}")
+        src = CGI.escapeHTML(File.join(config['src'].to_s, emoji.image_filename))
 
         # here is the replacement content
         "<img class=\"#{css_class}\""\
