@@ -129,6 +129,20 @@ Spaceship is a minimalistic, powerful and extremely customizable [Jekyll](https:
 ## Requirements
 
 - Ruby >= 2.3.0
+- Jekyll >= 3.6, < 5.0
+
+Every change is tested on these versions:
+
+| Ruby | Jekyll 3.10 (GitHub Pages) | Jekyll 4.4 |
+| ---- | :------------------------: | :--------: |
+| 3.2  | ✓                          | ✓          |
+| 3.3  | ✓                          | ✓          |
+| 3.4  | ✓                          | ✓          |
+| 4.0  | ✓                          | ✓          |
+
+Older versions within the requirements above should work, but they are not
+tested. Ruby 4.1 is not supported yet, because Jekyll's `eventmachine`
+dependency does not build on it.
 
 ## Installation
 
