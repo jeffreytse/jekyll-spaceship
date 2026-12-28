@@ -79,7 +79,7 @@ module PipelineHelpers
     processor.instance_variable_set(:@page, pipeline_page)
     unless processor.config.nil?
       config = Jekyll::Spaceship::Config.deep_merge(processor.config, overrides)
-      processor.instance_variable_set(:@config, Marshal.load(Marshal.dump(config)))
+      processor.instance_variable_set(:@config, processor.class.prepare_config(config))
     end
     processor
   end

@@ -41,7 +41,7 @@ module Jekyll::Spaceship
       self.initialize_register
       self.initialize_exclusions
       @logger = Logger.new(self.name)
-      @config = Config.store(self.filename, self.class.config)
+      @config = self.class.prepare_config(Config.store(self.filename, self.class.config))
       @handled_files = {}
     end
 
@@ -93,6 +93,28 @@ module Jekyll::Spaceship
     end
 
     def self.config
+    end
+
+    # The processor's config as used while building: a frozen copy, so no
+    # page can change it for the next, normalized by normalize_config.
+    def self.prepare_config(config)
+      return config if config.nil?
+
+      deep_freeze(normalize_config(Marshal.load(Marshal.dump(config))))
+    end
+
+    # Override to turn accepted shorthands into one canonical form once,
+    # when the config is loaded, instead of on every page.
+    def self.normalize_config(config)
+      config
+    end
+
+    def self.deep_freeze(value)
+      case value
+      when Hash then value.each_value { |v| deep_freeze(v) }
+      when Array then value.each { |v| deep_freeze(v) }
+      end
+      value.freeze
     end
 
     def next?
@@ -154,20 +176,19 @@ module Jekyll::Spaceship
       end
     end
 
-    # State a processor keeps between the markdown and html stages of a
-    # page, saved with cached results. nil when there is none.
-    def cache_state
-      nil
+    # State this processor keeps for the page being processed, shared by
+    # the page's markdown and html stages (e.g. definitions read in markdown
+    # and applied to html). Held by Manager, saved with cached results and
+    # released once the page is rendered. Keep it to plain data.
+    def page_state
+      Manager.page_state(@page, self.class.name)
     end
-
-    def restore_cache_state(state); end
 
     # Put the processor in the state it was in after processing the page
     # whose cached result is being reused.
-    def restore_from_cache(page, handled, state)
+    def restore_from_cache(page, handled)
       @page = page
       @handled = handled
-      restore_cache_state(state) unless state.nil?
     end
 
     def on_handle_html_block(content, type)

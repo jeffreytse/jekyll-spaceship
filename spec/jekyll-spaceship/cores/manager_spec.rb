@@ -38,6 +38,44 @@ RSpec.describe Jekyll::Spaceship::Manager do
     end
   end
 
+  describe 'page state' do
+    let(:a) { page }
+    let(:b) { page }
+
+    # stand-in pages have no site to build a cache key from, and no
+    # processors should run on them
+    before { Jekyll::Spaceship::Config.class_variable_get(:@@store)['cache'] = false }
+
+    around do |example|
+      saved = described_class.class_variable_get(:@@_processors)
+      described_class.class_variable_set(:@@_processors, [])
+      example.run
+    ensure
+      described_class.class_variable_set(:@@_processors, saved)
+    end
+
+    it 'is kept per page and per processor' do
+      described_class.page_state(a, 'P')['k'] = 1
+      expect(described_class.page_state(a, 'P')).to eq('k' => 1)
+      expect(described_class.page_state(b, 'P')).to eq({})
+      expect(described_class.page_state(a, 'Q')).to eq({})
+    end
+
+    it 'is released once the page is rendered' do
+      described_class.page_state(a, 'P')['k'] = 1
+      described_class.dispatch(a, :pages, :post_render)
+      expect(described_class.page_state(a, 'P')).to eq({})
+    end
+
+    it 'is kept between the markdown and html stages' do
+      p = page_class.new('x', '/site/index.md', { output_ext: '.html' })
+      p.define_singleton_method(:content) { 'x' }
+      described_class.page_state(p, 'P')['k'] = 1
+      described_class.dispatch(p, :pages, :pre_render)
+      expect(described_class.page_state(p, 'P')).to eq('k' => 1)
+    end
+  end
+
   describe '.document' do
     it 'parses the page output' do
       expect(described_class.document(page).at('p').text).to eq('x')

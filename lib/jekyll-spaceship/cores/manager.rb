@@ -9,6 +9,20 @@ module Jekyll::Spaceship
     @@_hooks = {}
     @@_processors = []
     @@_document = nil
+    @@_page_states = {}.compare_by_identity
+
+    # Per page, per processor state; see Processor#page_state.
+    def self.page_state(page, name)
+      (@@_page_states[page] ||= {})[name] ||= {}
+    end
+
+    def self.release_page_state(page)
+      @@_page_states.delete(page)
+    end
+
+    def self.clear_page_states
+      @@_page_states.clear
+    end
 
     def self.add(processor)
       # register for listening event
@@ -75,41 +89,42 @@ module Jekyll::Spaceship
     def self.dispatch(page, container, event)
       field = CACHED_EVENTS[event] if CACHED_CONTAINERS.include?(container)
       input = page.public_send(field) if field
-      unless field && input.is_a?(String) && Cache.enabled?
+      if field && input.is_a?(String) && Cache.enabled?
+        self.dispatch_cached(page, container, event, field, input)
+      else
         self.run_processors(page, container, event)
-        return self.after_processors(page)
       end
+      self.after_processors(page)
+    ensure
+      # the page is rendered: its processor state is no longer needed
+      self.release_page_state(page) if field == :output
+    end
 
+    def self.dispatch_cached(page, container, event, field, input)
       missed = false
-      key = Cache.page_key(page, event, input)
-      entry = Cache.fetch(key) do
+      entry = Cache.fetch(Cache.page_key(page, event, input)) do
         missed = true
         self.run_processors(page, container, event)
         self.cache_entry(page, field)
       end
       self.restore_entry(page, field, entry) unless missed
-      self.after_processors(page)
     end
 
     def self.cache_entry(page, field)
-      state = {}
-      @@_processors.each do |processor|
-        value = processor.cache_state
-        state[processor.class.name] = value unless value.nil?
-      end
       {
         'result' => page.public_send(field),
         'handled' => @@_processors.select(&:handled).map { |p| p.class.name },
-        'state' => state
+        # a copy: later stages may change the live state
+        'state' => Marshal.load(Marshal.dump(@@_page_states[page] || {}))
       }
     end
 
     def self.restore_entry(page, field, entry)
       page.public_send("#{field}=", entry['result'].dup)
+      @@_page_states[page] = Marshal.load(Marshal.dump(entry['state']))
       @@_processors.each do |processor|
-        name = processor.class.name
         processor.restore_from_cache(
-          page, entry['handled'].include?(name), entry['state'][name]
+          page, entry['handled'].include?(processor.class.name)
         )
       end
     end
@@ -237,4 +252,7 @@ module Jekyll::Spaceship
       end
     end
   end
+
+  # A failed render can leave state behind; start each build clean.
+  Jekyll::Hooks.register(:site, :after_reset) { Manager.clear_page_states }
 end
