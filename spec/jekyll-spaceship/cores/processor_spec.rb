@@ -178,5 +178,18 @@ RSpec.describe Jekyll::Spaceship::Processor do
       expect { expect(described_class.fetch_img_data('https://x/a.svg')).to be_nil }
         .to output(/nope/).to_stdout
     end
+
+    it 'requests each URL only once' do
+      stub_http('https://x/a.svg', body: '<svg></svg>', content_type: 'image/svg+xml')
+      2.times { described_class.fetch_img_data('https://x/a.svg') }
+      expect(Net::HTTP).to have_received(:get_response).once
+    end
+
+    it 'retries a URL whose request failed' do
+      stub_http('https://x/a.svg', body: 'nope', status: 500)
+      expect { 2.times { described_class.fetch_img_data('https://x/a.svg') } }
+        .to output(/nope.*nope/m).to_stdout
+      expect(Net::HTTP).to have_received(:get_response).twice
+    end
   end
 end

@@ -249,6 +249,10 @@ module Jekyll::Spaceship
     end
 
     def self.fetch_img_data(url)
+      Cache.fetch("img:#{url}") { request_img_data(url) }
+    end
+
+    def self.request_img_data(url)
       begin
         res = Net::HTTP.get_response URI(url)
         raise res.body unless res.is_a?(Net::HTTPSuccess)
