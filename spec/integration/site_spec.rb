@@ -6,6 +6,8 @@ require 'jekyll'
 require 'jekyll-spaceship'
 
 RSpec.describe 'building a site' do
+  include SiteHelpers
+
   LAYOUT = <<~HTML
     <!DOCTYPE html>
     <html><head><title>t</title></head>
@@ -42,6 +44,8 @@ RSpec.describe 'building a site' do
       'quiet' => true
     )
     begin
+      # processors registered by other builds in this process would run too
+      reset_spaceship_processors
       Jekyll::Site.new(config).process
     ensure
       html.define_singleton_method(:parse, original)
