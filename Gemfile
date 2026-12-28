@@ -13,10 +13,6 @@ gem "kramdown-parser-gfm"
 # default gem since Ruby 3.4, so Bundler would refuse to load it.
 gem "bigdecimal"
 
-# On Ruby 4, Bundler would otherwise pick google-protobuf 3.x (through
-# sass-embedded in Jekyll 4), which no longer compiles there.
-gem "google-protobuf", ">= 4.0" if RUBY_VERSION >= "4"
-
 install_if -> { Gem.win_platform? } do
   gem "tzinfo", "~> 1.2"
   gem "tzinfo-data"
