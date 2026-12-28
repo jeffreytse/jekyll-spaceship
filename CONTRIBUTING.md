@@ -97,7 +97,7 @@ apply the same check locally.
 | `master` | – | – | Released code only; every merge is tagged |
 | `develop` | `master` | – | Integration branch for the next release |
 | `feature/<name>` | `develop` | `develop` | New features, refactors and non-urgent fixes |
-| `release/<x.y.z>` | `develop` | `master` and `develop` | Stabilizing a release; bug fixes only |
+| `release-please--branches--master` | `master` | `master` | The release pull request, opened by release-please (see [Releasing](#releasing)) |
 | `hotfix/<x.y.z>` | `master` | `master` and `develop` | Urgent fixes to the released version |
 
 Open pull requests against `develop`, except hotfixes, which target
@@ -109,9 +109,10 @@ Open pull requests against `develop`, except hotfixes, which target
   single commit on `develop`. The squash commit subject is the pull request
   title (GitHub appends the number), so write the title as a Conventional
   Commit, e.g. `feat(search): add a search index`.
-- `release/*` and `hotfix/*` pull requests use a **merge commit**. Squashing
-  them would give `master` a commit that `develop` does not have, and every
-  release would need a back-merge.
+- `develop` → `master` and `hotfix/*` pull requests use a **merge commit**.
+  Squashing them would give `master` commits that `develop` doesn't have, and
+  would hide the commits release-please reads. The release pull request is
+  squash merged.
 - For stacked pull requests, retarget the dependent pull request to
   `develop` before deleting its base branch. Otherwise GitHub closes it.
 
@@ -131,16 +132,43 @@ Common types: `feat`, `fix`, `perf`, `refactor`, `test`, `docs`, `build`,
 
 Keep commits focused: one logical change per commit.
 
+Pull requests are squash merged, so their title becomes the commit that
+release-please reads for the changelog. A `pr-title` check makes sure it
+follows Conventional Commits.
+
 ## Releasing
 
-1. Branch `release/<x.y.z>` from `develop`, bump `lib/jekyll-spaceship/version.rb`
-   with a `chore(release): bump version to <x.y.z>` commit, and open a pull
-   request into `master`.
-2. Merge it with a merge commit, tag the merge commit `v<x.y.z>` and push the
-   tag. Then merge `master` back into `develop`.
-3. The `Release` workflow checks that the tag matches the version, runs the
-   suite and publishes the gem to RubyGems.org through trusted publishing.
-   No API key is needed.
+Releases are made by [release-please](https://github.com/googleapis/release-please)
+from the Conventional Commits on `master`. Only a maintainer starts one:
+nothing opens a release pull request on its own.
+
+1. **Bring `develop` into `master`.** Open a pull request from `develop`
+   into `master` and merge it with a merge commit.
+2. **Open the release pull request.** Run the workflow by hand: Actions →
+   release-please → Run workflow, or `gh workflow run release-please.yml`.
+   It opens, or updates, a pull request titled `chore(master): release X.Y.Z`
+   with:
+   - the next version, worked out from the commits since the last release
+     (`feat` bumps the minor version and `fix` the patch, while below 1.0).
+     To choose the version instead, fill in the workflow's **version** field,
+     e.g. `gh workflow run release-please.yml -f version=1.0.0`;
+   - its `CHANGELOG.md` entry;
+   - the bump of `VERSION` in `lib/jekyll-spaceship/version.rb`.
+3. **Release.** Merge that pull request. The workflow then:
+   - creates the `vX.Y.Z` tag and the GitHub release, with the changelog
+     as its notes;
+   - checks that the tag matches `VERSION`, runs the suite, and publishes
+     the gem to RubyGems.org through trusted publishing. No API key is
+     stored.
+4. **Merge `master` back into `develop`**, so `develop` gets the version
+   bump and the changelog.
+
+Don't edit `CHANGELOG.md` or `VERSION` by hand: release-please would
+overwrite them.
+
+The release pull request is opened with `GITHUB_TOKEN`, so CI doesn't run on
+it. Either add a `RELEASE_PLEASE_TOKEN` secret (a token that can open pull
+requests), or re-run the tests by hand before merging.
 
 ## Pull requests
 
