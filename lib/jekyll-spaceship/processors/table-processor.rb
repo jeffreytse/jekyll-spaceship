@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 require "ostruct"
-require "nokogiri"
 
 module Jekyll::Spaceship
   class TableProcessor < Processor
@@ -71,10 +70,7 @@ module Jekyll::Spaceship
       content
     end
 
-    def on_handle_html(content)
-      # use nokogiri to parse html content
-      doc = Nokogiri::HTML(content)
-
+    def on_handle_html_document(doc)
       data = self.table_scope_data
 
       # handle each table
@@ -107,8 +103,6 @@ module Jekyll::Spaceship
         end
         self.handled = true
       end
-
-      doc.to_html
     end
 
     def table_scope_data
@@ -320,7 +314,7 @@ module Jekyll::Spaceship
         .gsub(/&gt;/, '>')
       content = self.post_exclude(content)
       content = cvter.convert(content)
-      content = Nokogiri::HTML.fragment(content)
+      content = Html.fragment_for(cell, content)
       if content.children.first&.name == 'p'
         content = content.children
       end

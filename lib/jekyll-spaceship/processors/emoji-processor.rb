@@ -19,8 +19,8 @@ module Jekyll::Spaceship
       }
     end
 
-    def on_handle_html(content)
-      emoji_filter(content, config['exclude']) do |emoji|
+    def on_handle_html_document(doc)
+      emoji_filter(doc, config['exclude']) do |emoji|
         # mark current file has been handled
         self.handled = true
 
@@ -42,18 +42,13 @@ module Jekyll::Spaceship
 
     # Replace emoji markups (e.g. :smile:) in text nodes only, so that
     # attribute values, scripts and excluded nodes are never touched.
-    def emoji_filter(content, selector)
-      # use nokogiri to parse html
-      doc = Nokogiri::HTML(content)
-
-      body = doc.at('body')
-
+    def emoji_filter(doc, selector)
       # in case of a page has no the body node, especially when your
       # page's layout field of front matter is nil or unavailable
-      return content if body.nil?
+      body = Html.body(doc)
+      return if body.nil?
 
       excluded = excluded_text_nodes(body, selector)
-      replaced = false
 
       body.xpath('.//text()').each do |node|
         next if excluded.include?(node.pointer_id)
@@ -62,11 +57,8 @@ module Jekyll::Spaceship
         html = replace_emoji_text(node.content) { |emoji| yield emoji }
         next if html.nil?
 
-        node.replace(doc.fragment(html))
-        replaced = true
+        node.replace(Html.fragment_for(node, html))
       end
-
-      replaced ? doc.to_html : content
     end
 
     def excluded_text_nodes(body, selector)

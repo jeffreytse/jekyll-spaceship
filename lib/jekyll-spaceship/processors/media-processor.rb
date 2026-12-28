@@ -3,7 +3,6 @@
 require 'cgi'
 require 'uri'
 require 'net/http'
-require "nokogiri"
 
 module Jekyll::Spaceship
   class MediaProcessor < Processor
@@ -21,9 +20,7 @@ module Jekyll::Spaceship
       }
     end
 
-    def on_handle_html(content)
-      # use nokogiri to parse html content
-      doc = Nokogiri::HTML(content)
+    def on_handle_html_document(doc)
       # handle each img tag
       doc.css('img').each do |element|
         handle_normal_audio(element)
@@ -35,7 +32,6 @@ module Jekyll::Spaceship
         handle_spotify_podcast(element)
         handle_soundcloud(element)
       end
-      doc.to_html
     end
 
     # Examples:
@@ -203,9 +199,8 @@ module Jekyll::Spaceship
         " Here is a <a href=\"#{h cfg['src']}\">link to download the audio</a>"\
         " instead."\
         "</audio>"
-      doc = Nokogiri::HTML(html)
       return if element.parent.nil?
-      element.replace(doc.at('body').children.first)
+      element.replace(Html.fragment_for(element, html).children.first)
     end
 
     def handle_video(element, data)
@@ -222,9 +217,8 @@ module Jekyll::Spaceship
         " Here is a <a href=\"#{h cfg['src']}\">link to download the video</a>"\
         " instead."\
         "</video>"
-      doc = Nokogiri::HTML(html)
       return if element.parent.nil?
-      element.replace(doc.at('body').children.first)
+      element.replace(Html.fragment_for(element, html).children.first)
     end
 
     def handle_iframe(element, data)
@@ -241,9 +235,8 @@ module Jekyll::Spaceship
         " frameborder=\"#{h cfg['frameborder']}\""\
         " allowfullscreen>"\
         "</iframe>"
-      doc = Nokogiri::HTML(html)
       return if element.parent.nil?
-      element.replace(doc.at('body').children.first)
+      element.replace(Html.fragment_for(element, html).children.first)
     end
 
     def h(value)

@@ -52,13 +52,10 @@ module Jekyll::Spaceship
       content
     end
 
-    def on_handle_html(content)
-      # use nokogiri to parse html
-      doc = Nokogiri::HTML(content)
-
+    def on_handle_html_document(doc)
       head = doc.at('head')
-      return content if head.nil?
-      return content if not self.has_mathjax_expression? doc
+      return if head.nil?
+      return if not self.has_mathjax_expression? doc
 
       self.handled = true
 
@@ -71,8 +68,6 @@ module Jekyll::Spaceship
       config['src'].each do |src|
         head.add_child("<script src=\"#{src}\"></script>")
       end
-
-      doc.to_html
     end
 
     def has_mathjax_expression?(doc)
