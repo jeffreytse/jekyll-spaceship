@@ -190,7 +190,7 @@ module Jekyll::Spaceship
         if type == :code
           regex = /(((?<!\\)`+)\s*(\w*)((?:.|\n)*?)\2)/
         elsif type == :math
-          regex = /(((?<!\\)\${1,2})[^\n]*?\1)/
+          regex = /(((?<!\\)\${1,2})[^\n]*?\2)/
         elsif type == :liquid_filter
           regex = /((?<!\\)((\{\{[^\n]*?\}\})|(\{%[^\n]*?%\})))/
         end

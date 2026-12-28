@@ -9,6 +9,10 @@ RSpec.describe Jekyll::Spaceship::MathjaxProcessor do
     build_processor(described_class, config)
   end
 
+  it 'sees math in markdown: math is not among its exclusions' do
+    expect(mathjax.exclusions).to contain_exactly(:code, :liquid_filter)
+  end
+
   def head_scripts(html)
     parse_html(html).css('head script')
   end
