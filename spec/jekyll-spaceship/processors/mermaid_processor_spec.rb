@@ -101,7 +101,7 @@ RSpec.describe Jekyll::Spaceship::MermaidProcessor do
     it 'falls back to the image url when fetching fails' do
       stub_http(url, body: 'down', status: 500)
       html = nil
-      expect { html = render(markdown, 'mode' => 'pre-fetch') }.to output(/down/).to_stdout
+      expect(logged { html = render(markdown, 'mode' => 'pre-fetch') }).to match(/down/)
       expect(Nokogiri::HTML5.fragment(html).at('img')['src']).to eq(url)
     end
   end

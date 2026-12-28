@@ -76,6 +76,57 @@ RSpec.describe Jekyll::Spaceship::Manager do
     end
   end
 
+  describe 'processor errors' do
+    let(:failing) do
+      Class.new(Jekyll::Spaceship::Processor) do
+        def self.name
+          'Jekyll::Spaceship::BrokenProcessor'
+        end
+
+        def on_handle_html_document(_doc)
+          raise ArgumentError, 'boom'
+        end
+      end.new
+    end
+
+    around do |example|
+      saved = described_class.class_variable_get(:@@_processors)
+      described_class.class_variable_set(:@@_processors, [failing])
+      example.run
+    ensure
+      described_class.class_variable_set(:@@_processors, saved)
+    end
+
+    before { Jekyll::Spaceship::Config.class_variable_get(:@@store)['cache'] = false }
+
+    it 'names the processor and the page, keeping the original error' do
+      expect { described_class.dispatch(page, :pages, :post_render) }
+        .to raise_error(Jekyll::Spaceship::ProcessorError,
+                        'BrokenProcessor failed on /site/index.md: boom') { |e|
+          expect(e.cause).to be_a(ArgumentError)
+        }
+    end
+
+    it 'does not wrap an error twice' do
+      error = Jekyll::Spaceship::ProcessorError.new('inner')
+      expect { described_class.with_context(failing, page) { raise error } }
+        .to raise_error(error)
+    end
+
+    it 'names pages by their path relative to the site' do
+      doc = Struct.new(:relative_path).new('_posts/a.md')
+      expect(described_class.describe(doc)).to eq('_posts/a.md')
+      expect(described_class.describe(:other)).to eq('other')
+    end
+
+    it 'names the site for site level hooks' do
+      site = Jekyll::Site.allocate
+      allow(failing).to receive(:dispatch).and_raise(ArgumentError, 'boom')
+      expect { described_class.dispatch(site, :site, :post_write) }
+        .to raise_error(Jekyll::Spaceship::ProcessorError, /failed on the site: boom/)
+    end
+  end
+
   describe '.document' do
     it 'parses the page output' do
       expect(described_class.document(page).at('p').text).to eq('x')

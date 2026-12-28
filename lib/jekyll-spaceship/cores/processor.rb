@@ -1,6 +1,10 @@
 # frozen_string_literal: true
 
 module Jekyll::Spaceship
+  # Raised when a processor fails, naming the processor and the page; the
+  # original error is its cause.
+  class ProcessorError < StandardError; end
+
   class Processor
     DEFAULT_PRIORITY = 20
 
@@ -218,7 +222,7 @@ module Jekyll::Spaceship
       return if @handled_files.has_key? file
 
       @handled_files[file] = true
-      logger.log file
+      logger.debug file
     end
 
     # `[\s\S]` matches the same as `(?:.|\n)` without the slow alternation
@@ -315,8 +319,8 @@ module Jekyll::Spaceship
           'body' => content_body
         }
       rescue StandardError => msg
-        logger = Logger.new(self.class_name)
-        logger.log msg
+        Logger.new(self.class_name).warn msg
+        nil
       end
     end
 

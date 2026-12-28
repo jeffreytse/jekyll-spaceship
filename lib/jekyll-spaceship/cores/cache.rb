@@ -128,7 +128,7 @@ module Jekyll::Spaceship
       write_pack(path)
       @@dirty = false
     rescue StandardError => e
-      Logger.new('Cache').log "cache not saved: #{e.message}"
+      Logger.new('Cache').warn "cache not saved: #{e.message}"
     end
 
     def self.pack_path

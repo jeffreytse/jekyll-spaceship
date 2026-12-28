@@ -134,7 +134,9 @@ module Jekyll::Spaceship
       original = page.output if html
       # dispatch to each processor
       @@_processors.each do |processor|
-        processor.dispatch page, container, event
+        self.with_context(processor, page) do
+          processor.dispatch page, container, event
+        end
         break unless processor.next?
       end
       if html
@@ -146,6 +148,24 @@ module Jekyll::Spaceship
         end
         @@_document = nil
       end
+    end
+
+    # Name the processor and the page in errors from processor code.
+    def self.with_context(processor, page)
+      yield
+    rescue ProcessorError
+      raise
+    rescue StandardError => e
+      raise ProcessorError,
+            "#{processor.name} failed on #{describe(page)}: #{e.message}",
+            e.backtrace
+    end
+
+    def self.describe(page)
+      return 'the site' if page.is_a?(Jekyll::Site)
+      return page.relative_path if page.respond_to?(:relative_path) && page.relative_path
+
+      page.respond_to?(:path) ? page.path.to_s : page.to_s
     end
 
     def self.after_processors(page)
@@ -217,6 +237,17 @@ module Jekyll::Spaceship
       end
     end
 
+    def self.handle_html_block(processor, content, type)
+      content = processor.on_handle_html_block content, type
+      # dispatch to type handlers
+      method = "on_handle_#{type}"
+      return content unless processor.respond_to? method
+
+      content = processor.pre_exclude content
+      content = processor.send method, content
+      processor.post_exclude content
+    end
+
     def self.dispatch_html_block(page)
       doc = self.document(page)
       doc.css('script').each do |node|
@@ -228,14 +259,9 @@ module Jekyll::Spaceship
         @@_processors.each do |processor|
           next unless processor.process?
 
-          content = processor.on_handle_html_block content, type
-          # dispatch to type handlers
-          method = "on_handle_#{type}"
-          next unless processor.respond_to? method
-
-          content = processor.pre_exclude content
-          content = processor.send method, content
-          content = processor.post_exclude content
+          content = self.with_context(processor, page) do
+            self.handle_html_block(processor, content, type)
+          end
         end
 
         cvter = self.converter page, type
@@ -245,7 +271,9 @@ module Jekyll::Spaceship
         @@_processors.each do |processor|
           next unless processor.process?
 
-          content = processor.on_handle_html content
+          content = self.with_context(processor, page) do
+            processor.on_handle_html content
+          end
         end
         node.replace Html.fragment_for(node, content)
         self.touch_document(page)

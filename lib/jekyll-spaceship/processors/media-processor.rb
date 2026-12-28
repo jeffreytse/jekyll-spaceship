@@ -264,7 +264,7 @@ module Jekyll::Spaceship
         end
       rescue StandardError => msg
         data = url
-        logger.log msg
+        logger.warn msg
       end
       id
     end
