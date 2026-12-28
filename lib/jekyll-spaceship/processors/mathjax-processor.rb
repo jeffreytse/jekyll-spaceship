@@ -41,14 +41,16 @@ module Jekyll::Spaceship
             break is_excluded = true if expr.match(/#{pe}/)
           end
           next if is_excluded
+          # The last two subs double the backslash of \( \) and \[ \]
+          # delimiters, which kramdown otherwise treats as escaped brackets;
+          # they write 4 because the gsub below collapses "\\" to "\" in its
+          # replacement string. (No comments inside the chain: Ruby < 2.7
+          # rejects them before a leading-dot call.)
           escaped_expr = expr
             .gsub(/(?<!^)\\(?!\S$)/, '\\\\\\\\')
             .gsub(/(?<!\\)\$\$/, '\\\$\\\$')
             .gsub(/\\\\(?=\s)/, '\\\\\\\\\\')
             .gsub(/\\ /, '\\\\\\ ')
-            # \( \) and \[ \] delimiters need a doubled backslash, otherwise
-            # kramdown treats them as escaped brackets; 4 here because the
-            # gsub below collapses "\\" to "\" in its replacement string
             .sub(/\A\\(?=[(\[])/) { '\\' * 4 }
             .sub(/\\(?=[)\]]\z)/) { '\\' * 4 }
           content = content.gsub(expr, escaped_expr)
