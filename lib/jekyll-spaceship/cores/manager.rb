@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
 require 'nokogiri'
-require __dir__ + '/type'
-require __dir__ + '/html'
+require_relative 'type'
+require_relative 'html'
 
 module Jekyll::Spaceship
   class Manager
@@ -18,6 +18,7 @@ module Jekyll::Spaceship
         events = events.select do |event|
           next true if event.match(/^after/)
           next true if event.match(/^post/)
+
           next events.index(event.to_s.gsub(/^pre/, 'post').to_sym).nil?
         end
         events.each do |event|
@@ -59,6 +60,7 @@ module Jekyll::Spaceship
     def self.is_hooked?(container, event)
       hook_name = "#{container}_#{event}".to_sym
       return false if @@_hooks.has_key? hook_name
+
       @@_hooks[hook_name] = true
     end
 
@@ -83,6 +85,7 @@ module Jekyll::Spaceship
       @@_processors.each do |processor|
         next unless processor.handled
         next unless page.is_a? Jekyll::Document
+
         break page.data['excerpt'] = Jekyll::Excerpt.new(page)
       end
       # call on_handled
@@ -112,6 +115,7 @@ module Jekyll::Spaceship
     def self.touch_document(page)
       entry = @@_document
       return unless entry && entry[:page].equal?(page)
+
       entry[:dirty] = true
     end
 
@@ -119,6 +123,7 @@ module Jekyll::Spaceship
     def self.flush_document(page)
       entry = @@_document
       return unless entry && entry[:page].equal?(page) && entry[:dirty]
+
       page.output = Html.serialize(entry[:doc])
       entry[:output] = page.output
       entry[:dirty] = false
@@ -126,12 +131,14 @@ module Jekyll::Spaceship
 
     def self.ext(page)
       return unless page.respond_to? :path
+
       ext = page.path.match(/\.[^.]+$/)
       ext.to_s.rstrip
     end
 
     def self.output_ext(page)
       return unless page.respond_to? :url_placeholders
+
       page.url_placeholders[:output_ext]
     end
 
@@ -152,10 +159,12 @@ module Jekyll::Spaceship
         # dispatch to on_handle_html_block
         @@_processors.each do |processor|
           next unless processor.process?
+
           content = processor.on_handle_html_block content, type
           # dispatch to type handlers
           method = "on_handle_#{type}"
           next unless processor.respond_to? method
+
           content = processor.pre_exclude content
           content = processor.send method, content
           content = processor.post_exclude content
@@ -167,6 +176,7 @@ module Jekyll::Spaceship
         # dispatch to on_handle_html
         @@_processors.each do |processor|
           next unless processor.process?
+
           content = processor.on_handle_html content
         end
         node.replace Html.fragment_for(node, content)
