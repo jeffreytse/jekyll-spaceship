@@ -9,3 +9,4 @@
 /tmp/
 .DS_Store
 *.gem
+/spec/examples.txt
