@@ -207,7 +207,10 @@ module Jekyll::Spaceship
       span_cell = scope.table.span_row_cells[scope.row.col_index]
       if span_cell and cell.inner_html.match(/^\s*\^{2}/)
         cell.inner_html = cell.inner_html.gsub(/^\s*\^{2}/, '')
-        span_cell.inner_html += "\n<br>\n#{cell.inner_html}"
+        # an empty merged cell only extends the rowspan
+        unless cell.inner_html.strip.empty?
+          span_cell.inner_html += "\n<br>\n#{cell.inner_html}"
+        end
         rowspan = span_cell.get_attribute('rowspan') || 1
         rowspan = rowspan.to_i + 1
         span_cell.set_attribute('rowspan', "#{rowspan}")

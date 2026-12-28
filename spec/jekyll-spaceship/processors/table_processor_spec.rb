@@ -69,7 +69,6 @@ RSpec.describe Jekyll::Spaceship::TableProcessor do
     end
 
     it 'does not append an empty line break for an empty ^^ cell' do
-      pending 'known bug: handle_rowspan appends "<br>" even when the merged cell is empty'
       expect(body_rows(markdown).first.at('td').inner_html.strip).to eq('x')
     end
   end

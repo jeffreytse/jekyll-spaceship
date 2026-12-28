@@ -56,8 +56,6 @@ RSpec.describe 'Table usage (README)' do
     end
 
     it 'does not add line breaks for empty merged cells' do
-      pending 'known bug: merging an empty ^^ cell appends "\n<br>\n" ' \
-              '(TableProcessor#handle_rowspan), leaving trailing <br>s'
       expect(cells(rows(doc)[0]).first.css('br')).to be_empty
     end
   end
