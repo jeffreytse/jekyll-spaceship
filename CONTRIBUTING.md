@@ -131,6 +131,17 @@ Common types: `feat`, `fix`, `perf`, `refactor`, `test`, `docs`, `build`,
 
 Keep commits focused: one logical change per commit.
 
+## Releasing
+
+1. Branch `release/<x.y.z>` from `develop`, bump `lib/jekyll-spaceship/version.rb`
+   with a `chore(release): bump version to <x.y.z>` commit, and open a pull
+   request into `master`.
+2. Merge it with a merge commit, tag the merge commit `v<x.y.z>` and push the
+   tag. Then merge `master` back into `develop`.
+3. The `Release` workflow checks that the tag matches the version, runs the
+   suite and publishes the gem to RubyGems.org through trusted publishing.
+   No API key is needed.
+
 ## Pull requests
 
 - CI runs the suite on several Ruby and Jekyll versions; it must be green.
