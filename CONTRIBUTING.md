@@ -94,6 +94,18 @@ and explain the change in your pull request.
 Open pull requests against `develop`, except hotfixes, which target
 `master`.
 
+### Merging
+
+- `feature/*` pull requests are **squash merged**, so each one becomes a
+  single commit on `develop`. The squash commit subject is the pull request
+  title (GitHub appends the number), so write the title as a Conventional
+  Commit, e.g. `feat(search): add a search index`.
+- `release/*` and `hotfix/*` pull requests use a **merge commit**. Squashing
+  them would give `master` a commit that `develop` does not have, and every
+  release would need a back-merge.
+- For stacked pull requests, retarget the dependent pull request to
+  `develop` before deleting its base branch. Otherwise GitHub closes it.
+
 ## Commit messages
 
 We use [Conventional Commits](https://www.conventionalcommits.org):
