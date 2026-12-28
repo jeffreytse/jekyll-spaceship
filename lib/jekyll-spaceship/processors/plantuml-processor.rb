@@ -17,7 +17,7 @@ module Jekyll::Spaceship
         'css' => {
           'class' => 'plantuml'
         },
-        'src' => 'http://www.plantuml.com/plantuml/svg/'
+        'src' => 'https://www.plantuml.com/plantuml/svg/'
       }
     end
 

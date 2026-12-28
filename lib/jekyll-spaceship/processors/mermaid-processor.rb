@@ -17,7 +17,7 @@ module Jekyll::Spaceship
         'css' => {
           'class' => 'mermaid'
         },
-        'config': {
+        'config' => {
           'theme' => 'default'
         },
         'src' => 'https://mermaid.ink/svg/'
