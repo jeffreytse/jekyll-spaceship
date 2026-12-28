@@ -50,8 +50,6 @@ RSpec.describe Jekyll::Spaceship::MediaProcessor do
     end
 
     it 'supports the README style "?v=ID?width=800&height=500"' do
-      pending 'README mismatch: a second "?" is parsed as part of the v ' \
-              'parameter, so width is lost and v leaks into the embed url'
       element = iframe('//www.youtube.com/watch?v=Ptk_1Dc2iPY?width=800&height=500')
       expect([element['width'], element['height']]).to eq(%w(800 500))
     end

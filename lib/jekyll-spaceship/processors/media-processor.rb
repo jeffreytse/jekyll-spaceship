@@ -150,8 +150,10 @@ module Jekyll::Spaceship
         : match_data[2]
       # leave the image alone when no media id could be found
       return if id.nil? || id.empty?
-      qs = src.match(/(?<=\?)(\S*?)$/)
-      qs = Hash[URI.decode_www_form(qs.to_s)].reject do |k, v|
+      # everything after the first "?" is the query; further "?" separate
+      # parameters too, e.g. "watch?v=ID?width=800" (README style)
+      qs = src.match(/(?<=\?)(\S*?)$/).to_s.tr('?', '&')
+      qs = Hash[URI.decode_www_form(qs)].reject do |k, v|
         next true if v == id or v == ''
       end
 

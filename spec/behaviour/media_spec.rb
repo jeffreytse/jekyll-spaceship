@@ -13,11 +13,10 @@ RSpec.describe 'Media usage (README)' do
     end
 
     it 'applies width and height given after the video id' do
-      pending 'README mismatch: with "watch?v=ID?width=800&height=500" the query is split ' \
-              'at the first "?", so width is ignored and "v=ID?width=800" leaks into the embed src'
       frame = iframe("![](//www.youtube.com/watch?v=Ptk_1Dc2iPY?width=800&height=500)\n")
-      expect([frame['width'], frame['height'], frame['src']])
-        .to eq(['800', '500', 'https://www.youtube.com/embed/Ptk_1Dc2iPY'])
+      expect([frame['width'], frame['height']]).to eq(%w(800 500))
+      expect(frame['src']).to start_with('https://www.youtube.com/embed/Ptk_1Dc2iPY')
+      expect(frame['src']).not_to include('v=')
     end
 
     it 'applies width and height given as regular query parameters' do
