@@ -92,7 +92,8 @@ module Jekyll::Spaceship
         end
       end
       config['optimize']['include'].each do |pattern|
-        patterns <<= /(#{pattern})/
+        # group 1 is the expression, group 2 its body (here: all of it)
+        patterns <<= /((#{pattern}))/
       end
       {
         'include' => patterns,
