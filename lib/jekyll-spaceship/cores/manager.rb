@@ -67,7 +67,54 @@ module Jekyll::Spaceship
       @@_hooks[hook_name] = true
     end
 
+    # Containers and events whose processing depends only on the page's text
+    # (plus config), so its result can be cached between builds.
+    CACHED_CONTAINERS = [:pages, :documents, :posts].freeze
+    CACHED_EVENTS = { :pre_render => :content, :post_render => :output }.freeze
+
     def self.dispatch(page, container, event)
+      field = CACHED_EVENTS[event] if CACHED_CONTAINERS.include?(container)
+      input = page.public_send(field) if field
+      unless field && input.is_a?(String) && Cache.enabled?
+        self.run_processors(page, container, event)
+        return self.after_processors(page)
+      end
+
+      missed = false
+      key = Cache.page_key(page, event, input)
+      entry = Cache.fetch(key) do
+        missed = true
+        self.run_processors(page, container, event)
+        self.cache_entry(page, field)
+      end
+      self.restore_entry(page, field, entry) unless missed
+      self.after_processors(page)
+    end
+
+    def self.cache_entry(page, field)
+      state = {}
+      @@_processors.each do |processor|
+        value = processor.cache_state
+        state[processor.class.name] = value unless value.nil?
+      end
+      {
+        'result' => page.public_send(field),
+        'handled' => @@_processors.select(&:handled).map { |p| p.class.name },
+        'state' => state
+      }
+    end
+
+    def self.restore_entry(page, field, entry)
+      page.public_send("#{field}=", entry['result'].dup)
+      @@_processors.each do |processor|
+        name = processor.class.name
+        processor.restore_from_cache(
+          page, entry['handled'].include?(name), entry['state'][name]
+        )
+      end
+    end
+
+    def self.run_processors(page, container, event)
       html = event.to_s.start_with?('post') && Type.html?(output_ext(page))
       original = page.output if html
       # dispatch to each processor
@@ -84,6 +131,9 @@ module Jekyll::Spaceship
         end
         @@_document = nil
       end
+    end
+
+    def self.after_processors(page)
       # update page excerpt
       @@_processors.each do |processor|
         next unless processor.handled

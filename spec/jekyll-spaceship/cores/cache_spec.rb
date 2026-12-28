@@ -45,6 +45,21 @@ RSpec.describe Jekyll::Spaceship::Cache do
     end
   end
 
+  describe '.fingerprint' do
+    site = Struct.new(:config)
+
+    it 'ignores the order of config keys' do
+      a = site.new({ 'x' => 1, 'k' => { 'a' => 1, 'b' => [2, { 'c' => 3, 'd' => 4 }] } })
+      b = site.new({ 'k' => { 'b' => [2, { 'd' => 4, 'c' => 3 }], 'a' => 1 }, 'x' => 1 })
+      expect(described_class.fingerprint(a)).to eq(described_class.fingerprint(b))
+    end
+
+    it 'changes with the config' do
+      expect(described_class.fingerprint(site.new({ 'x' => 1 })))
+        .not_to eq(described_class.fingerprint(site.new({ 'x' => 2 })))
+    end
+  end
+
   context 'with a Jekyll disk cache directory', if: defined?(Jekyll::Cache) do
     it 'persists values to disk across processes' do
       Dir.mktmpdir do |dir|
