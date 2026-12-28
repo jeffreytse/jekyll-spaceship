@@ -50,8 +50,6 @@ RSpec.describe Jekyll::Spaceship::MediaProcessor do
     end
 
     it 'supports the README style "?v=ID?width=800&height=500"' do
-      pending 'README mismatch: a second "?" is parsed as part of the v ' \
-              'parameter, so width is lost and v leaks into the embed url'
       element = iframe('//www.youtube.com/watch?v=Ptk_1Dc2iPY?width=800&height=500')
       expect([element['width'], element['height']]).to eq(%w(800 500))
     end
@@ -101,7 +99,6 @@ RSpec.describe Jekyll::Spaceship::MediaProcessor do
     end
 
     it 'leaves the image alone when the page cannot be fetched' do
-      pending 'known bug: a failed lookup still embeds a player with an empty track id'
       stub_http("https:#{link}", body: 'gone', status: 404)
       doc = nil
       expect { doc = render(link) }.to output(/gone/).to_stdout
@@ -183,7 +180,6 @@ RSpec.describe Jekyll::Spaceship::MediaProcessor do
     end
 
     it 'sets allow from the query string' do
-      pending "known bug: cfg['allow'] ||= cfg['allow'] ignores the query value"
       expect(iframe("#{link}?allow=autoplay")['allow']).to eq('autoplay')
     end
 

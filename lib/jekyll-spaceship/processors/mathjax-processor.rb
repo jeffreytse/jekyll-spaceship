@@ -46,6 +46,11 @@ module Jekyll::Spaceship
             .gsub(/(?<!\\)\$\$/, '\\\$\\\$')
             .gsub(/\\\\(?=\s)/, '\\\\\\\\\\')
             .gsub(/\\ /, '\\\\\\ ')
+            # \( \) and \[ \] delimiters need a doubled backslash, otherwise
+            # kramdown treats them as escaped brackets; 4 here because the
+            # gsub below collapses "\\" to "\" in its replacement string
+            .sub(/\A\\(?=[(\[])/) { '\\' * 4 }
+            .sub(/\\(?=[)\]]\z)/) { '\\' * 4 }
           content = content.gsub(expr, escaped_expr)
         end
       end
@@ -92,7 +97,8 @@ module Jekyll::Spaceship
         end
       end
       config['optimize']['include'].each do |pattern|
-        patterns <<= /(#{pattern})/
+        # group 1 is the expression, group 2 its body (here: all of it)
+        patterns <<= /((#{pattern}))/
       end
       {
         'include' => patterns,

@@ -119,6 +119,7 @@ module Jekyll::Spaceship
       @page = page
       @handled = false
       return unless self.process?
+
       method = "on_#{container}_#{event}"
       self.send method, @page if self.respond_to? method
       method = ''
@@ -163,6 +164,7 @@ module Jekyll::Spaceship
     # re-serializes when the processor modified the document.
     def on_handle_html(content)
       return content unless self.respond_to? :on_handle_html_document
+
       handled = self.handled
       self.handled = false
       doc = Html.parse(content)
@@ -176,6 +178,7 @@ module Jekyll::Spaceship
       source = page.site.source
       file = page.path.sub(/^#{source}\//, '')
       return if @handled_files.has_key? file
+
       @handled_files[file] = true
       logger.log file
     end
@@ -249,8 +252,10 @@ module Jekyll::Spaceship
       begin
         res = Net::HTTP.get_response URI(url)
         raise res.body unless res.is_a?(Net::HTTPSuccess)
+
         content_type = res.header['Content-Type']
         raise 'Unknown content type!' if content_type.nil?
+
         content_body = res.body.force_encoding('UTF-8')
         return {
           'type' => content_type,

@@ -46,8 +46,6 @@ RSpec.describe 'Configuration (README)' do
   end
 
   it 'documents the media-processor defaults' do
-    pending 'README mismatch: README documents style "max-width: 600px; outline: none;" ' \
-            'but the code default is "max-width: 600px;outline: none"'
     actual = defaults(Jekyll::Spaceship::MediaProcessor)
     expect(documented_subset(readme_config['media-processor'], actual)).to eq([])
   end

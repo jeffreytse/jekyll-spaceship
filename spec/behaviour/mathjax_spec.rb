@@ -72,8 +72,6 @@ RSpec.describe 'MathJax usage (README)' do
     end
 
     it 'detects expressions matching an include pattern' do
-      pending 'known bug: include patterns are wrapped in a single capture group, ' \
-              'but MathjaxProcessor reads result[1].size, raising NoMethodError'
       doc = render_page("Value @@x@@ here\n", layout: :default,
                         config: { 'mathjax-processor' => { 'optimize' => { 'include' => ['@@.+?@@'] } } })
       expect(mathjax_src(doc)).not_to be_empty

@@ -148,8 +148,12 @@ module Jekyll::Spaceship
       id = data[:id_from] === 'html' \
         ? get_id_from_html(src, data[:id]) \
         : match_data[2]
-      qs = src.match(/(?<=\?)(\S*?)$/)
-      qs = Hash[URI.decode_www_form(qs.to_s)].reject do |k, v|
+      # leave the image alone when no media id could be found
+      return if id.nil? || id.empty?
+      # everything after the first "?" is the query; further "?" separate
+      # parameters too, e.g. "watch?v=ID?width=800" (README style)
+      qs = src.match(/(?<=\?)(\S*?)$/).to_s.tr('?', '&')
+      qs = Hash[URI.decode_www_form(qs)].reject do |k, v|
         next true if v == id or v == ''
       end
 
@@ -179,7 +183,7 @@ module Jekyll::Spaceship
         cfg['width'] = qs['width'] || data[:width] || cfg['width']
         cfg['height'] = qs['height'] || data[:height] || cfg['height']
         cfg['frameborder'] = qs['frameborder'] || cfg['frameborder']
-        cfg['allow'] ||= cfg['allow']
+        cfg['allow'] = qs['allow'] || cfg['allow']
         handle_iframe(element, { cfg: cfg })
       end
       self.handled = true

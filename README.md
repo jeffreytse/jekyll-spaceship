@@ -220,7 +220,7 @@ jekyll-spaceship:
       width: '100%'
       height: 350
       frameborder: 0
-      style: 'max-width: 600px; outline: none;'
+      style: 'max-width: 600px;outline: none'
       allow: 'encrypted-media; picture-in-picture'
   emoji-processor:
     css:

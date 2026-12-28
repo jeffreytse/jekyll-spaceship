@@ -12,7 +12,7 @@ module Jekyll::Spaceship
   module Html
     HTML5 = Nokogiri.respond_to?(:uses_gumbo?) && Nokogiri.uses_gumbo?
 
-    DOCUMENT_PATTERN = /\A(?:﻿)?\s*(?:<!--.*?-->\s*)*<(?:!doctype|html[\s>])/im
+    DOCUMENT_PATTERN = /\A(?:\uFEFF)?\s*(?:<!--.*?-->\s*)*<(?:!doctype|html[\s>])/im.freeze
 
     def self.html5?
       HTML5

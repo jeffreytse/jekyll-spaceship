@@ -13,7 +13,7 @@ RSpec.describe 'building more than once in the same process' do
     Jekyll::Spaceship::Manager.class_variable_get(:@@_processors).size
   end
 
-  # The second build below leaves extra processors registered.
+  # Leave no processors registered for other specs.
   after(:all) { Jekyll::Spaceship::Manager.class_variable_set(:@@_processors, []) }
 
   context 'when the same site is processed again' do
@@ -48,14 +48,10 @@ RSpec.describe 'building more than once in the same process' do
     end
 
     it 'does not register the processors again' do
-      pending 'known bug: Config.load runs on every site after_init and ' \
-              'Register.use -> Manager.add appends a new set of processors'
       expect(@second_count).to eq(@first_count)
     end
 
     it 'uses the config of the second site' do
-      pending 'known bug: processors registered for the first site keep its ' \
-              'config and process the pages of the second site first'
       expect(@second.html('index.html').at('img')['class']).to eq('second')
     end
 

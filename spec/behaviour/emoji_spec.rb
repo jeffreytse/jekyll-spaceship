@@ -44,8 +44,6 @@ RSpec.describe 'Emoji usage (README)' do
     end
 
     it 'serves images from a custom src written without a trailing slash, as in the README' do
-      pending 'known bug: EmojiProcessor concatenates src and image path without a separator, ' \
-              'producing "/assets/images/emojiunicode/1f604.png"'
       doc = render_page(":smile:\n", config: { 'emoji-processor' => { 'src' => '/assets/images/emoji' } })
       expect(emojis(doc).first['src']).to eq('/assets/images/emoji/unicode/1f604.png')
     end

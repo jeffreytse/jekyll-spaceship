@@ -46,12 +46,10 @@ RSpec.describe Jekyll::Spaceship::MathjaxProcessor do
     end
 
     it 'keeps \\( \\) delimiters intact through kramdown' do
-      pending 'known bug: delimiter backslashes are not escaped, kramdown renders \\(a\\) as (a)'
       expect(markdown_to_html(escaped('\\(a\\)'))).to include('\\(a\\)')
     end
 
     it 'keeps \\[ \\] delimiters intact through kramdown' do
-      pending 'known bug: delimiter backslashes are not escaped, kramdown renders \\[a\\] as [a]'
       expect(markdown_to_html(escaped('\\[a\\]'))).to include('\\[a\\]')
     end
 
@@ -60,8 +58,6 @@ RSpec.describe Jekyll::Spaceship::MathjaxProcessor do
     end
 
     it 'does not fail on text matching custom include patterns' do
-      pending 'known bug: custom include patterns have no second capture group, ' \
-              'so result[1] is nil and on_handle_markdown raises NoMethodError'
       processor = mathjax('optimize' => { 'include' => ['MATH\{.*?\}'] })
       expect(process_markdown(processor, 'MATH{x}')).to eq('MATH{x}')
     end
@@ -119,8 +115,6 @@ RSpec.describe Jekyll::Spaceship::MathjaxProcessor do
     end
 
     it 'detects custom include patterns' do
-      pending 'known bug: custom include patterns have no second capture group, ' \
-              'so result[1] is nil and scanning raises NoMethodError'
       processor = mathjax('optimize' => { 'include' => ['MATH\{.*?\}'] })
       expect(script_srcs(processor.on_handle_html(html_page('<p>MATH{x}</p>')))).not_to be_empty
     end
