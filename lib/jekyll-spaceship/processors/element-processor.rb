@@ -79,7 +79,7 @@ module Jekyll::Spaceship
 
       # set props
       data['props']&.each do |prop, val|
-        next element.remove_attribute if val.nil?
+        next element.remove_attribute(prop) if val.nil?
         if val.kind_of? Array
           next if val.size != 2
           v = element[prop]

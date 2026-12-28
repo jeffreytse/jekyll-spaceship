@@ -68,8 +68,6 @@ RSpec.describe Jekyll::Spaceship::ElementProcessor do
       end
 
       it 'removes an attribute set to nil' do
-        pending 'known bug: element.remove_attribute is called without the ' \
-                'attribute name and raises ArgumentError'
         expect(render([{ 'a' => { 'props' => { 'title' => nil } } }]).at('a').key?('title'))
           .to be false
       end
