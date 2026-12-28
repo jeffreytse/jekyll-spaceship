@@ -16,8 +16,8 @@
       alt="Donate (GitHub Sponsor)" />
   </a>
 
-  <a href="https://github.com/jeffreytse/jekyll-spaceship/actions/workflows/test.yml">
-    <img src="https://github.com/jeffreytse/jekyll-spaceship/actions/workflows/test.yml/badge.svg?branch=master"
+  <a href="https://github.com/jeffreytse/jekyll-spaceship/actions/workflows/test.yml?query=branch%3Adevelop">
+    <img src="https://github.com/jeffreytse/jekyll-spaceship/actions/workflows/test.yml/badge.svg?branch=develop"
       alt="CI Status" />
   </a>
 
@@ -27,7 +27,7 @@
   </a>
 
   <a href="https://github.com/jeffreytse/jekyll-spaceship/actions/workflows/test.yml">
-    <img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fjeffreytse%2Fjekyll-spaceship%2Fbadges%2Fmaster%2Fcoverage.json"
+    <img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fjeffreytse%2Fjekyll-spaceship%2Fbadges%2Fdevelop%2Fcoverage.json"
       alt="Test Coverage" />
   </a>
 
