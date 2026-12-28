@@ -201,24 +201,31 @@ module Jekyll::Spaceship
 
     def pre_exclude(content, regexs = self.exclusion_regexs())
       @exclusion_store = []
+      # group 1 of each regex is the text to hide
       regexs.each do |regex|
-        content.scan(regex) do |match_data|
-          match = match_data[0]
+        content = content.gsub(regex) do
           id = @exclusion_store.size
-          content = content.sub(match, "<!JEKYLL@#{object_id}@#{id}>")
-          @exclusion_store.push match
+          @exclusion_store.push Regexp.last_match(1)
+          "<!JEKYLL@#{object_id}@#{id}>"
         end
       end
       content
     end
 
     def post_exclude(content)
-      while @exclusion_store.size > 0
-        match = @exclusion_store.pop
-        id = @exclusion_store.size
-        content = content.sub(
-          "<!JEKYLL@#{object_id}@#{id}>"
-        ) { match }
+      store = @exclusion_store
+      marker = /<!JEKYLL@#{object_id}@(\d+)>/
+      # Restored text can hold the marker of an earlier exclusion (e.g. code
+      # inside hidden math), so repeat until a pass restores nothing.
+      until store.empty?
+        restored = false
+        content = content.gsub(marker) do
+          match = store[Regexp.last_match(1).to_i]
+          next Regexp.last_match(0) if match.nil?
+          restored = true
+          match
+        end
+        break unless restored
       end
       @exclusion_store = []
       content

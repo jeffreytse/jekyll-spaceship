@@ -51,6 +51,8 @@ module Jekyll::Spaceship
       excluded = excluded_text_nodes(body, selector)
 
       body.xpath('.//text()').each do |node|
+        # an emoji markup needs a colon; check it before the ancestor walk
+        next unless node.content.include?(':')
         next if excluded.include?(node.pointer_id)
         next if node.ancestors.any? { |a| SKIPPED_TAGS.include?(a.name) }
 

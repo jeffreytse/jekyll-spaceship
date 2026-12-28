@@ -82,10 +82,24 @@ module Jekyll::Spaceship
 
     def has_mathjax_expression?(doc)
       return true unless config['optimize']['enabled'] == true
+      return false unless may_have_mathjax_expression?(doc)
       scan_mathjax_expression(doc) do
         return true
       end
       false
+    end
+
+    # Cheap pre-check: an expression needs an opening delimiter somewhere in
+    # the body text, unless custom include patterns are configured.
+    def may_have_mathjax_expression?(doc)
+      return true unless config['optimize']['include'].empty?
+      text = doc.css('body').text
+      openers = ['tex', 'tex2jax'].flat_map do |t|
+        ['inlineMath', 'displayMath'].flat_map do |m|
+          (config.dig('config', t, m) || []).map(&:first)
+        end
+      end
+      openers.any? { |opener| text.include?(opener) }
     end
 
     def get_math_patterns()

@@ -135,12 +135,17 @@ module Jekyll::Spaceship
       })
     end
 
+    def media_pattern(host, id)
+      @media_patterns ||= {}
+      @media_patterns[[host, id]] ||= /#{host}#{id}\S*/
+    end
+
     def handle_media(element, data)
       host = data[:host]
       src = element.get_attribute('src')
       title = element.get_attribute('title')
       id = data[:id_from] === 'html' ? '()' : data[:id]
-      match_data = src&.match(/#{host}#{id}\S*/)
+      match_data = src&.match(media_pattern(host, id))
       return if match_data.nil?
 
       media_type = data[:media_type]

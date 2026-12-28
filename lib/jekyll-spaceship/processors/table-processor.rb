@@ -7,6 +7,9 @@ module Jekyll::Spaceship
     ATTR_LIST_PATTERN = /((?<!\\)\{:(?:([A-Za-z]\S*):)?(.*?)(?<!\\)\})/
     ATTR_LIST_REFS = {}
 
+    # Cell text that Markdown would render unchanged (wrapped in a <p>)
+    PLAIN_CELL_PATTERN = /\A[\p{L}\p{N} ,;()%\/]+\z/
+
     def on_handle_markdown(content)
       # pre-handle reference-style links
       references = {}
@@ -145,6 +148,7 @@ module Jekyll::Spaceship
         end
       end
 
+      return unless cell.content.include?('|')
       result = cell.inner_html.match(/(\|)+$/)
       return if result.nil?
 
@@ -205,7 +209,8 @@ module Jekyll::Spaceship
 
       # handle rowspan
       span_cell = scope.table.span_row_cells[scope.row.col_index]
-      if span_cell and cell.inner_html.match(/^\s*\^{2}/)
+      if span_cell and cell.content.include?('^^') and
+          cell.inner_html.match(/^\s*\^{2}/)
         cell.inner_html = cell.inner_html.gsub(/^\s*\^{2}/, '')
         # an empty merged cell only extends the rowspan
         unless cell.inner_html.strip.empty?
@@ -267,6 +272,7 @@ module Jekyll::Spaceship
     def handle_attr_list(data)
       cell = data.cell
       content = cell.inner_html
+      return unless content.include?('{:')
       # inline attribute list(IAL) handler
       ial_handler = ->(list) do
         list.scan(/(\S+)=(”|"|')(.*?)\2|(\S+)/) do |attr|
@@ -309,13 +315,18 @@ module Jekyll::Spaceship
       cell = data.cell
       cvter = self.converter('markdown')
       return if cvter.nil?
-      content = cell.inner_html
-      content = self.pre_exclude(content, [/(\<code.*\>.*\<\/code\>)/])
+      original = cell.inner_html
+      content = self.pre_exclude(original, [/(\<code.*\>.*\<\/code\>)/])
         .gsub(/(?<!\\)\|/, '\\|')
         .gsub(/^\s+|\s+$/, '')
         .gsub(/&lt;/, '<')
         .gsub(/&gt;/, '>')
       content = self.post_exclude(content)
+      # skip the Markdown and HTML round trip when it can't change anything
+      if content =~ PLAIN_CELL_PATTERN
+        cell.content = content unless original == content
+        return
+      end
       content = cvter.convert(content)
       content = Html.fragment_for(cell, content)
       if content.children.first&.name == 'p'

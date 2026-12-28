@@ -113,6 +113,19 @@ RSpec.describe Jekyll::Spaceship::MathjaxProcessor do
       expect(mathjax.on_handle_html(html)).to equal(html)
     end
 
+    it 'skips the full scan when no delimiter appears in the page' do
+      processor = mathjax
+      expect(processor).not_to receive(:scan_mathjax_expression)
+      html = html_page('<p>plain text, no math</p>')
+      expect(processor.on_handle_html(html)).to equal(html)
+    end
+
+    it 'still scans when a delimiter appears in the page' do
+      processor = mathjax
+      expect(processor).to receive(:scan_mathjax_expression).and_call_original
+      expect(script_srcs(processor.on_handle_html(html_page('<p>$x$</p>')))).not_to be_empty
+    end
+
     it 'injects even without math when optimization is disabled' do
       html = mathjax('optimize' => { 'enabled' => false }).on_handle_html(html_page('<p>no</p>'))
       expect(script_srcs(html)).not_to be_empty

@@ -6,9 +6,12 @@ module Jekyll::Spaceship
 
     def on_handle_markdown(content)
       # escape ordered list.
+      return content unless content.include?('\\')
       rexp = /(\s*)(?<!\\)\\(?=\d+\.)/
-      self.handled = true if content.match(rexp)
-      content.gsub(rexp, '\1&#8291;')
+      content.gsub(rexp) do
+        self.handled = true
+        "#{$1}&#8291;"
+      end
     end
   end
 end
