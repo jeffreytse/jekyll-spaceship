@@ -14,11 +14,9 @@ module SiteHelpers
   # Write `files` ({ relative path => content }) into a new temporary
   # source directory and build it. Returns a BuiltSite.
   #
-  # Jekyll::Spaceship::Manager keeps its processors in class variables and
-  # every new Jekyll::Site registers a fresh set of them (see the pending
-  # spec in spec/integration/rebuild_spec.rb). Unless `reset: false`, the
-  # registered processors are cleared first so builds do not leak into
-  # each other.
+  # Jekyll::Spaceship::Manager keeps its processors in class variables.
+  # Unless `reset: false`, the registered processors are cleared first so
+  # a build starts from the same state regardless of earlier specs.
   def build_site(files, config: {}, reset: true)
     dir = Dir.mktmpdir('spaceship-site')
     files = { '_layouts/default.html' => DEFAULT_LAYOUT }.merge(files)

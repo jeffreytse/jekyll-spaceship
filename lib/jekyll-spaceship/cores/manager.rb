@@ -24,6 +24,9 @@ module Jekyll::Spaceship
           self.hook container, event
         end
       end
+      # a new site (e.g. another Jekyll::Site in the same process) loads its
+      # config again: replace the previous instance instead of adding one
+      @@_processors.reject! { |p| p.class == processor.class }
       @@_processors.push(processor)
       @@_processors = @@_processors.sort { |a, b| b.priority <=> a.priority }
     end
