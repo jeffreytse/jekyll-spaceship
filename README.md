@@ -11,6 +11,11 @@
 
 <p align="center">
 
+  <a href="https://github.com/sponsors/jeffreytse">
+    <img src="https://img.shields.io/static/v1?label=sponsor&message=%E2%9D%A4&logo=GitHub&link=&color=greygreen"
+      alt="Donate (GitHub Sponsor)" />
+  </a>
+
   <a href="https://github.com/jeffreytse/jekyll-spaceship/actions/workflows/test.yml">
     <img src="https://github.com/jeffreytse/jekyll-spaceship/actions/workflows/test.yml/badge.svg?branch=master"
       alt="CI Status" />
