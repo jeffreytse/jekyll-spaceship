@@ -148,6 +148,8 @@ module Jekyll::Spaceship
       id = data[:id_from] === 'html' \
         ? get_id_from_html(src, data[:id]) \
         : match_data[2]
+      # leave the image alone when no media id could be found
+      return if id.nil? || id.empty?
       qs = src.match(/(?<=\?)(\S*?)$/)
       qs = Hash[URI.decode_www_form(qs.to_s)].reject do |k, v|
         next true if v == id or v == ''

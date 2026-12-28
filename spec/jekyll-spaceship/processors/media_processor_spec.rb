@@ -101,7 +101,6 @@ RSpec.describe Jekyll::Spaceship::MediaProcessor do
     end
 
     it 'leaves the image alone when the page cannot be fetched' do
-      pending 'known bug: a failed lookup still embeds a player with an empty track id'
       stub_http("https:#{link}", body: 'gone', status: 404)
       doc = nil
       expect { doc = render(link) }.to output(/gone/).to_stdout
