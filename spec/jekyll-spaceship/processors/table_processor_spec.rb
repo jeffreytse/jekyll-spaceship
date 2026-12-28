@@ -242,4 +242,38 @@ RSpec.describe Jekyll::Spaceship::TableProcessor do
     doc = render_markdown(processor, "```\n#{source}```\n")
     expect(doc.at('pre').text).to eq(source)
   end
+
+  describe 'finding table rows' do
+    it 'escapes every row, even one that starts with the text of another' do
+      out = process_markdown(processor, "| a *b* |\n| a *b* | *c* |\n")
+      expect(out.lines.last).not_to match(/(?<!\\)\*c/)
+    end
+
+    it 'leaves rows in tilde fenced code alone' do
+      doc = render_markdown(processor, "~~~\na | *b* ||\n~~~\n")
+      expect(doc.at('pre').text).to eq("a | *b* ||\n")
+    end
+
+    it 'leaves pipes in display math spanning lines alone' do
+      markdown = "$$\n|x| = y_1\n$$\n"
+      expect(process_markdown(processor, markdown)).to eq(markdown)
+    end
+
+    it 'keeps an escaped colon literal whether or not the row has markdown' do
+      rows = body_rows("| a | b |\n|---|---|\n| \\:x | y |\n| \\:x | *y* |\n")
+      expect(rows.map { |row| row.at('td').text.strip }).to eq([':x', ':x'])
+    end
+
+    it 'keeps the closing pipe of a last row with no line after it' do
+      expect(process_markdown(processor, "| a \\ |")).to eq("| a \\ |")
+    end
+
+    it 'leaves a line whose pipes are all inside math alone' do
+      expect(processor.on_handle_markdown("$a|b_1$\n")).to eq("$a|b_1$\n")
+    end
+
+    it 'keeps the blank line after a multiline row' do
+      expect(process_markdown(processor, "| a \\ |\n\nText\n")).to eq("| a \\ \n\nText\n")
+    end
+  end
 end

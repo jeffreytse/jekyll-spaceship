@@ -228,7 +228,8 @@ module Jekyll::Spaceship
     # `[\s\S]` matches the same as `(?:.|\n)` without the slow alternation
     EXCLUSION_REGEXS = {
       :code => /(((?<!\\)`+)\s*(\w*)([\s\S]*?)\2)/,
-      :math => /(((?<!\\)\${1,2})[^\n]*?\2)/,
+      # not an empty pair: a lone $$ line opens display math spanning lines
+      :math => /(((?<!\\)\${1,2})[^\n]+?\2)/,
       :liquid_filter => /((?<!\\)((\{\{[^\n]*?\}\})|(\{%[^\n]*?%\})))/
     }.freeze
 
