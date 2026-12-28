@@ -193,6 +193,7 @@ jekyll-spaceship:
     - media-processor
     - emoji-processor
     - element-processor
+  cache: true # cache pre-fetched images between builds (false to disable)
   mathjax-processor:
     src:
       - https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js
@@ -243,6 +244,13 @@ jekyll-spaceship:
     exclude: 'code'  # CSS selectors for excluding nodes from parsing
     src: https://github.githubassets.com/images/icons/emoji/
 ```
+
+With `mode: pre-fetch`, PlantUML and Mermaid images are downloaded at build
+time. Each image is fetched once and then reused, so rebuilds don't download
+unchanged diagrams again. On Jekyll 4 the images are kept in Jekyll's disk
+cache (`.jekyll-cache`), which `jekyll clean`, `--disable-disk-cache` and
+config changes clear. On Jekyll 3 they're cached in memory while
+`jekyll serve` runs. Failed downloads are never cached.
 
 ## Usage
 

@@ -53,4 +53,7 @@ RSpec.configure do |config|
 
   config.include SpaceshipHelpers
   config.include NetworkHelpers
+
+  # Cached fetches would leak between examples and skip HTTP stubs.
+  config.before { Jekyll::Spaceship::Cache.clear }
 end
