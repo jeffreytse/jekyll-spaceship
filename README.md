@@ -11,8 +11,8 @@
 
 <p align="center">
 
-  <a href="https://travis-ci.org/jeffreytse/jekyll-spaceship">
-    <img src="https://travis-ci.org/jeffreytse/jekyll-spaceship.svg?branch=master"
+  <a href="https://github.com/jeffreytse/jekyll-spaceship/actions/workflows/test.yml">
+    <img src="https://github.com/jeffreytse/jekyll-spaceship/actions/workflows/test.yml/badge.svg?branch=master"
       alt="CI Status" />
   </a>
 
@@ -169,7 +169,7 @@ plugins:
   - jekyll-spaceship
 ```
 
-**💡 Tip:** Note that GitHub Pages runs in `safe` mode and only allows [a set of whitelisted plugins](https://pages.github.com/versions/). To use the gem in GitHub Pages, you need to build locally or use CI (e.g. [travis](https://travis-ci.org/), [github workflow](https://help.github.com/en/actions/configuring-and-managing-workflows/configuring-a-workflow)) and deploy to your `gh-pages` branch.
+**💡 Tip:** Note that GitHub Pages runs in `safe` mode and only allows [a set of whitelisted plugins](https://pages.github.com/versions/). To use the gem in GitHub Pages, you need to build locally or use CI (e.g. [GitHub Actions](https://docs.github.com/en/actions)) and deploy to your `gh-pages` branch.
 
 ### Additions for Unlimited GitHub Pages
 
