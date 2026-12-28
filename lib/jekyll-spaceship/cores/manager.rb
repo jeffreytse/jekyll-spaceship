@@ -113,7 +113,7 @@ module Jekyll::Spaceship
           next unless processor.respond_to? method
           content = processor.pre_exclude content
           content = processor.send method, content
-          content = processor.after_exclude content
+          content = processor.post_exclude content
         end
 
         cvter = self.converter page, type
