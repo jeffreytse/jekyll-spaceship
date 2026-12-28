@@ -239,6 +239,7 @@ jekyll-spaceship:
   emoji-processor:
     css:
       class: emoji
+    exclude: 'code'  # CSS selectors for excluding nodes from parsing
     src: https://github.githubassets.com/images/icons/emoji/
 ```
 

@@ -48,8 +48,11 @@ module Jekyll::Spaceship
         Jekyll::Hooks.register container, event do |page|
           handler.call page
         end
-        # auto add pre-event
-        self.hook container, event.to_s.sub('post', 'pre').to_sym
+        # auto add pre-event for render; other post events (e.g. post_write,
+        # post_read) have no pre counterpart in Jekyll
+        if event.to_s.end_with?('render')
+          self.hook container, event.to_s.sub('post', 'pre').to_sym
+        end
       elsif event.to_s.start_with?('pre')
         Jekyll::Hooks.register container, event do |page|
           handler.call page

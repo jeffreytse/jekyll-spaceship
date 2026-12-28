@@ -76,7 +76,7 @@ module Jekyll::Spaceship
       # add mathjax dependencies
       config['src'] = [config['src']] if config['src'].is_a? String
       config['src'].each do |src|
-        head.add_child("<script src=\"#{src}\"></script>")
+        head.add_child("<script src=\"#{src}\" defer></script>")
       end
     end
 
