@@ -12,10 +12,6 @@ module Jekyll::Spaceship
       :highest => 40,
     }.freeze
 
-    @@_registers = []
-    @@_exclusions = []
-    @@_priority = nil
-
     attr_reader :page
     attr_reader :logger
     attr_reader :config
@@ -49,42 +45,51 @@ module Jekyll::Spaceship
       @handled_files = {}
     end
 
+    DEFAULT_REGISTERS = [
+      [:pages, [:pre_render, :post_render]],
+      [:documents, [:pre_render, :post_render]]
+    ].freeze
+
+    DEFAULT_EXCLUSIONS = [:code, :math, :liquid_filter].freeze
+
     def initialize_priority
-      @priority = @@_priority
-      unless @priority.nil? or @priority.is_a? Numeric
-        @priority = PRIORITY_MAP[@priority.to_sym]
-      end
+      value = self.class.declared(:priority)
+      @priority = value.is_a?(Numeric) ? value : PRIORITY_MAP[value]
       @priority = DEFAULT_PRIORITY if @priority.nil?
-      @@_priority = nil
     end
 
     def initialize_register
-      if @@_registers.size.zero?
-        self.class.register :pages, :pre_render, :post_render
-        self.class.register :documents, :pre_render, :post_render
-      end
-      @registers = Array.new @@_registers
-      @@_registers.clear
+      registers = self.class.declared(:registers)
+      registers = DEFAULT_REGISTERS if registers.nil? || registers.empty?
+      @registers = registers.map { |container, events| [container, events.dup] }
     end
 
     def initialize_exclusions
-      if @@_exclusions.size.zero?
-        self.class.exclude :code, :math, :liquid_filter
-      end
-      @exclusions = @@_exclusions.uniq
-      @@_exclusions.clear
+      exclusions = self.class.declared(:exclusions)
+      exclusions = DEFAULT_EXCLUSIONS if exclusions.nil? || exclusions.empty?
+      @exclusions = exclusions.uniq
+    end
+
+    # Class level declarations are stored per processor class, so they do
+    # not depend on the order in which processors are loaded.
+    def self.declared(name)
+      (@_declarations ||= {})[name]
+    end
+
+    def self.declare(name, value)
+      (@_declarations ||= {})[name] = value
     end
 
     def self.priority(value)
-      @@_priority = value.to_sym
+      declare :priority, (value.is_a?(Numeric) ? value : value.to_sym)
     end
 
     def self.register(container, *events)
-      @@_registers << [container, events]
+      declare :registers, (declared(:registers) || []) + [[container, events]]
     end
 
     def self.exclude(*types)
-      @@_exclusions = types
+      declare :exclusions, types
     end
 
     def self.config
