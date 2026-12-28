@@ -221,8 +221,8 @@ RSpec.describe Jekyll::Spaceship::Processor do
 
     it 'returns nil and logs when the request fails' do
       stub_http('https://x/a.svg', body: 'nope', status: 500)
-      expect { expect(described_class.fetch_img_data('https://x/a.svg')).to be_nil }
-        .to output(/nope/).to_stdout
+      log = logged { expect(described_class.fetch_img_data('https://x/a.svg')).to be_nil }
+      expect(log).to match(/nope/)
     end
 
     it 'requests each URL only once' do
@@ -233,8 +233,8 @@ RSpec.describe Jekyll::Spaceship::Processor do
 
     it 'retries a URL whose request failed' do
       stub_http('https://x/a.svg', body: 'nope', status: 500)
-      expect { 2.times { described_class.fetch_img_data('https://x/a.svg') } }
-        .to output(/nope.*nope/m).to_stdout
+      log = logged { 2.times { described_class.fetch_img_data('https://x/a.svg') } }
+      expect(log).to match(/nope.*nope/m)
       expect(Net::HTTP).to have_received(:get_response).twice
     end
   end

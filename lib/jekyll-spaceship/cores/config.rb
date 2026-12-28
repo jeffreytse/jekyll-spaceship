@@ -64,6 +64,7 @@ module Jekyll::Spaceship
     def self.load_config
       # post load site config for `group :jekyll_plugin`
       Jekyll::Hooks.register :site, :after_init do |site|
+        Logger.display_info
         # load config
         self.load(site.config)
         # dispatch site after_init event

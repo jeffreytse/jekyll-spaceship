@@ -1,36 +1,58 @@
 # frozen_string_literal: true
 
 require 'jekyll-spaceship/version'
-require 'rainbow/refinement'
-
-using Rainbow
 
 module Jekyll::Spaceship
+  # Writes through Jekyll's logger, so `--quiet` and `--verbose` apply:
+  # progress for each page is debug output, problems are warnings.
   class Logger
-    def initialize(namespace)
+    TOPIC = 'Jekyll Spaceship:'
+
+    def initialize(namespace = nil)
       @namespace = namespace
     end
 
+    # Shown once per process, when the first site is set up and Jekyll has
+    # applied `--quiet`, rather than when the plugin is required.
     def self.display_info
-      self.log "🚀 Jekyll-Spaceship #{Jekyll::Spaceship::VERSION}"
-      self.log '🎉 A Jekyll plugin to provide powerful supports.'
-      self.log '👉 ' + 'https://github.com/jeffreytse/jekyll-spaceship'.underline
+      return if @displayed
+
+      @displayed = true
+      info "🚀 Jekyll-Spaceship #{Jekyll::Spaceship::VERSION}"
+      info '🎉 A Jekyll plugin to provide powerful supports.'
+      info '👉 https://github.com/jeffreytse/jekyll-spaceship'
     end
 
-    def self.log(content)
-      self.output 'Jekyll Spaceship', content.bright
+    def self.info(content)
+      Jekyll.logger.info TOPIC, content
+    end
+    singleton_class.send(:alias_method, :log, :info)
+
+    def self.debug(content)
+      Jekyll.logger.debug TOPIC, content
     end
 
-    def self.output(title, content)
-      puts "#{title.rjust(18)}: #{content}"
+    def self.warn(content)
+      Jekyll.logger.warn TOPIC, content
     end
 
-    def log(content)
-      if @namespace.nil?
-        self.class.log content
-      else
-        self.class.log "[#{@namespace}] #{content}"
-      end
+    def info(content)
+      self.class.info prefixed(content)
+    end
+    alias_method :log, :info
+
+    def debug(content)
+      self.class.debug prefixed(content)
+    end
+
+    def warn(content)
+      self.class.warn prefixed(content)
+    end
+
+    private
+
+    def prefixed(content)
+      @namespace.nil? ? content.to_s : "[#{@namespace}] #{content}"
     end
   end
 end

@@ -101,7 +101,7 @@ RSpec.describe Jekyll::Spaceship::MediaProcessor do
     it 'leaves the image alone when the page cannot be fetched' do
       stub_http("https:#{link}", body: 'gone', status: 404)
       doc = nil
-      expect { doc = render(link) }.to output(/gone/).to_stdout
+      expect(logged { doc = render(link) }).to match(/gone/)
       expect(doc.at('iframe')).to be_nil
     end
   end

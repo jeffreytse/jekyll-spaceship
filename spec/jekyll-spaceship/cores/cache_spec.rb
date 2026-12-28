@@ -143,7 +143,7 @@ RSpec.describe Jekyll::Spaceship::Cache do
     it 'logs instead of failing the build when the pack cannot be written' do
       described_class.fetch('page:a') { 'A' }
       allow(File).to receive(:binwrite).and_raise(Errno::ENOSPC)
-      expect { described_class.flush(site) }.to output(/cache not saved/).to_stdout
+      expect(logged { described_class.flush(site) }).to match(/cache not saved/)
     end
 
     it 'writes the pack again after Jekyll deleted its cache directory' do
