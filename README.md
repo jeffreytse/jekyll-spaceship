@@ -180,7 +180,6 @@ jekyll-spaceship:
     - element-processor
   mathjax-processor:
     src:
-      - https://polyfill.io/v3/polyfill.min.js?features=es6
       - https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js
     config:
       tex:
@@ -203,7 +202,7 @@ jekyll-spaceship:
     syntax:
       code: 'plantuml!'
       custom: ['@startuml', '@enduml']
-    src: http://www.plantuml.com/plantuml/svg/
+    src: https://www.plantuml.com/plantuml/svg/
   mermaid-processor:
     mode: default  # mode value 'pre-fetch' for fetching image at building stage
     css:
@@ -221,7 +220,7 @@ jekyll-spaceship:
       width: '100%'
       height: 350
       frameborder: 0
-      style: 'max-width: 600px; outline: none;'
+      style: 'max-width: 600px;outline: none'
       allow: 'encrypted-media; picture-in-picture'
   emoji-processor:
     css:

@@ -7,7 +7,6 @@ module Jekyll::Spaceship
     def self.config
       {
         'src' => [
-          'https://polyfill.io/v3/polyfill.min.js?features=es6',
           'https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js',
         ],
         'config' => {
@@ -15,7 +14,7 @@ module Jekyll::Spaceship
             'inlineMath' => [['$','$'], ['\\(','\\)']],
             'displayMath' => [['$$','$$'], ['\\[','\\]']]
           },
-          'svg': { 'fontCache': 'global' }
+          'svg' => { 'fontCache' => 'global' }
         },
         'optimize' => {
           'enabled' => true,
@@ -47,19 +46,21 @@ module Jekyll::Spaceship
             .gsub(/(?<!\\)\$\$/, '\\\$\\\$')
             .gsub(/\\\\(?=\s)/, '\\\\\\\\\\')
             .gsub(/\\ /, '\\\\\\ ')
+            # \( \) and \[ \] delimiters need a doubled backslash, otherwise
+            # kramdown treats them as escaped brackets; 4 here because the
+            # gsub below collapses "\\" to "\" in its replacement string
+            .sub(/\A\\(?=[(\[])/) { '\\' * 4 }
+            .sub(/\\(?=[)\]]\z)/) { '\\' * 4 }
           content = content.gsub(expr, escaped_expr)
         end
       end
       content
     end
 
-    def on_handle_html(content)
-      # use nokogiri to parse html
-      doc = Nokogiri::HTML(content)
-
+    def on_handle_html_document(doc)
       head = doc.at('head')
-      return content if head.nil?
-      return content if not self.has_mathjax_expression? doc
+      return if head.nil?
+      return if not self.has_mathjax_expression? doc
 
       self.handled = true
 
@@ -72,8 +73,6 @@ module Jekyll::Spaceship
       config['src'].each do |src|
         head.add_child("<script src=\"#{src}\"></script>")
       end
-
-      doc.to_html
     end
 
     def has_mathjax_expression?(doc)
@@ -98,7 +97,8 @@ module Jekyll::Spaceship
         end
       end
       config['optimize']['include'].each do |pattern|
-        patterns <<= /(#{pattern})/
+        # group 1 is the expression, group 2 its body (here: all of it)
+        patterns <<= /((#{pattern}))/
       end
       {
         'include' => patterns,

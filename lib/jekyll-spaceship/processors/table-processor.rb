@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 require "ostruct"
-require "nokogiri"
 
 module Jekyll::Spaceship
   class TableProcessor < Processor
@@ -71,10 +70,7 @@ module Jekyll::Spaceship
       content
     end
 
-    def on_handle_html(content)
-      # use nokogiri to parse html content
-      doc = Nokogiri::HTML(content)
-
+    def on_handle_html_document(doc)
       data = self.table_scope_data
 
       # handle each table
@@ -107,8 +103,6 @@ module Jekyll::Spaceship
         end
         self.handled = true
       end
-
-      doc.to_html
     end
 
     def table_scope_data
@@ -213,7 +207,10 @@ module Jekyll::Spaceship
       span_cell = scope.table.span_row_cells[scope.row.col_index]
       if span_cell and cell.inner_html.match(/^\s*\^{2}/)
         cell.inner_html = cell.inner_html.gsub(/^\s*\^{2}/, '')
-        span_cell.inner_html += "\n<br>\n#{cell.inner_html}"
+        # an empty merged cell only extends the rowspan
+        unless cell.inner_html.strip.empty?
+          span_cell.inner_html += "\n<br>\n#{cell.inner_html}"
+        end
         rowspan = span_cell.get_attribute('rowspan') || 1
         rowspan = rowspan.to_i + 1
         span_cell.set_attribute('rowspan', "#{rowspan}")
@@ -320,7 +317,7 @@ module Jekyll::Spaceship
         .gsub(/&gt;/, '>')
       content = self.post_exclude(content)
       content = cvter.convert(content)
-      content = Nokogiri::HTML.fragment(content)
+      content = Html.fragment_for(cell, content)
       if content.children.first&.name == 'p'
         content = content.children
       end

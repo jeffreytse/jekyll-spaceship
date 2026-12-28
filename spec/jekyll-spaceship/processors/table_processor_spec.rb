@@ -1,0 +1,226 @@
+# frozen_string_literal: true
+
+RSpec.describe Jekyll::Spaceship::TableProcessor do
+  MARKDOWN_SITE = Struct.new(:converters).new(
+    [Jekyll::Converters::Markdown.new(Jekyll.configuration('quiet' => true))]
+  )
+
+  # Cell markdown is rendered with the page's markdown converter, so the
+  # processor needs a page that exposes the site converters.
+  subject(:processor) do
+    described_class.new.tap do |p|
+      p.instance_variable_set(:@page, Struct.new(:site).new(MARKDOWN_SITE))
+    end
+  end
+
+  def table(markdown)
+    render_markdown(processor, markdown).at('table')
+  end
+
+  def body_rows(markdown)
+    table(markdown).css('tbody tr')
+  end
+
+  def cell_texts(row)
+    row.css('td').map { |td| td.text.strip }
+  end
+
+  describe 'colspan' do
+    it 'merges a cell with the next one for each extra pipe' do
+      row = body_rows("| a | b |\n|---|---|\n| 1 ||\n").first
+      expect(row.css('td').map { |td| td['colspan'] }).to eq(['2'])
+    end
+
+    it 'spans three columns with three pipes' do
+      row = body_rows("| a | b | c |\n|---|---|---|\n| x |||\n").first
+      expect(row.css('td').map { |td| [td.text.strip, td['colspan']] }).to eq([['x', '3']])
+    end
+
+    it 'leaves regular cells without colspan' do
+      row = body_rows("| a | b |\n|---|---|\n| 1 | 2 |\n").first
+      expect(row.css('td').map { |td| td['colspan'] }).to eq([nil, nil])
+    end
+
+    it 'treats escaped pipes as text' do
+      header = table("| : Fruits \\|\\| Food : |||\n|---|---|---|\n| a | b | c |\n").at('th')
+      expect(header.text.strip).to eq('Fruits || Food')
+    end
+  end
+
+  describe 'rowspan' do
+    let(:markdown) { "| a | b |\n|---|---|\n| x | 1 |\n| ^^ | 2 |\n" }
+
+    it 'merges a ^^ cell into the cell above' do
+      expect(body_rows(markdown).first.at('td')['rowspan']).to eq('2')
+    end
+
+    it 'removes the merged cell from its row' do
+      expect(cell_texts(body_rows(markdown).last)).to eq(['2'])
+    end
+
+    it 'keeps counting for consecutive ^^ cells' do
+      rows = body_rows("| a | b |\n|---|---|\n| x | 1 |\n| ^^ | 2 |\n| ^^ | 3 |\n")
+      expect(rows.first.at('td')['rowspan']).to eq('3')
+    end
+
+    it 'appends the content of the ^^ cell on a new line' do
+      rows = body_rows("| a | b |\n|---|---|\n| x | 1 |\n| ^^ y | 2 |\n")
+      expect(rows.first.at('td').inner_html).to match(/x\s*<br>\s*y/)
+    end
+
+    it 'does not append an empty line break for an empty ^^ cell' do
+      expect(body_rows(markdown).first.at('td').inner_html.strip).to eq('x')
+    end
+  end
+
+  describe 'multiline' do
+    let(:markdown) { "| a | b |\n|---|---|\n| x | 1 \\\n| y | 2 |\n| z | 3 |\n" }
+
+    it 'joins rows ending with a backslash into one row' do
+      expect(body_rows(markdown).size).to eq(2)
+    end
+
+    it 'joins the cell contents with line breaks' do
+      contents = body_rows(markdown).first.css('td').map { |td| td.inner_html.gsub(/\s+/, '') }
+      expect(contents).to eq(['x<br>y', '1<br>2'])
+    end
+
+    it 'keeps rows after the multiline block' do
+      expect(cell_texts(body_rows(markdown).last)).to eq(%w(z 3))
+    end
+  end
+
+  describe 'cell alignment' do
+    def aligned(cell)
+      table("| h |\n|---|\n| #{cell} |\n").at('td')
+    end
+
+    it 'centers a cell wrapped in colons' do
+      expect(aligned(': c :')['style']).to eq('text-align: center')
+    end
+
+    it 'right-aligns a cell ending with a colon' do
+      expect(aligned('c :')['style']).to eq('text-align: right')
+    end
+
+    it 'left-aligns a cell starting with a colon' do
+      expect(aligned(': c')['style']).to eq('text-align: left')
+    end
+
+    it 'removes the alignment colons from the content' do
+      expect(aligned(': c :').text.strip).to eq('c')
+    end
+
+    it 'leaves cells without colons unaligned' do
+      expect(aligned('c')['style']).to be_nil
+    end
+
+    it 'applies column alignment from the delimiter row' do
+      th = table("| h |\n|:--|\n| c |\n").at('th')
+      expect(th['style']).to eq('text-align: left')
+    end
+  end
+
+  describe 'cell markdown' do
+    it 'renders inline markdown inside cells' do
+      cell = table("| h |\n|---|\n| **b** _i_ |\n").at('td')
+      expect(cell.inner_html).to eq('<strong>b</strong> <em>i</em>')
+    end
+
+    it 'resolves reference-style links inside cells' do
+      cell = table("| h |\n|---|\n| [l][r] |\n\n[r]: https://x.com \"T\"\n").at('td a')
+      expect([cell['href'], cell['title'], cell.text]).to eq(['https://x.com', 'T', 'l'])
+    end
+
+    it 'does not wrap single paragraph cells in <p>' do
+      expect(table("| h |\n|---|\n| text |\n").at('td p')).to be_nil
+    end
+  end
+
+  describe 'inline attribute lists' do
+    let(:cell) { table("| h |\n|---|\n| c {: .cls #id style=\"color: red\"} |\n").at('td') }
+
+    it 'adds classes' do
+      expect(cell['class']).to eq('cls')
+    end
+
+    it 'adds the id' do
+      expect(cell['id']).to eq('id')
+    end
+
+    it 'adds key-value attributes' do
+      expect(cell['style']).to eq('color: red')
+    end
+
+    it 'removes the attribute list from the content' do
+      expect(cell.text.strip).to eq('c')
+    end
+
+    it 'applies attributes from named definitions, merging repeated ones' do
+      markdown = "{:ref: .r1}\n{:ref: .r2}\n\n| h |\n|---|\n| c {: ref} |\n"
+      expect(table(markdown).at('td')['class']).to eq('r1 r2')
+    end
+  end
+
+  describe 'README rowspan and colspan example' do
+    let(:rows) do
+      body_rows(<<~MARKDOWN)
+        |              Stage | Direct Products | ATP Yields |
+        | -----------------: | --------------: | ---------: |
+        |         Glycolysis |          2 ATP              ||
+        | ^^                 |          2 NADH |   3--5 ATP |
+        | Pyruvaye oxidation |          2 NADH |      5 ATP |
+        |  Citric acid cycle |          2 ATP              ||
+        | ^^                 |          6 NADH |     15 ATP |
+        | ^^                 |          2 FADH |      3 ATP |
+        |                               30--32 ATP        |||
+      MARKDOWN
+    end
+
+    it 'produces the documented rowspans' do
+      expect(rows.css('td[rowspan]').map { |td| td['rowspan'] }).to eq(%w(2 3))
+    end
+
+    it 'produces the documented colspans' do
+      expect(rows.css('td[colspan]').map { |td| td['colspan'] }).to eq(%w(2 2 3))
+    end
+
+    it 'keeps one row per markdown row' do
+      expect(rows.size).to eq(7)
+    end
+  end
+
+  describe 'markdown stage' do
+    it 'escapes emphasis markers in table rows so cells are formatted later' do
+      expect(processor.on_handle_markdown("| *a* |\n")).to eq("| \\*a\\* |\n")
+    end
+
+    it 'leaves lines outside tables alone' do
+      expect(processor.on_handle_markdown("*a* text\n")).to eq("*a* text\n")
+    end
+
+    it 'inlines reference-style links used in table rows' do
+      markdown = "| [l][r] |\n\n[r]: https://x.com\n"
+      row = processor.on_handle_markdown(markdown).lines.first
+      expect(row).to match(%r{\\?\[l\]\\?\(https://x\.com\)})
+    end
+  end
+
+  describe 'handled flag' do
+    it 'is set when a table was processed' do
+      table("| a |\n|---|\n| 1 |\n")
+      expect(processor.handled).to be true
+    end
+
+    it 'is not set for pages without tables' do
+      render_markdown(processor, "just text\n")
+      expect(processor.handled).to be_falsey
+    end
+  end
+
+  it 'leaves tables inside code blocks untouched' do
+    source = "| a | b |\n|---|---|\n| 1 ||\n"
+    doc = render_markdown(processor, "```\n#{source}```\n")
+    expect(doc.at('pre').text).to eq(source)
+  end
+end

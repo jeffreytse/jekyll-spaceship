@@ -12,10 +12,6 @@ module Jekyll::Spaceship
       :highest => 40,
     }.freeze
 
-    @@_registers = []
-    @@_exclusions = []
-    @@_priority = nil
-
     attr_reader :page
     attr_reader :logger
     attr_reader :config
@@ -49,42 +45,51 @@ module Jekyll::Spaceship
       @handled_files = {}
     end
 
+    DEFAULT_REGISTERS = [
+      [:pages, [:pre_render, :post_render]],
+      [:documents, [:pre_render, :post_render]]
+    ].freeze
+
+    DEFAULT_EXCLUSIONS = [:code, :math, :liquid_filter].freeze
+
     def initialize_priority
-      @priority = @@_priority
-      unless @priority.nil? or @priority.is_a? Numeric
-        @priority = PRIORITY_MAP[@priority.to_sym]
-      end
+      value = self.class.declared(:priority)
+      @priority = value.is_a?(Numeric) ? value : PRIORITY_MAP[value]
       @priority = DEFAULT_PRIORITY if @priority.nil?
-      @@_priority = nil
     end
 
     def initialize_register
-      if @@_registers.size.zero?
-        self.class.register :pages, :pre_render, :post_render
-        self.class.register :documents, :pre_render, :post_render
-      end
-      @registers = Array.new @@_registers
-      @@_registers.clear
+      registers = self.class.declared(:registers)
+      registers = DEFAULT_REGISTERS if registers.nil? || registers.empty?
+      @registers = registers.map { |container, events| [container, events.dup] }
     end
 
     def initialize_exclusions
-      if @@_exclusions.size.zero?
-        self.class.exclude :code, :math, :liquid_filter
-      end
-      @exclusions = @@_exclusions.uniq
-      @@_exclusions.clear
+      exclusions = self.class.declared(:exclusions)
+      exclusions = DEFAULT_EXCLUSIONS if exclusions.nil? || exclusions.empty?
+      @exclusions = exclusions.uniq
+    end
+
+    # Class level declarations are stored per processor class, so they do
+    # not depend on the order in which processors are loaded.
+    def self.declared(name)
+      (@_declarations ||= {})[name]
+    end
+
+    def self.declare(name, value)
+      (@_declarations ||= {})[name] = value
     end
 
     def self.priority(value)
-      @@_priority = value.to_sym
+      declare :priority, (value.is_a?(Numeric) ? value : value.to_sym)
     end
 
     def self.register(container, *events)
-      @@_registers << [container, events]
+      declare :registers, (declared(:registers) || []) + [[container, events]]
     end
 
     def self.exclude(*types)
-      @@_exclusions = types
+      declare :exclusions, types
     end
 
     def self.config
@@ -114,6 +119,7 @@ module Jekyll::Spaceship
       @page = page
       @handled = false
       return unless self.process?
+
       method = "on_#{container}_#{event}"
       self.send method, @page if self.respond_to? method
       method = ''
@@ -126,18 +132,25 @@ module Jekyll::Spaceship
           @page.content = self.send method, @page.content
           @page.content = self.post_exclude @page.content
         end
-      else
-        if Type.html? output_ext
-          method = 'on_handle_html'
-        elsif Type.css? output_ext
-          method = 'on_handle_css'
+      elsif Type.html? output_ext
+        dispatch_html
+      elsif Type.css? output_ext
+        if self.respond_to? 'on_handle_css'
+          @page.output = self.on_handle_css @page.output
         end
-        if self.respond_to? method
-          @page.output = self.send method, @page.output
-          if Type.html? output_ext
-            @page.output = self.class.escape_html(@page.output)
-          end
-        end
+      end
+    end
+
+    # Processors implementing on_handle_html_document work on the page
+    # document shared through Manager; legacy string handlers get the
+    # serialized output.
+    def dispatch_html
+      if self.respond_to? :on_handle_html_document
+        self.on_handle_html_document Manager.document(@page)
+        Manager.touch_document(@page) if self.handled
+      elsif self.method(:on_handle_html).owner != Processor
+        Manager.flush_document(@page)
+        @page.output = self.on_handle_html @page.output
       end
     end
 
@@ -146,15 +159,26 @@ module Jekyll::Spaceship
       content
     end
 
+    # String based entry point, e.g. for html blocks. Delegates to
+    # on_handle_html_document when the processor implements it, and only
+    # re-serializes when the processor modified the document.
     def on_handle_html(content)
-      # default handle method
-      content
+      return content unless self.respond_to? :on_handle_html_document
+
+      handled = self.handled
+      self.handled = false
+      doc = Html.parse(content)
+      self.on_handle_html_document doc
+      modified = self.handled
+      self.handled = handled || modified
+      modified ? Html.serialize(doc) : content
     end
 
     def on_handled
       source = page.site.source
       file = page.path.sub(/^#{source}\//, '')
       return if @handled_files.has_key? file
+
       @handled_files[file] = true
       logger.log file
     end
@@ -228,8 +252,10 @@ module Jekyll::Spaceship
       begin
         res = Net::HTTP.get_response URI(url)
         raise res.body unless res.is_a?(Net::HTTPSuccess)
+
         content_type = res.header['Content-Type']
         raise 'Unknown content type!' if content_type.nil?
+
         content_body = res.body.force_encoding('UTF-8')
         return {
           'type' => content_type,

@@ -1,7 +1,8 @@
 # frozen_string_literal: true
 
+require 'cgi'
 require 'uri'
-require "nokogiri"
+require 'net/http'
 
 module Jekyll::Spaceship
   class MediaProcessor < Processor
@@ -19,9 +20,7 @@ module Jekyll::Spaceship
       }
     end
 
-    def on_handle_html(content)
-      # use nokogiri to parse html content
-      doc = Nokogiri::HTML(content)
+    def on_handle_html_document(doc)
       # handle each img tag
       doc.css('img').each do |element|
         handle_normal_audio(element)
@@ -33,7 +32,6 @@ module Jekyll::Spaceship
         handle_spotify_podcast(element)
         handle_soundcloud(element)
       end
-      doc.to_html
     end
 
     # Examples:
@@ -150,8 +148,12 @@ module Jekyll::Spaceship
       id = data[:id_from] === 'html' \
         ? get_id_from_html(src, data[:id]) \
         : match_data[2]
-      qs = src.match(/(?<=\?)(\S*?)$/)
-      qs = Hash[URI.decode_www_form(qs.to_s)].reject do |k, v|
+      # leave the image alone when no media id could be found
+      return if id.nil? || id.empty?
+      # everything after the first "?" is the query; further "?" separate
+      # parameters too, e.g. "watch?v=ID?width=800" (README style)
+      qs = src.match(/(?<=\?)(\S*?)$/).to_s.tr('?', '&')
+      qs = Hash[URI.decode_www_form(qs)].reject do |k, v|
         next true if v == id or v == ''
       end
 
@@ -181,7 +183,7 @@ module Jekyll::Spaceship
         cfg['width'] = qs['width'] || data[:width] || cfg['width']
         cfg['height'] = qs['height'] || data[:height] || cfg['height']
         cfg['frameborder'] = qs['frameborder'] || cfg['frameborder']
-        cfg['allow'] ||= cfg['allow']
+        cfg['allow'] = qs['allow'] || cfg['allow']
         handle_iframe(element, { cfg: cfg })
       end
       self.handled = true
@@ -190,58 +192,59 @@ module Jekyll::Spaceship
     def handle_audio(element, data)
       cfg = data[:cfg]
       html = "<audio"\
-        " id=\"#{cfg['id']}\""\
-        " class=\"#{cfg['class']}\""\
+        " id=\"#{h cfg['id']}\""\
+        " class=\"#{h cfg['class']}\""\
         " #{cfg['autoplay'] ? 'autoplay' : ''}"\
         " #{cfg['loop'] ? 'loop' : ''}"\
-        " src=\"#{cfg['src']}\""\
-        " style=\"#{cfg['style']}\""\
+        " src=\"#{h cfg['src']}\""\
+        " style=\"#{h cfg['style']}\""\
         " controls>" \
         " Your browser doesn't support HTML5 audio."\
-        " Here is a <a href=\"#{cfg['src']}\">link to download the audio</a>"\
+        " Here is a <a href=\"#{h cfg['src']}\">link to download the audio</a>"\
         " instead."\
         "</audio>"
-      doc = Nokogiri::HTML(html)
       return if element.parent.nil?
-      element.replace(doc.at('body').children.first)
+      element.replace(Html.fragment_for(element, html).children.first)
     end
 
     def handle_video(element, data)
       cfg = data[:cfg]
       html = "<video"\
-        " id=\"#{cfg['id']}\""\
-        " class=\"#{cfg['class']}\""\
-        " style=\"#{cfg['style']}\""\
+        " id=\"#{h cfg['id']}\""\
+        " class=\"#{h cfg['class']}\""\
+        " style=\"#{h cfg['style']}\""\
         " #{cfg['autoplay'] ? 'autoplay' : ''}"\
         " #{cfg['loop'] ? 'loop' : ''}"\
         " controls>" \
-        " <source src=\"#{cfg['src']}\">" \
+        " <source src=\"#{h cfg['src']}\">" \
         " Your browser doesn't support HTML5 video."\
-        " Here is a <a href=\"#{cfg['src']}\">link to download the video</a>"\
+        " Here is a <a href=\"#{h cfg['src']}\">link to download the video</a>"\
         " instead."\
         "</video>"
-      doc = Nokogiri::HTML(html)
       return if element.parent.nil?
-      element.replace(doc.at('body').children.first)
+      element.replace(Html.fragment_for(element, html).children.first)
     end
 
     def handle_iframe(element, data)
       cfg = data[:cfg]
       html = "<iframe"\
-        " id=\"#{cfg['id']}\""\
-        " class=\"#{cfg['class']}\""\
-        " src=\"#{cfg['src']}\""\
-        " title=\"#{cfg['title']}\""\
-        " width=\"#{cfg['width']}\""\
-        " height=\"#{cfg['height']}\""\
-        " style=\"#{cfg['style']}\""\
-        " allow=\"#{cfg['allow']}\""\
-        " frameborder=\"#{cfg['frameborder']}\""\
+        " id=\"#{h cfg['id']}\""\
+        " class=\"#{h cfg['class']}\""\
+        " src=\"#{h cfg['src']}\""\
+        " title=\"#{h cfg['title']}\""\
+        " width=\"#{h cfg['width']}\""\
+        " height=\"#{h cfg['height']}\""\
+        " style=\"#{h cfg['style']}\""\
+        " allow=\"#{h cfg['allow']}\""\
+        " frameborder=\"#{h cfg['frameborder']}\""\
         " allowfullscreen>"\
         "</iframe>"
-      doc = Nokogiri::HTML(html)
       return if element.parent.nil?
-      element.replace(doc.at('body').children.first)
+      element.replace(Html.fragment_for(element, html).children.first)
+    end
+
+    def h(value)
+      CGI.escapeHTML(value.to_s)
     end
 
     def get_id_from_html(url, pattern)

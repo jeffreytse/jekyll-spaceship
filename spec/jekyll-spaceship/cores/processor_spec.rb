@@ -1,0 +1,176 @@
+# frozen_string_literal: true
+
+RSpec.describe Jekyll::Spaceship::Processor do
+  # A processor defined inside the spec, as a contributor would write one.
+  def define_processor(&block)
+    klass = Class.new(described_class, &block)
+    allow(klass).to receive(:name).and_return('Jekyll::Spaceship::DummyProcessor')
+    klass
+  end
+
+  describe 'class level declarations' do
+    it 'uses the normal priority by default' do
+      expect(define_processor {}.new.priority).to eq(described_class::DEFAULT_PRIORITY)
+    end
+
+    it 'maps priority names to numbers' do
+      processor = define_processor { priority :highest }.new
+      expect(processor.priority).to eq(40)
+    end
+
+    it 'keeps declarations per class regardless of definition order' do
+      high = define_processor { priority :high }
+      low = define_processor { priority :lowest }
+      expect([high.new.priority, low.new.priority]).to eq([30, 0])
+    end
+
+    it 'keeps declarations for every instance of a class' do
+      klass = define_processor { priority :high }
+      expect([klass.new.priority, klass.new.priority]).to eq([30, 30])
+    end
+
+    it 'registers for page and document render hooks by default' do
+      expect(define_processor {}.new.registers).to eq([
+        [:pages, [:pre_render, :post_render]],
+        [:documents, [:pre_render, :post_render]]
+      ])
+    end
+
+    it 'uses custom hook registrations' do
+      processor = define_processor { register :site, :post_write }.new
+      expect(processor.registers).to eq([[:site, [:post_write]]])
+    end
+
+    it 'excludes code, math and liquid by default' do
+      expect(define_processor {}.new.exclusions).to eq([:code, :math, :liquid_filter])
+    end
+
+    it 'uses custom exclusions' do
+      expect(define_processor { exclude :none }.new.exclusions).to eq([:none])
+    end
+
+    it 'gives built-in processors their declared priorities' do
+      priorities = [
+        Jekyll::Spaceship::TableProcessor,
+        Jekyll::Spaceship::PolyfillProcessor,
+        Jekyll::Spaceship::ElementProcessor
+      ].map { |klass| klass.new.priority }
+      expect(priorities).to eq([20, 30, 0])
+    end
+  end
+
+  describe '#filename' do
+    it 'derives the config section name from the class name' do
+      expect(Jekyll::Spaceship::MathjaxProcessor.new.filename).to eq('mathjax-processor')
+    end
+  end
+
+  describe 'exclusions' do
+    subject(:processor) { define_processor {}.new }
+
+    it 'hides inline code and liquid from handlers' do
+      content = processor.pre_exclude('a `code` {{ var }} {% tag %} b')
+      expect(content).not_to include('code', '{{', '{%')
+    end
+
+    it 'hides math from handlers' do
+      pending 'known bug: the math regex back-references the wrong group, ' \
+              'so math is never excluded (MathjaxProcessor relies on this today)'
+      expect(processor.pre_exclude('a $x$ b')).not_to include('$x$')
+    end
+
+    it 'restores the original content' do
+      markdown = "a `code` and\n```\nblock\n```\n$$x$$ {{ v }}"
+      expect(processor.post_exclude(processor.pre_exclude(markdown))).to eq(markdown)
+    end
+
+    it 'restores repeated identical snippets' do
+      markdown = '`x` and `x` and `x`'
+      expect(processor.post_exclude(processor.pre_exclude(markdown))).to eq(markdown)
+    end
+
+    it 'does not exclude escaped backticks' do
+      expect(processor.pre_exclude('\`not code\`')).to eq('\`not code\`')
+    end
+
+    it 'can look up an excluded snippet by its marker' do
+      marker = processor.pre_exclude('`code`')
+      expect(processor.get_exclusion(marker)[:content]).to eq('`code`')
+    end
+  end
+
+  describe '#on_handle_html' do
+    let(:klass) do
+      define_processor do
+        def on_handle_html_document(doc)
+          node = doc.at('p.change')
+          return if node.nil?
+          node.content = 'changed'
+          self.handled = true
+        end
+      end
+    end
+
+    it 'returns the same string when the document was not modified' do
+      html = '<p>keep &amp; me</p>'
+      expect(klass.new.on_handle_html(html)).to equal(html)
+    end
+
+    it 'serializes the document when it was modified' do
+      expect(klass.new.on_handle_html('<p class="change">x</p>')).to eq('<p class="change">changed</p>')
+    end
+
+    it 'marks the processor as handled' do
+      processor = klass.new
+      processor.on_handle_html('<p class="change">x</p>')
+      expect(processor.handled).to be true
+    end
+
+    it 'returns content unchanged for processors without a document handler' do
+      expect(define_processor {}.new.on_handle_html('<p>x</p>')).to eq('<p>x</p>')
+    end
+  end
+
+  describe '.escape_html' do
+    it 'unescapes ampersands in query strings of links' do
+      html = '<a href="https://a.com/x?a=1&amp;b=2">l</a>'
+      expect(described_class.escape_html(html)).to eq('<a href="https://a.com/x?a=1&b=2">l</a>')
+    end
+
+    it 'leaves other ampersands alone' do
+      expect(described_class.escape_html('<p>Tom &amp; Jerry</p>')).to eq('<p>Tom &amp; Jerry</p>')
+    end
+  end
+
+  describe '.make_img_tag' do
+    it 'links to the url' do
+      tag = described_class.make_img_tag('type' => 'url', 'body' => 'https://x/a.svg', 'class' => 'c')
+      expect(tag).to eq('<img class="c" src="https://x/a.svg">')
+    end
+
+    it 'inlines svg without the xml declaration and comments' do
+      body = '<?xml version="1.0"?><!-- c --><svg width="1"></svg>'
+      tag = described_class.make_img_tag('type' => 'image/svg+xml', 'body' => body, 'class' => 'c')
+      expect(tag).to eq('<svg class="c" width="1"></svg>')
+    end
+
+    it 'embeds other images as base64 data urls' do
+      tag = described_class.make_img_tag('type' => 'image/png', 'body' => 'PNG', 'class' => 'c')
+      expect(tag).to include('src="data:image/png;base64, UE5H')
+    end
+  end
+
+  describe '.fetch_img_data' do
+    it 'returns the type and body of the response' do
+      stub_http('https://x/a.svg', body: '<svg></svg>', content_type: 'image/svg+xml')
+      expect(described_class.fetch_img_data('https://x/a.svg'))
+        .to eq('type' => 'image/svg+xml', 'body' => '<svg></svg>')
+    end
+
+    it 'returns nil and logs when the request fails' do
+      stub_http('https://x/a.svg', body: 'nope', status: 500)
+      expect { expect(described_class.fetch_img_data('https://x/a.svg')).to be_nil }
+        .to output(/nope/).to_stdout
+    end
+  end
+end

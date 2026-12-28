@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-require 'nokogiri'
-
 module Jekyll::Spaceship
   class ElementProcessor < Processor
     priority :lowest
@@ -10,11 +8,8 @@ module Jekyll::Spaceship
       { 'css' => [] }
     end
 
-    def on_handle_html(content)
-      return content if config['css'].size.zero?
-
-      # use nokogiri to parse html content
-      doc = Nokogiri::HTML(content)
+    def on_handle_html_document(doc)
+      return if config['css'].size.zero?
 
       # handle each css pattern
       config['css'].each do |data|
@@ -29,12 +24,10 @@ module Jekyll::Spaceship
                 :data => val
               })
             end
-            self.handled = true
+            self.handled = true unless nodes.empty?
           end
         end
       end
-
-      doc.to_html
     end
 
     def handle_css_pattern(data)
@@ -43,7 +36,7 @@ module Jekyll::Spaceship
       data = data[:data]
 
       if data.kind_of? String
-        element.replace Nokogiri::HTML.fragment(data)
+        element.replace Html.fragment_for(element, data)
       elsif data.kind_of? Hash
         handle_hash_element({
           :doc => doc,
@@ -56,7 +49,7 @@ module Jekyll::Spaceship
     def create_children(data)
       doc = data[:doc]
       data = data[:data]
-      root = Nokogiri::HTML.fragment("")
+      root = doc.document.fragment("")
 
       data = [data] unless data.kind_of? Array
       data.each do |child_data|
@@ -86,7 +79,7 @@ module Jekyll::Spaceship
 
       # set props
       data['props']&.each do |prop, val|
-        next element.remove_attribute if val.nil?
+        next element.remove_attribute(prop) if val.nil?
         if val.kind_of? Array
           next if val.size != 2
           v = element[prop]
@@ -120,11 +113,11 @@ module Jekyll::Spaceship
       data = data[:data]
 
       return if data.nil?
-      return Nokogiri::HTML.fragment(data) if data.kind_of? String
+      return doc.document.fragment(data) if data.kind_of? String
       return if data['name'].nil?
 
       # create node
-      node = doc.create_element(data['name'])
+      node = doc.document.create_element(data['name'])
 
       # set props
       data['props']&.each do |prop, val|
