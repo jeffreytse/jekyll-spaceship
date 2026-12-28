@@ -154,6 +154,22 @@ module Jekyll::Spaceship
       end
     end
 
+    # State a processor keeps between the markdown and html stages of a
+    # page, saved with cached results. nil when there is none.
+    def cache_state
+      nil
+    end
+
+    def restore_cache_state(state); end
+
+    # Put the processor in the state it was in after processing the page
+    # whose cached result is being reused.
+    def restore_from_cache(page, handled, state)
+      @page = page
+      @handled = handled
+      restore_cache_state(state) unless state.nil?
+    end
+
     def on_handle_html_block(content, type)
       # default handle method
       content

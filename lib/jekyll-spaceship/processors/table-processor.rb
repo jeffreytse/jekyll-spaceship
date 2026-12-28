@@ -17,6 +17,15 @@ module Jekyll::Spaceship
     PLAIN_CELL_PATTERN = /\A[\p{L}\p{N} ,;()%\/]+\z/
     CODE_TAG_PATTERN = /(\<code.*\>.*\<\/code\>)/
 
+    # attribute list definitions read in markdown and applied in html
+    def cache_state
+      ATTR_LIST_REFS.dup
+    end
+
+    def restore_cache_state(state)
+      ATTR_LIST_REFS.replace(state)
+    end
+
     def on_handle_markdown(content)
       content = handle_table_markdown(content) if content.include?('|')
 

@@ -193,7 +193,7 @@ jekyll-spaceship:
     - media-processor
     - emoji-processor
     - element-processor
-  cache: true # cache pre-fetched images between builds (false to disable)
+  cache: true # reuse processed pages and fetched images between builds
   mathjax-processor:
     src:
       - https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js
@@ -245,12 +245,21 @@ jekyll-spaceship:
     src: https://github.githubassets.com/images/icons/emoji/
 ```
 
-With `mode: pre-fetch`, PlantUML and Mermaid images are downloaded at build
-time. Each image is fetched once and then reused, so rebuilds don't download
-unchanged diagrams again. On Jekyll 4 the images are kept in Jekyll's disk
-cache (`.jekyll-cache`), which `jekyll clean`, `--disable-disk-cache` and
-config changes clear. On Jekyll 3 they're cached in memory while
-`jekyll serve` runs. Failed downloads are never cached.
+#### Build cache
+
+Like a compiler cache, the plugin remembers the result of processing each
+page and reuses it while the page is unchanged, so rebuilds only process the
+pages you edited. A cached result is only used with the same page content,
+site configuration, plugin version and dependency versions (Kramdown,
+Nokogiri, gemoji...), so the output is always what a fresh build would give.
+With `mode: pre-fetch`, PlantUML and Mermaid images are cached the same way,
+so unchanged diagrams aren't downloaded again; failed downloads are never
+cached.
+
+On Jekyll 4 the cache is kept in Jekyll's disk cache (`.jekyll-cache`), which
+`jekyll clean`, `--disable-disk-cache` and configuration changes clear. On
+Jekyll 3 it is kept in memory while `jekyll serve` runs. Set `cache: false`
+to process every page on every build.
 
 ## Usage
 
