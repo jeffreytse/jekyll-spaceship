@@ -4,6 +4,9 @@ require "nokogiri"
 
 module Jekyll::Spaceship
   class MathjaxProcessor < Processor
+    # Math is what this processor handles, so it must not be hidden from it.
+    exclude :code, :liquid_filter
+
     def self.config
       {
         'src' => [

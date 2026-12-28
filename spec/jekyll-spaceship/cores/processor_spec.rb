@@ -74,9 +74,15 @@ RSpec.describe Jekyll::Spaceship::Processor do
     end
 
     it 'hides math from handlers' do
-      pending 'known bug: the math regex back-references the wrong group, ' \
-              'so math is never excluded (MathjaxProcessor relies on this today)'
       expect(processor.pre_exclude('a $x$ b')).not_to include('$x$')
+    end
+
+    it 'hides display math from handlers' do
+      expect(processor.pre_exclude('a $$x$$ b')).not_to include('$$x$$')
+    end
+
+    it 'does not treat a single dollar sign as math' do
+      expect(processor.pre_exclude('costs $5 today')).to eq('costs $5 today')
     end
 
     it 'restores the original content' do
