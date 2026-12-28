@@ -1,0 +1,12 @@
+title: Spaceship fixture
+plugins:
+  - jekyll-spaceship
+# keep Jekyll 4 from writing .jekyll-cache into the repository
+disable_disk_cache: true
+jekyll-spaceship:
+  element-processor:
+    css:
+      - a.ext:
+          props:
+            target: _blank
+            rel: noopener noreferrer

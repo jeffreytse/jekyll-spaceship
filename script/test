@@ -1,4 +1,7 @@
 #!/bin/bash
+# Run the whole suite (unit, behaviour, integration and e2e specs).
+# Extra arguments go to rspec, e.g. `script/test --tag "~e2e"` or
+# `script/test spec/jekyll-spaceship/cores`.
 set -ex
 
 bundle exec rspec "$@"

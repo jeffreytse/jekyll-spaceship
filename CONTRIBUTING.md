@@ -1,0 +1,117 @@
+# Contributing to jekyll-spaceship
+
+Thanks for helping! This guide covers how to set up the project, how the
+test suite is organized, and the workflow we use for changes.
+
+## Setup
+
+```sh
+git clone https://github.com/jeffreytse/jekyll-spaceship.git
+cd jekyll-spaceship
+bundle install
+bundle exec rspec        # or: script/test
+```
+
+To test against a specific Jekyll version:
+
+```sh
+JEKYLL_VERSION="~> 3.9" bundle update && bundle exec rspec
+```
+
+## Test-driven development
+
+Every change starts with a test. We follow red → green → refactor:
+
+1. **Red** – write the smallest spec describing the behaviour you want
+   (or the bug you are fixing) and run it. It must fail, and fail on an
+   assertion, not because of a typo or load error.
+2. **Green** – write the minimum code that makes it pass.
+3. **Refactor** – clean up while the whole suite stays green.
+
+Bug fixes always come with a regression spec that fails without the fix.
+Ship the spec and the fix in the same commit.
+
+Found a bug you are not fixing right now? Write the spec for the correct
+behaviour and mark it `pending 'known bug: <cause>'`. The suite stays
+green, and the spec turns red (telling you to remove `pending`) once the
+bug is fixed.
+
+### Test layout
+
+| Directory | Layer | What belongs here |
+|---|---|---|
+| `spec/jekyll-spaceship/cores/` | Unit | `Config`, `Html`, `Manager`, `Processor`, `Type` |
+| `spec/jekyll-spaceship/processors/` | Unit | One file per processor, testing its methods directly |
+| `spec/behaviour/` | Behaviour | README features as executable examples, run through the full markdown → kramdown → html pipeline |
+| `spec/integration/` | Integration | Real `Jekyll::Site` builds: hooks, config, pages/posts/collections |
+| `spec/e2e/` | End-to-end | Runs `jekyll build` on `spec/fixtures/site` and compares with golden files in `spec/fixtures/expected` |
+
+Prefer the lowest layer that can prove the behaviour. Most new specs
+should be unit or behaviour specs.
+
+When you add or change a documented feature, add or update the matching
+example in `spec/behaviour/` so the README and the code cannot drift apart.
+
+### Helpers
+
+Available in every spec (see `spec/support/`):
+
+- `build_processor(Klass, config)` – processor with config merged over its
+  defaults, like a `jekyll-spaceship.<processor>` section in `_config.yml`.
+- `process_markdown(processor, md)` / `process_html(processor, body)` –
+  run one stage of a processor.
+- `render_markdown(processor, md)` – markdown stage, kramdown, html stage.
+- `stub_http(url, body:, content_type:, status:)` – the suite never touches
+  the network; any unstubbed `Net::HTTP.get_response` call raises.
+
+### Useful commands
+
+```sh
+bundle exec rspec spec/jekyll-spaceship     # unit specs only (fast)
+bundle exec rspec --tag ~e2e                # everything except e2e
+bundle exec rspec --only-failures           # re-run what failed last time
+bundle exec rspec --seed 1234               # reproduce a random order
+UPDATE_SNAPSHOTS=1 bundle exec rspec spec/e2e   # accept new golden files
+```
+
+Specs run in random order. If a spec only fails with a particular seed,
+it depends on state left by another spec (often class-level state in
+`Manager` or `Config`). Fix the coupling rather than the order.
+
+Golden files are reviewed like code: when you update them, check the diff
+and explain the change in your pull request.
+
+## Branches (git flow)
+
+| Branch | From | Merges into | Use for |
+|---|---|---|---|
+| `master` | – | – | Released code only; every merge is tagged |
+| `develop` | `master` | – | Integration branch for the next release |
+| `feature/<name>` | `develop` | `develop` | New features, refactors and non-urgent fixes |
+| `release/<x.y.z>` | `develop` | `master` and `develop` | Stabilizing a release; bug fixes only |
+| `hotfix/<x.y.z>` | `master` | `master` and `develop` | Urgent fixes to the released version |
+
+Open pull requests against `develop`, except hotfixes, which target
+`master`.
+
+## Commit messages
+
+We use [Conventional Commits](https://www.conventionalcommits.org):
+
+```
+<type>(<optional scope>): <imperative summary, max 72 chars>
+
+<optional body: why the change is needed>
+```
+
+Common types: `feat`, `fix`, `perf`, `refactor`, `test`, `docs`, `build`,
+`ci`, `chore`. Scopes are usually a processor or core name, e.g.
+`fix(emoji): ...`, `feat(media): ...`, `test(table): ...`.
+
+Keep commits focused: one logical change per commit.
+
+## Pull requests
+
+- CI runs the suite on several Ruby and Jekyll versions; it must be green.
+- Describe what changed and why, and how you tested it.
+- Update `README.md` and `spec/behaviour/` for user-visible changes.
