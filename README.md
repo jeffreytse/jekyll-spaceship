@@ -122,6 +122,7 @@ Spaceship is a minimalistic, powerful and extremely customizable [Jekyll](https:
   - [8. Emoji Usage](#8-emoji-usage)
     - [8.1 Emoji Customizing](#81-emoji-customizing)
   - [9. Modifying Element Usage](#9-modifying-element-usage)
+  - [10. Search Index Usage](#10-search-index-usage)
 - [Credits](#credits)
 - [Contributing](#contributing)
 - [License](#license)
@@ -1047,6 +1048,43 @@ There are three options when using this method to lazy load images. Here are the
 - auto: Default lazy-loading behavior of the browser, which is the same as not including the attribute.
 - lazy: Defer loading of the resource until it reaches a calculated distance from the viewport.
 - eager: Load the resource immediately, regardless of where it’s located on the page.
+
+### 10. Search Index Usage
+
+The search processor writes a JSON index of your posts into the built site,
+for a client-side search box (for example with [Lunr](https://lunrjs.com/) or
+[Fuse.js](https://www.fusejs.io/)). It is not enabled by default: add
+`search-processor` to the processors you use.
+
+```yml
+jekyll-spaceship:
+  processors:
+    # ... the processors you use
+    - search-processor
+  search-processor:
+    filename: elastic-search.json             # written to the site root
+    fields: [title, date, categories, tags]   # front matter to publish
+```
+
+Each post becomes one entry: its `url` (including `baseurl`), its rendered
+`content` as plain text, and the listed front matter `fields`. Front matter
+that is not listed is never published. Dates are written in ISO 8601.
+
+```json
+[
+  {
+    "url": "/blog/2024/01/01/hello.html",
+    "content": "Hello world, see the docs.",
+    "title": "Hello",
+    "date": "2024-01-01T00:00:00+00:00",
+    "categories": [],
+    "tags": ["intro", "news"]
+  }
+]
+```
+
+Drafts are left out, even with `--drafts`. To leave a post out, add
+`search: false` to its front matter.
 
 
 ## Credits
