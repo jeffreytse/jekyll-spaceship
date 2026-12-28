@@ -132,6 +132,16 @@ RSpec.describe Jekyll::Spaceship::TableProcessor do
       expect([cell['href'], cell['title'], cell.text]).to eq(['https://x.com', 'T', 'l'])
     end
 
+    it 'keeps inline code inside cells literal' do
+      cell = table("| h |\n|---|\n| `a < b *x*` and *y* |\n").at('td')
+      expect([cell.at('code').text, cell.at('em').text]).to eq(['a < b *x*', 'y'])
+      expect(cell.at('code em')).to be_nil
+    end
+
+    it 'keeps escaped angle brackets as text' do
+      expect(table("| h |\n|---|\n| a &lt; b |\n").at('td').text).to eq('a < b')
+    end
+
     it 'does not wrap single paragraph cells in <p>' do
       expect(table("| h |\n|---|\n| text |\n").at('td p')).to be_nil
     end

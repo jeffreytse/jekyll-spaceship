@@ -6,9 +6,13 @@ module Jekyll::Spaceship
 
     def on_handle_markdown(content)
       # escape ordered list.
-      rexp = /(\s*)(?<!\\)\\(?=\d+\.)/
-      self.handled = true if content.match(rexp)
-      content.gsub(rexp, '\1&#8291;')
+      return content unless content.include?('\\')
+      # the backslash before an ordered list number becomes an invisible
+      # separator, so the number isn't taken as a list marker
+      content.gsub(/(?<!\\)\\(?=\d+\.)/) do
+        self.handled = true
+        '&#8291;'
+      end
     end
   end
 end

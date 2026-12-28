@@ -95,6 +95,19 @@ RSpec.describe Jekyll::Spaceship::Processor do
       expect(processor.post_exclude(processor.pre_exclude(markdown))).to eq(markdown)
     end
 
+    it 'restores code hidden inside hidden math' do
+      markdown = 'a $`x` + y$ b'
+      hidden = processor.pre_exclude(markdown)
+      expect(hidden).not_to include('`x`', '$')
+      expect(processor.post_exclude(hidden)).to eq(markdown)
+    end
+
+    it 'leaves marker-like text it did not create alone' do
+      processor.pre_exclude('`x`')
+      foreign = "<!JEKYLL@#{processor.object_id}@99> and <!JEKYLL@1@0>"
+      expect(processor.post_exclude(foreign)).to eq(foreign)
+    end
+
     it 'does not exclude escaped backticks' do
       expect(processor.pre_exclude('\`not code\`')).to eq('\`not code\`')
     end
