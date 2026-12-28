@@ -21,13 +21,8 @@
       alt="Gem Version" />
   </a>
 
-  <a href="https://codeclimate.com/github/jeffreytse/jekyll-spaceship">
-    <img src="https://codeclimate.com/github/jeffreytse/jekyll-spaceship/badges/gpa.svg"
-      alt="Code Climate" />
-  </a>
-
-  <a href="https://codeclimate.com/github/jeffreytse/jekyll-spaceship/test_coverage">
-    <img src="https://api.codeclimate.com/v1/badges/cd56b207f327603662a1/test_coverage"
+  <a href="https://github.com/jeffreytse/jekyll-spaceship/actions/workflows/test.yml">
+    <img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fjeffreytse%2Fjekyll-spaceship%2Fbadges%2Fmaster%2Fcoverage.json"
       alt="Test Coverage" />
   </a>
 

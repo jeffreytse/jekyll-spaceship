@@ -1,0 +1,25 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Print a shields.io endpoint badge (https://shields.io/badges/endpoint-badge)
+# for the line coverage of the last test run, read from SimpleCov's
+# coverage/.last_run.json. Used by CI to publish the README badge.
+require 'json'
+
+file = ARGV.first || File.expand_path('../coverage/.last_run.json', __dir__)
+line = JSON.parse(File.read(file)).dig('result', 'line').to_f
+
+color =
+  if line >= 95 then 'brightgreen'
+  elsif line >= 90 then 'green'
+  elsif line >= 80 then 'yellowgreen'
+  elsif line >= 70 then 'yellow'
+  else 'red'
+  end
+
+puts JSON.generate(
+  'schemaVersion' => 1,
+  'label' => 'coverage',
+  'message' => format('%.1f%%', line),
+  'color' => color
+)
