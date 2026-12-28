@@ -31,55 +31,68 @@ module Jekyll::Spaceship
       content
     end
 
-    # Steps that only apply to lines holding a table pipe
+    # A line holding a pipe that isn't escaped, which Kramdown reads as a
+    # table row; or text whose pipes are not cell separators and must stay
+    # as written: code fenced with tildes and display math spanning lines.
+    # Code spans, backtick fences and one-line math are already hidden by
+    # pre_exclude. All alternatives start at a line start, so a skipped
+    # block is consumed whole.
+    TABLE_ROW_PATTERN = /
+      ^[ ]{0,3}(?<fence>~{3,})[^\n]*\n[\s\S]*?^[ ]{0,3}\k<fence>~*[ \t]*$ |
+      ^[ ]{0,3}\$\$[\s\S]*?\$\$[ \t]*$ |
+      (?<row>^[^\n]*(?<!\\)\|[^\n]*)
+    /x
+    UNESCAPED_PIPE = /(?<!\\)\|/
+    MATH_SPAN = /((?<!\\)\${1,2})[^\n]*?\1/
+    # the pipe closing a row whose last cell continues on the next line
+    MULTILINE_ROW_END = /(?<!\\)(\|.*\\[^\S\n]*)\|[^\S\n]*\z/
+    MARKDOWN_SPECIAL = /(?<!(?<!\\)\\)(\*|\$|\[(?!\^)|\(|\"|_)/
+    REFERENCE_DEFINITION = /\n\s*(\[(.*)\]:\s*(\S+(\s+".*?")?))/
+
+    # Rewrite each table row in one pass over the page; other lines are
+    # left as they are.
     def handle_table_markdown(content)
-      # pre-handle reference-style links
-      references = {}
-      content.scan(/\n\s*(\[(.*)\]:\s*(\S+(\s+".*?")?))/) do |match_data|
-        ref_name = match_data[1]
-        ref_value = match_data[2]
-        references[ref_name] = ref_value
+      references = reference_rewrites(content)
+      content.gsub(TABLE_ROW_PATTERN) do
+        match = Regexp.last_match
+        next match[0] unless match[:row]
+
+        handle_table_row(match[:row], references, content[match.end(0)] == "\n")
       end
-      if references.size > 0
-        content.scan(/^[^\n]*(?<!\\)\|[^\n]*/) do |result|
-          replace = result
-          references.each do |key, val|
-            replace = replace.gsub(
-                /\[([^\n\]]*?)\]\s*\[#{Regexp.escape(key)}\]/,
-                "[\\1](#{val})"
-            )
-          end
-          references.each do |key, val|
-            replace = replace.gsub(
-              /\[#{Regexp.escape(key)}\](?!\s*\(.*?\))/,
-              "[#{key}](#{val})"
-            )
-          end
-          next if result == replace
-          content = content.gsub(result, replace)
-        end
-      end
+    end
+
+    def handle_table_row(row, references, newline)
+      # inline reference-style links: the html stage renders cells alone
+      references.each { |pattern, replace| row = row.gsub(pattern, replace) }
 
       # pre-handle row-span
-      content = content.gsub(/(?<!\\)(\|[^\n]*\\\s*)\|\s*\n/, "\\1\n")
+      row = row.sub(MULTILINE_ROW_END, '\1') if newline
 
       # escape | and :
-      content = content.gsub(/\|(?=\|)/, '\\|')
+      row = row.gsub(/\|(?=\|)/, '\\|')
         .gsub(/\\:(?=[^\n]*?(?<!\\)\|)/, '\\\\\\\\:')
         .gsub(/((?<!\\)\|[^\n]*?)(\\:)/, '\1\\\\\\\\:')
 
-      # escape * and _ and $ etc.
-      content.scan(/^[^\n]*(?<!\\)\|[^\n]*/) do |result|
-        # skip for math expression within pipeline
-        next unless result
-          .gsub(/((?<!\\)\${1,2})[^\n]*?\1/, '')
-          .match(/(?<!\\)\|/)
-        replace = result.gsub(
-          /(?<!(?<!\\)\\)(\*|\$|\[(?!\^)|\(|\"|_)/, '\\\\\\\\\1')
-        next if result == replace
-        content = content.gsub(result, replace)
+      # escape * and _ and $ etc., unless the row's pipes are all in math
+      return row unless row.gsub(MATH_SPAN, '').match?(UNESCAPED_PIPE)
+
+      row.gsub(MARKDOWN_SPECIAL, '\\\\\1')
+    end
+
+    # [pattern, replacement] pairs turning the page's reference-style links
+    # into inline links
+    def reference_rewrites(content)
+      references = {}
+      content.scan(REFERENCE_DEFINITION) do |match_data|
+        references[match_data[1]] = match_data[2]
       end
-      content
+      full = references.map do |key, val|
+        [/\[([^\n\]]*?)\]\s*\[#{Regexp.escape(key)}\]/, "[\\1](#{val})"]
+      end
+      shortcut = references.map do |key, val|
+        [/\[#{Regexp.escape(key)}\](?!\s*\(.*?\))/, "[#{key}](#{val})"]
+      end
+      full + shortcut
     end
 
     def on_handle_html_document(doc)
