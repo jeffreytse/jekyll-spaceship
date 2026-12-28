@@ -4,10 +4,12 @@ require "nokogiri"
 
 module Jekyll::Spaceship
   class MathjaxProcessor < Processor
+    # Math is what this processor handles, so it must not be hidden from it.
+    exclude :code, :liquid_filter
+
     def self.config
       {
         'src' => [
-          'https://polyfill.io/v3/polyfill.min.js?features=es6',
           'https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js',
         ],
         'config' => {
@@ -15,7 +17,7 @@ module Jekyll::Spaceship
             'inlineMath' => [['$','$'], ['\\(','\\)']],
             'displayMath' => [['$$','$$'], ['\\[','\\]']]
           },
-          'svg': { 'fontCache': 'global' }
+          'svg' => { 'fontCache' => 'global' }
         },
         'optimize' => {
           'enabled' => true,
@@ -23,6 +25,12 @@ module Jekyll::Spaceship
           'exclude' => []
         }
       }
+    end
+
+    # a single src may be given as a string
+    def self.normalize_config(config)
+      config['src'] = [config['src']] if config['src'].is_a?(String)
+      config
     end
 
     def process?
@@ -42,24 +50,28 @@ module Jekyll::Spaceship
             break is_excluded = true if expr.match(/#{pe}/)
           end
           next if is_excluded
+          # The last two subs double the backslash of \( \) and \[ \]
+          # delimiters, which kramdown otherwise treats as escaped brackets;
+          # they write 4 because the gsub below collapses "\\" to "\" in its
+          # replacement string. (No comments inside the chain: Ruby < 2.7
+          # rejects them before a leading-dot call.)
           escaped_expr = expr
             .gsub(/(?<!^)\\(?!\S$)/, '\\\\\\\\')
             .gsub(/(?<!\\)\$\$/, '\\\$\\\$')
             .gsub(/\\\\(?=\s)/, '\\\\\\\\\\')
             .gsub(/\\ /, '\\\\\\ ')
+            .sub(/\A\\(?=[(\[])/) { '\\' * 4 }
+            .sub(/\\(?=[)\]]\z)/) { '\\' * 4 }
           content = content.gsub(expr, escaped_expr)
         end
       end
       content
     end
 
-    def on_handle_html(content)
-      # use nokogiri to parse html
-      doc = Nokogiri::HTML(content)
-
+    def on_handle_html_document(doc)
       head = doc.at('head')
-      return content if head.nil?
-      return content if not self.has_mathjax_expression? doc
+      return if head.nil?
+      return if not self.has_mathjax_expression? doc
 
       self.handled = true
 
@@ -68,20 +80,31 @@ module Jekyll::Spaceship
       head.add_child("<script>MathJax=#{cfg}</script>")
 
       # add mathjax dependencies
-      config['src'] = [config['src']] if config['src'].is_a? String
       config['src'].each do |src|
-        head.add_child("<script src=\"#{src}\"></script>")
+        head.add_child("<script src=\"#{src}\" defer></script>")
       end
-
-      doc.to_html
     end
 
     def has_mathjax_expression?(doc)
       return true unless config['optimize']['enabled'] == true
+      return false unless may_have_mathjax_expression?(doc)
       scan_mathjax_expression(doc) do
         return true
       end
       false
+    end
+
+    # Cheap pre-check: an expression needs an opening delimiter somewhere in
+    # the body text, unless custom include patterns are configured.
+    def may_have_mathjax_expression?(doc)
+      return true unless config['optimize']['include'].empty?
+      text = doc.css('body').text
+      openers = ['tex', 'tex2jax'].flat_map do |t|
+        ['inlineMath', 'displayMath'].flat_map do |m|
+          (config.dig('config', t, m) || []).map(&:first)
+        end
+      end
+      openers.any? { |opener| text.include?(opener) }
     end
 
     def get_math_patterns()
@@ -98,7 +121,8 @@ module Jekyll::Spaceship
         end
       end
       config['optimize']['include'].each do |pattern|
-        patterns <<= /(#{pattern})/
+        # group 1 is the expression, group 2 its body (here: all of it)
+        patterns <<= /((#{pattern}))/
       end
       {
         'include' => patterns,

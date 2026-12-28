@@ -1,6 +1,10 @@
 # frozen_string_literal: true
 
 module Jekyll::Spaceship
+  # Raised when a processor fails, naming the processor and the page; the
+  # original error is its cause.
+  class ProcessorError < StandardError; end
+
   class Processor
     DEFAULT_PRIORITY = 20
 
@@ -11,10 +15,6 @@ module Jekyll::Spaceship
       :high    => 30,
       :highest => 40,
     }.freeze
-
-    @@_registers = []
-    @@_exclusions = []
-    @@_priority = nil
 
     attr_reader :page
     attr_reader :logger
@@ -45,49 +45,80 @@ module Jekyll::Spaceship
       self.initialize_register
       self.initialize_exclusions
       @logger = Logger.new(self.name)
-      @config = Config.store(self.filename, self.class.config)
+      @config = self.class.prepare_config(Config.store(self.filename, self.class.config))
       @handled_files = {}
     end
 
+    DEFAULT_REGISTERS = [
+      [:pages, [:pre_render, :post_render]],
+      [:documents, [:pre_render, :post_render]]
+    ].freeze
+
+    DEFAULT_EXCLUSIONS = [:code, :math, :liquid_filter].freeze
+
     def initialize_priority
-      @priority = @@_priority
-      unless @priority.nil? or @priority.is_a? Numeric
-        @priority = PRIORITY_MAP[@priority.to_sym]
-      end
+      value = self.class.declared(:priority)
+      @priority = value.is_a?(Numeric) ? value : PRIORITY_MAP[value]
       @priority = DEFAULT_PRIORITY if @priority.nil?
-      @@_priority = nil
     end
 
     def initialize_register
-      if @@_registers.size.zero?
-        self.class.register :pages, :pre_render, :post_render
-        self.class.register :documents, :pre_render, :post_render
-      end
-      @registers = Array.new @@_registers
-      @@_registers.clear
+      registers = self.class.declared(:registers)
+      registers = DEFAULT_REGISTERS if registers.nil? || registers.empty?
+      @registers = registers.map { |container, events| [container, events.dup] }
     end
 
     def initialize_exclusions
-      if @@_exclusions.size.zero?
-        self.class.exclude :code, :math, :liquid_filter
-      end
-      @exclusions = @@_exclusions.uniq
-      @@_exclusions.clear
+      exclusions = self.class.declared(:exclusions)
+      exclusions = DEFAULT_EXCLUSIONS if exclusions.nil? || exclusions.empty?
+      @exclusions = exclusions.uniq
+    end
+
+    # Class level declarations are stored per processor class, so they do
+    # not depend on the order in which processors are loaded.
+    def self.declared(name)
+      (@_declarations ||= {})[name]
+    end
+
+    def self.declare(name, value)
+      (@_declarations ||= {})[name] = value
     end
 
     def self.priority(value)
-      @@_priority = value.to_sym
+      declare :priority, (value.is_a?(Numeric) ? value : value.to_sym)
     end
 
     def self.register(container, *events)
-      @@_registers << [container, events]
+      declare :registers, (declared(:registers) || []) + [[container, events]]
     end
 
     def self.exclude(*types)
-      @@_exclusions = types
+      declare :exclusions, types
     end
 
     def self.config
+    end
+
+    # The processor's config as used while building: a frozen copy, so no
+    # page can change it for the next, normalized by normalize_config.
+    def self.prepare_config(config)
+      return config if config.nil?
+
+      deep_freeze(normalize_config(Marshal.load(Marshal.dump(config))))
+    end
+
+    # Override to turn accepted shorthands into one canonical form once,
+    # when the config is loaded, instead of on every page.
+    def self.normalize_config(config)
+      config
+    end
+
+    def self.deep_freeze(value)
+      case value
+      when Hash then value.each_value { |v| deep_freeze(v) }
+      when Array then value.each { |v| deep_freeze(v) }
+      end
+      value.freeze
     end
 
     def next?
@@ -114,6 +145,7 @@ module Jekyll::Spaceship
       @page = page
       @handled = false
       return unless self.process?
+
       method = "on_#{container}_#{event}"
       self.send method, @page if self.respond_to? method
       method = ''
@@ -126,19 +158,41 @@ module Jekyll::Spaceship
           @page.content = self.send method, @page.content
           @page.content = self.post_exclude @page.content
         end
-      else
-        if Type.html? output_ext
-          method = 'on_handle_html'
-        elsif Type.css? output_ext
-          method = 'on_handle_css'
-        end
-        if self.respond_to? method
-          @page.output = self.send method, @page.output
-          if Type.html? output_ext
-            @page.output = self.class.escape_html(@page.output)
-          end
+      elsif Type.html? output_ext
+        dispatch_html
+      elsif Type.css? output_ext
+        if self.respond_to? 'on_handle_css'
+          @page.output = self.on_handle_css @page.output
         end
       end
+    end
+
+    # Processors implementing on_handle_html_document work on the page
+    # document shared through Manager; legacy string handlers get the
+    # serialized output.
+    def dispatch_html
+      if self.respond_to? :on_handle_html_document
+        self.on_handle_html_document Manager.document(@page)
+        Manager.touch_document(@page) if self.handled
+      elsif self.method(:on_handle_html).owner != Processor
+        Manager.flush_document(@page)
+        @page.output = self.on_handle_html @page.output
+      end
+    end
+
+    # State this processor keeps for the page being processed, shared by
+    # the page's markdown and html stages (e.g. definitions read in markdown
+    # and applied to html). Held by Manager, saved with cached results and
+    # released once the page is rendered. Keep it to plain data.
+    def page_state
+      Manager.page_state(@page, self.class.name)
+    end
+
+    # Put the processor in the state it was in after processing the page
+    # whose cached result is being reused.
+    def restore_from_cache(page, handled)
+      @page = page
+      @handled = handled
     end
 
     def on_handle_html_block(content, type)
@@ -146,55 +200,79 @@ module Jekyll::Spaceship
       content
     end
 
+    # String based entry point, e.g. for html blocks. Delegates to
+    # on_handle_html_document when the processor implements it, and only
+    # re-serializes when the processor modified the document.
     def on_handle_html(content)
-      # default handle method
-      content
+      return content unless self.respond_to? :on_handle_html_document
+
+      handled = self.handled
+      self.handled = false
+      doc = Html.parse(content)
+      self.on_handle_html_document doc
+      modified = self.handled
+      self.handled = handled || modified
+      modified ? Html.serialize(doc) : content
     end
 
     def on_handled
-      source = page.site.source
-      file = page.path.sub(/^#{source}\//, '')
+      prefix = "#{page.site.source}/"
+      file = page.path
+      file = file[prefix.size..-1] if file.start_with?(prefix)
       return if @handled_files.has_key? file
+
       @handled_files[file] = true
-      logger.log file
+      logger.debug file
     end
 
+    # `[\s\S]` matches the same as `(?:.|\n)` without the slow alternation
+    EXCLUSION_REGEXS = {
+      :code => /(((?<!\\)`+)\s*(\w*)([\s\S]*?)\2)/,
+      # not an empty pair: a lone $$ line opens display math spanning lines
+      :math => /(((?<!\\)\${1,2})[^\n]+?\2)/,
+      :liquid_filter => /((?<!\\)((\{\{[^\n]*?\}\})|(\{%[^\n]*?%\})))/
+    }.freeze
+
+    # A character each exclusion needs; without it the regex can't match
+    EXCLUSION_TRIGGERS = {
+      EXCLUSION_REGEXS[:code] => '`',
+      EXCLUSION_REGEXS[:math] => '$',
+      EXCLUSION_REGEXS[:liquid_filter] => '{'
+    }.freeze
+
     def exclusion_regexs()
-      regexs = []
-      @exclusions.each do |type|
-        regex = nil
-        if type == :code
-          regex = /(((?<!\\)`+)\s*(\w*)((?:.|\n)*?)\2)/
-        elsif type == :math
-          regex = /(((?<!\\)\${1,2})[^\n]*?\1)/
-        elsif type == :liquid_filter
-          regex = /((?<!\\)((\{\{[^\n]*?\}\})|(\{%[^\n]*?%\})))/
-        end
-        regexs.push regex unless regex.nil?
-      end
-      regexs
+      @exclusions.map { |type| EXCLUSION_REGEXS[type] }.compact
     end
 
     def pre_exclude(content, regexs = self.exclusion_regexs())
       @exclusion_store = []
+      # group 1 of each regex is the text to hide
       regexs.each do |regex|
-        content.scan(regex) do |match_data|
-          match = match_data[0]
+        trigger = EXCLUSION_TRIGGERS[regex]
+        next if trigger && !content.include?(trigger)
+        content = content.gsub(regex) do
           id = @exclusion_store.size
-          content = content.sub(match, "<!JEKYLL@#{object_id}@#{id}>")
-          @exclusion_store.push match
+          @exclusion_store.push Regexp.last_match(1)
+          "<!JEKYLL@#{object_id}@#{id}>"
         end
       end
       content
     end
 
     def post_exclude(content)
-      while @exclusion_store.size > 0
-        match = @exclusion_store.pop
-        id = @exclusion_store.size
-        content = content.sub(
-          "<!JEKYLL@#{object_id}@#{id}>"
-        ) { match }
+      store = @exclusion_store
+      marker = /<!JEKYLL@#{object_id}@(\d+)>/
+      # Restored text can hold the marker of an earlier exclusion (e.g. code
+      # inside hidden math), so repeat until a pass restores nothing.
+      until store.empty?
+        restored = false
+        content = content.gsub(marker) do
+          match = store[Regexp.last_match(1).to_i]
+          next Regexp.last_match(0) if match.nil?
+          restored = true
+          match
+        end
+        break unless restored
       end
       @exclusion_store = []
       content
@@ -225,19 +303,25 @@ module Jekyll::Spaceship
     end
 
     def self.fetch_img_data(url)
+      Cache.fetch("img:#{url}") { request_img_data(url) }
+    end
+
+    def self.request_img_data(url)
       begin
         res = Net::HTTP.get_response URI(url)
         raise res.body unless res.is_a?(Net::HTTPSuccess)
+
         content_type = res.header['Content-Type']
         raise 'Unknown content type!' if content_type.nil?
+
         content_body = res.body.force_encoding('UTF-8')
         return {
           'type' => content_type,
           'body' => content_body
         }
       rescue StandardError => msg
-        logger = Logger.new(self.class_name)
-        logger.log msg
+        Logger.new(self.class_name).warn msg
+        nil
       end
     end
 

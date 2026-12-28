@@ -1,12 +1,28 @@
 # frozen_string_literal: true
 
 require 'nokogiri'
-require __dir__ + '/type'
+require_relative 'type'
+require_relative 'html'
 
 module Jekyll::Spaceship
   class Manager
     @@_hooks = {}
     @@_processors = []
+    @@_document = nil
+    @@_page_states = {}.compare_by_identity
+
+    # Per page, per processor state; see Processor#page_state.
+    def self.page_state(page, name)
+      (@@_page_states[page] ||= {})[name] ||= {}
+    end
+
+    def self.release_page_state(page)
+      @@_page_states.delete(page)
+    end
+
+    def self.clear_page_states
+      @@_page_states.clear
+    end
 
     def self.add(processor)
       # register for listening event
@@ -16,12 +32,16 @@ module Jekyll::Spaceship
         events = events.select do |event|
           next true if event.match(/^after/)
           next true if event.match(/^post/)
+
           next events.index(event.to_s.gsub(/^pre/, 'post').to_sym).nil?
         end
         events.each do |event|
           self.hook container, event
         end
       end
+      # a new site (e.g. another Jekyll::Site in the same process) loads its
+      # config again: replace the previous instance instead of adding one
+      @@_processors.reject! { |p| p.class == processor.class }
       @@_processors.push(processor)
       @@_processors = @@_processors.sort { |a, b| b.priority <=> a.priority }
     end
@@ -42,8 +62,11 @@ module Jekyll::Spaceship
         Jekyll::Hooks.register container, event do |page|
           handler.call page
         end
-        # auto add pre-event
-        self.hook container, event.to_s.sub('post', 'pre').to_sym
+        # auto add pre-event for render; other post events (e.g. post_write,
+        # post_read) have no pre counterpart in Jekyll
+        if event.to_s.end_with?('render')
+          self.hook container, event.to_s.sub('post', 'pre').to_sym
+        end
       elsif event.to_s.start_with?('pre')
         Jekyll::Hooks.register container, event do |page|
           handler.call page
@@ -54,22 +77,103 @@ module Jekyll::Spaceship
     def self.is_hooked?(container, event)
       hook_name = "#{container}_#{event}".to_sym
       return false if @@_hooks.has_key? hook_name
+
       @@_hooks[hook_name] = true
     end
 
+    # Containers and events whose processing depends only on the page's text
+    # (plus config), so its result can be cached between builds.
+    CACHED_CONTAINERS = [:pages, :documents, :posts].freeze
+    CACHED_EVENTS = { :pre_render => :content, :post_render => :output }.freeze
+
     def self.dispatch(page, container, event)
+      field = CACHED_EVENTS[event] if CACHED_CONTAINERS.include?(container)
+      input = page.public_send(field) if field
+      if field && input.is_a?(String) && Cache.enabled?
+        self.dispatch_cached(page, container, event, field, input)
+      else
+        self.run_processors(page, container, event)
+      end
+      self.after_processors(page)
+    ensure
+      # the page is rendered: its processor state is no longer needed
+      self.release_page_state(page) if field == :output
+    end
+
+    def self.dispatch_cached(page, container, event, field, input)
+      missed = false
+      entry = Cache.fetch(Cache.page_key(page, event, input)) do
+        missed = true
+        self.run_processors(page, container, event)
+        self.cache_entry(page, field)
+      end
+      self.restore_entry(page, field, entry) unless missed
+    end
+
+    def self.cache_entry(page, field)
+      {
+        'result' => page.public_send(field),
+        'handled' => @@_processors.select(&:handled).map { |p| p.class.name },
+        # a copy: later stages may change the live state
+        'state' => Marshal.load(Marshal.dump(@@_page_states[page] || {}))
+      }
+    end
+
+    def self.restore_entry(page, field, entry)
+      page.public_send("#{field}=", entry['result'].dup)
+      @@_page_states[page] = Marshal.load(Marshal.dump(entry['state']))
+      @@_processors.each do |processor|
+        processor.restore_from_cache(
+          page, entry['handled'].include?(processor.class.name)
+        )
+      end
+    end
+
+    def self.run_processors(page, container, event)
+      html = event.to_s.start_with?('post') && Type.html?(output_ext(page))
+      original = page.output if html
       # dispatch to each processor
       @@_processors.each do |processor|
-        processor.dispatch page, container, event
+        self.with_context(processor, page) do
+          processor.dispatch page, container, event
+        end
         break unless processor.next?
       end
-      if event.to_s.start_with?('post') and Type.html? output_ext(page)
+      if html
         self.dispatch_html_block(page)
+        self.flush_document(page)
+        # serialize and escape only when the output was modified
+        unless page.output.equal?(original)
+          page.output = Processor.escape_html page.output
+        end
+        @@_document = nil
       end
+    end
+
+    # Name the processor and the page in errors from processor code.
+    def self.with_context(processor, page)
+      yield
+    rescue ProcessorError
+      raise
+    rescue StandardError => e
+      raise ProcessorError,
+            "#{processor.name} failed on #{describe(page)}: #{e.message}",
+            e.backtrace
+    end
+
+    def self.describe(page)
+      return 'the site' if page.is_a?(Jekyll::Site)
+      return page.relative_path if page.respond_to?(:relative_path) && page.relative_path
+
+      page.respond_to?(:path) ? page.path.to_s : page.to_s
+    end
+
+    def self.after_processors(page)
       # update page excerpt
       @@_processors.each do |processor|
         next unless processor.handled
         next unless page.is_a? Jekyll::Document
+
         break page.data['excerpt'] = Jekyll::Excerpt.new(page)
       end
       # call on_handled
@@ -79,14 +183,50 @@ module Jekyll::Spaceship
       end
     end
 
+    # Parsed document of the page output, shared by all processors so the
+    # page is parsed only once per render. Re-parsed when the output was
+    # replaced by someone else in the meantime.
+    def self.document(page)
+      entry = @@_document
+      unless entry && entry[:page].equal?(page) && entry[:output].equal?(page.output)
+        entry = @@_document = {
+          :page => page,
+          :output => page.output,
+          :doc => Html.parse(page.output),
+          :dirty => false
+        }
+      end
+      entry[:doc]
+    end
+
+    # Mark the cached document as modified.
+    def self.touch_document(page)
+      entry = @@_document
+      return unless entry && entry[:page].equal?(page)
+
+      entry[:dirty] = true
+    end
+
+    # Write the cached document back to the page output if it was modified.
+    def self.flush_document(page)
+      entry = @@_document
+      return unless entry && entry[:page].equal?(page) && entry[:dirty]
+
+      page.output = Html.serialize(entry[:doc])
+      entry[:output] = page.output
+      entry[:dirty] = false
+    end
+
     def self.ext(page)
       return unless page.respond_to? :path
+
       ext = page.path.match(/\.[^.]+$/)
       ext.to_s.rstrip
     end
 
     def self.output_ext(page)
       return unless page.respond_to? :url_placeholders
+
       page.url_placeholders[:output_ext]
     end
 
@@ -97,8 +237,19 @@ module Jekyll::Spaceship
       end
     end
 
+    def self.handle_html_block(processor, content, type)
+      content = processor.on_handle_html_block content, type
+      # dispatch to type handlers
+      method = "on_handle_#{type}"
+      return content unless processor.respond_to? method
+
+      content = processor.pre_exclude content
+      content = processor.send method, content
+      processor.post_exclude content
+    end
+
     def self.dispatch_html_block(page)
-      doc = Nokogiri::HTML(page.output)
+      doc = self.document(page)
       doc.css('script').each do |node|
         type = Type.html_block_type node['type']
         content = node.content
@@ -107,13 +258,10 @@ module Jekyll::Spaceship
         # dispatch to on_handle_html_block
         @@_processors.each do |processor|
           next unless processor.process?
-          content = processor.on_handle_html_block content, type
-          # dispatch to type handlers
-          method = "on_handle_#{type}"
-          next unless processor.respond_to? method
-          content = processor.pre_exclude content
-          content = processor.send method, content
-          content = processor.after_exclude content
+
+          content = self.with_context(processor, page) do
+            self.handle_html_block(processor, content, type)
+          end
         end
 
         cvter = self.converter page, type
@@ -122,11 +270,17 @@ module Jekyll::Spaceship
         # dispatch to on_handle_html
         @@_processors.each do |processor|
           next unless processor.process?
-          content = processor.on_handle_html content
+
+          content = self.with_context(processor, page) do
+            processor.on_handle_html content
+          end
         end
-        node.replace Nokogiri::HTML.fragment content
+        node.replace Html.fragment_for(node, content)
+        self.touch_document(page)
       end
-      page.output = Processor.escape_html doc.to_html
     end
   end
+
+  # A failed render can leave state behind; start each build clean.
+  Jekyll::Hooks.register(:site, :after_reset) { Manager.clear_page_states }
 end

@@ -1,11 +1,14 @@
 # frozen_string_literal: true
 
-require 'net/http'
-require 'json'
+require 'cgi'
+require 'set'
 require 'gemoji'
 
 module Jekyll::Spaceship
   class EmojiProcessor < Processor
+    EMOJI_PATTERN = /(?<!\\):([\w+-]+?):/
+    SKIPPED_TAGS = %w(script style textarea).freeze
+
     def self.config
       {
         'css' => {
@@ -16,86 +19,82 @@ module Jekyll::Spaceship
       }
     end
 
-    def on_handle_html(content)
-      emoji_filter(content, config['exclude']) do |emoji|
+    def on_handle_html_document(doc)
+      emoji_filter(doc, config['exclude']) do |emoji|
         # mark current file has been handled
         self.handled = true
 
+        css_class = CGI.escapeHTML(config['css']['class'].to_s)
+        src = CGI.escapeHTML(File.join(config['src'].to_s, emoji.image_filename))
+
         # here is the replacement content
-        "<img class=\"#{config['css']['class']}\""\
+        "<img class=\"#{css_class}\""\
           " title=\":#{emoji.name}:\""\
           " alt=\":#{emoji.name}:\""\
           " raw=\"#{emoji.raw}\""\
-          " src=\"#{config['src']}#{emoji.image_filename}\""\
+          " src=\"#{src}\""\
           " style=\"vertical-align: middle; display: inline;"\
           " max-width: 1em; visibility: hidden;\""\
           " onload=\"this.style.visibility='visible'\""\
-          " onerror=\"this.replaceWith(this.getAttribute('raw'))\">"\
-          "</img>"
+          " onerror=\"this.replaceWith(this.getAttribute('raw'))\">"
       end
     end
 
-    def emoji_filter(content, selector)
-      # use nokogiri to parse html
-      doc = Nokogiri::HTML(content)
-
-      body = doc.at('body')
-
+    # Replace emoji markups (e.g. :smile:) in text nodes only, so that
+    # attribute values, scripts and excluded nodes are never touched.
+    def emoji_filter(doc, selector)
       # in case of a page has no the body node, especially when your
       # page's layout field of front matter is nil or unavailable
-      return content if body.nil?
+      body = Html.body(doc)
+      return if body.nil?
 
-      # Count for restoration
-      escaped_count = 0
+      excluded = excluded_text_nodes(body, selector)
 
-      # filter nodes (pre, code)
+      # an emoji markup needs a colon, so let libxml skip the other nodes
+      body.xpath(".//text()[contains(., ':')]").each do |node|
+        next if excluded.include?(node.pointer_id)
+        next if node.ancestors.any? { |a| SKIPPED_TAGS.include?(a.name) }
+
+        html = replace_emoji_text(node.content) { |emoji| yield emoji }
+        next if html.nil?
+
+        node.replace(Html.fragment_for(node, html))
+      end
+    end
+
+    def excluded_text_nodes(body, selector)
+      excluded = Set.new
+      return excluded if selector.nil? || selector.to_s.strip.empty?
       body.css(selector).each do |node|
-        count = escaped_count
+        node.xpath('.//text()').each { |t| excluded << t.pointer_id }
+      end
+      excluded
+    end
 
-        # handle emoji markup
-        inner_html = node.inner_html.gsub(
-          /(?<!\\):([\w\d+-]+?)(?<!\\):/
-        ) do |match|
-          escaped_count += 1
-          "\\:#{match[1..-2]}\\:"
+    # Returns escaped html with emoji replaced, or nil if nothing changed.
+    def replace_emoji_text(text)
+      return nil unless text.include?(':')
+
+      html = +''
+      last = 0
+      pos = 0
+      replaced = false
+
+      while (match = EMOJI_PATTERN.match(text, pos))
+        emoji = Emoji.find_by_alias(match[1])
+        result = emoji.nil? ? nil : yield(emoji)
+        if result.nil?
+          # reuse the trailing colon, e.g. ":foo:smile:"
+          pos = match.end(0) - 1
+          next
         end
-
-        if escaped_count > count
-          node.inner_html = inner_html
-        end
+        html << CGI.escapeHTML(text[last...match.begin(0)]) << result
+        last = pos = match.end(0)
+        replaced = true
       end
 
-      # parse the emoji
-      content = body.inner_html
-      content.scan(/(?<!\\):([\w\d+-]+?)(?<!\\):/) do |match|
-        # Skip invalid emoji name
-        emoji = Emoji.find_by_alias match[0]
-        next if emoji.nil?
-
-        # escape plus sign
-        emoji_name = emoji.name.gsub('+', '\\\+')
-
-        result = yield emoji
-        next if result.nil?
-
-        content = content.gsub(
-          /(?<!\="):#{emoji_name}:(?!"\s)/,
-          result)
-      end
-
-      body.inner_html = content
-
-      return doc.to_html if escaped_count.zero?
-
-      # restore nodes (pre, code)
-      body.css(selector).each do |node|
-        # handle emoji markup
-        node.inner_html = node.inner_html.gsub(
-          /\\:([\w\d+-]+?)\\:/, ':\1:'
-        )
-      end
-
-      doc.to_html
+      return nil unless replaced
+      html << CGI.escapeHTML(text[last..-1])
     end
   end
 end

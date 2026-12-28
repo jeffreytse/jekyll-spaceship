@@ -1,0 +1,125 @@
+name: Test
+
+on:
+  push:
+    branches: [master, develop]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Ruby ${{ matrix.ruby }} / Jekyll ${{ matrix.jekyll }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Ruby versions in common use, against Jekyll 3.10 (used by
+        # GitHub Pages) and the current Jekyll 4. Ruby 4.1 is left out
+        # until Jekyll's eventmachine dependency builds on it.
+        ruby: ['3.2', '3.3', '3.4', '4.0']
+        jekyll: ['~> 3.10', '~> 4.4']
+    env:
+      # Read by the Gemfile; Gemfile.lock is not committed, so every job
+      # resolves the newest gems that support its Ruby and Jekyll.
+      JEKYLL_VERSION: ${{ matrix.jekyll }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: ${{ matrix.ruby }}
+          bundler-cache: true
+
+      - name: Run specs
+        run: script/test
+
+  coverage:
+    name: Coverage
+    runs-on: ubuntu-latest
+    env:
+      JEKYLL_VERSION: '~> 4.4'
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.4'
+          bundler-cache: true
+
+      # spec_helper fails the run when coverage drops below its minimum
+      - name: Run specs with coverage
+        run: script/test
+
+      - name: Summarize coverage
+        if: always()
+        run: |
+          ruby -rjson -e '
+            r = JSON.parse(File.read("coverage/.last_run.json"))["result"]
+            puts "### Test coverage", "", "| Line | Branch |", "| ---: | ---: |",
+                 "| #{r["line"]}% | #{r["branch"]}% |"
+          ' >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: coverage
+          path: coverage/
+          include-hidden-files: true
+
+  coverage-badge:
+    name: Publish coverage badge
+    if: github.event_name == 'push'
+    needs: coverage
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: coverage-badge
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: coverage
+          path: coverage
+
+      # Badge data lives on the orphan `badges` branch, one file per
+      # branch, read by the README through shields.io.
+      - name: Push badge data
+        run: |
+          set -euo pipefail
+          file="$GITHUB_REF_NAME/coverage.json"
+          badge="$(ruby script/coverage-badge coverage/.last_run.json)"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if git fetch --depth=1 origin badges; then
+            git worktree add --detach .badges FETCH_HEAD
+          else
+            git worktree add --orphan -b badges .badges
+          fi
+          cd .badges
+          mkdir -p "$(dirname "$file")"
+          printf '%s\n' "$badge" > "$file"
+          git add "$file"
+          if git diff --cached --quiet; then
+            echo 'Coverage unchanged.'
+          else
+            git commit -q -m "chore: update coverage badge for $GITHUB_REF_NAME"
+            git push origin HEAD:badges
+          fi
+
+  build:
+    name: Build gem
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+          bundler-cache: true
+
+      - name: Build gem
+        run: bundle exec rake build

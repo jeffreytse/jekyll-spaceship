@@ -26,7 +26,7 @@ module Jekyll::Spaceship
         'css' => {
           'class' => 'mermaid'
         },
-        'config': {
+        'config' => {
           'theme' => 'default'
         },
         'mmdc_args' => [],

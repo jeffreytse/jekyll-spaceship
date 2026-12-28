@@ -11,8 +11,13 @@
 
 <p align="center">
 
-  <a href="https://travis-ci.org/jeffreytse/jekyll-spaceship">
-    <img src="https://travis-ci.org/jeffreytse/jekyll-spaceship.svg?branch=master"
+  <a href="https://github.com/sponsors/jeffreytse">
+    <img src="https://img.shields.io/static/v1?label=sponsor&message=%E2%9D%A4&logo=GitHub&link=&color=greygreen"
+      alt="Donate (GitHub Sponsor)" />
+  </a>
+
+  <a href="https://github.com/jeffreytse/jekyll-spaceship/actions/workflows/test.yml?query=branch%3Adevelop">
+    <img src="https://github.com/jeffreytse/jekyll-spaceship/actions/workflows/test.yml/badge.svg?branch=develop"
       alt="CI Status" />
   </a>
 
@@ -21,13 +26,8 @@
       alt="Gem Version" />
   </a>
 
-  <a href="https://codeclimate.com/github/jeffreytse/jekyll-spaceship">
-    <img src="https://codeclimate.com/github/jeffreytse/jekyll-spaceship/badges/gpa.svg"
-      alt="Code Climate" />
-  </a>
-
-  <a href="https://codeclimate.com/github/jeffreytse/jekyll-spaceship/test_coverage">
-    <img src="https://api.codeclimate.com/v1/badges/cd56b207f327603662a1/test_coverage"
+  <a href="https://github.com/jeffreytse/jekyll-spaceship/actions/workflows/test.yml">
+    <img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fjeffreytse%2Fjekyll-spaceship%2Fbadges%2Fdevelop%2Fcoverage.json"
       alt="Test Coverage" />
   </a>
 
@@ -56,7 +56,7 @@
   </a>
 
   <a href="https://ko-fi.com/jeffreytse">
-    <img height="20" src="https://www.ko-fi.com/img/githubbutton_sm.svg"
+    <img height="20" src="https://ko-fi.com/img/githubbutton_sm.svg"
       alt="Donate (Ko-fi)" />
   </a>
 
@@ -122,6 +122,7 @@ Spaceship is a minimalistic, powerful and extremely customizable [Jekyll](https:
   - [8. Emoji Usage](#8-emoji-usage)
     - [8.1 Emoji Customizing](#81-emoji-customizing)
   - [9. Modifying Element Usage](#9-modifying-element-usage)
+  - [10. Search Index Usage](#10-search-index-usage)
 - [Credits](#credits)
 - [Contributing](#contributing)
 - [License](#license)
@@ -129,6 +130,20 @@ Spaceship is a minimalistic, powerful and extremely customizable [Jekyll](https:
 ## Requirements
 
 - Ruby >= 2.3.0
+- Jekyll >= 3.6, < 5.0
+
+Every change is tested on these versions:
+
+| Ruby | Jekyll 3.10 (GitHub Pages) | Jekyll 4.4 |
+| ---- | :------------------------: | :--------: |
+| 3.2  | ✓                          | ✓          |
+| 3.3  | ✓                          | ✓          |
+| 3.4  | ✓                          | ✓          |
+| 4.0  | ✓                          | ✓          |
+
+Older versions within the requirements above should work, but they are not
+tested. Ruby 4.1 is not supported yet, because Jekyll's `eventmachine`
+dependency does not build on it.
 
 ## Installation
 
@@ -154,7 +169,7 @@ plugins:
   - jekyll-spaceship
 ```
 
-**💡 Tip:** Note that GitHub Pages runs in `safe` mode and only allows [a set of whitelisted plugins](https://pages.github.com/versions/). To use the gem in GitHub Pages, you need to build locally or use CI (e.g. [travis](https://travis-ci.org/), [github workflow](https://help.github.com/en/actions/configuring-and-managing-workflows/configuring-a-workflow)) and deploy to your `gh-pages` branch.
+**💡 Tip:** Note that GitHub Pages runs in `safe` mode and only allows [a set of whitelisted plugins](https://pages.github.com/versions/). To use the gem in GitHub Pages, you need to build locally or use CI (e.g. [GitHub Actions](https://docs.github.com/en/actions)) and deploy to your `gh-pages` branch.
 
 ### Additions for Unlimited GitHub Pages
 
@@ -178,9 +193,9 @@ jekyll-spaceship:
     - media-processor
     - emoji-processor
     - element-processor
+  cache: true # reuse processed pages and fetched images between builds
   mathjax-processor:
     src:
-      - https://polyfill.io/v3/polyfill.min.js?features=es6
       - https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js
     config:
       tex:
@@ -203,7 +218,7 @@ jekyll-spaceship:
     syntax:
       code: 'plantuml!'
       custom: ['@startuml', '@enduml']
-    src: http://www.plantuml.com/plantuml/svg/
+    src: https://www.plantuml.com/plantuml/svg/
   mermaid-processor:
     # 'pre-build' creates a figure; 'pre-build-inline' embeds SVG; 'pre-fetch' fetches it
     mode: default
@@ -222,13 +237,30 @@ jekyll-spaceship:
       width: '100%'
       height: 350
       frameborder: 0
-      style: 'max-width: 600px; outline: none;'
+      style: 'max-width: 600px;outline: none'
       allow: 'encrypted-media; picture-in-picture'
   emoji-processor:
     css:
       class: emoji
+    exclude: 'code'  # CSS selectors for excluding nodes from parsing
     src: https://github.githubassets.com/images/icons/emoji/
 ```
+
+#### Build cache
+
+Like a compiler cache, the plugin remembers the result of processing each
+page and reuses it while the page is unchanged, so rebuilds only process the
+pages you edited. A cached result is only used with the same page content,
+site configuration, plugin version and dependency versions (Kramdown,
+Nokogiri, gemoji...), so the output is always what a fresh build would give.
+With `mode: pre-fetch`, PlantUML and Mermaid images are cached the same way,
+so unchanged diagrams aren't downloaded again; failed downloads are never
+cached.
+
+On Jekyll 4 the cache is kept in Jekyll's disk cache (`.jekyll-cache`), which
+`jekyll clean`, `--disable-disk-cache` and configuration changes clear. On
+Jekyll 3 it is kept in memory while `jekyll serve` runs. Set `cache: false`
+to process every page on every build.
 
 ## Usage
 
@@ -1217,6 +1249,43 @@ There are three options when using this method to lazy load images. Here are the
 - auto: Default lazy-loading behavior of the browser, which is the same as not including the attribute.
 - lazy: Defer loading of the resource until it reaches a calculated distance from the viewport.
 - eager: Load the resource immediately, regardless of where it’s located on the page.
+
+### 10. Search Index Usage
+
+The search processor writes a JSON index of your posts into the built site,
+for a client-side search box (for example with [Lunr](https://lunrjs.com/) or
+[Fuse.js](https://www.fusejs.io/)). It is not enabled by default: add
+`search-processor` to the processors you use.
+
+```yml
+jekyll-spaceship:
+  processors:
+    # ... the processors you use
+    - search-processor
+  search-processor:
+    filename: elastic-search.json             # written to the site root
+    fields: [title, date, categories, tags]   # front matter to publish
+```
+
+Each post becomes one entry: its `url` (including `baseurl`), its rendered
+`content` as plain text, and the listed front matter `fields`. Front matter
+that is not listed is never published. Dates are written in ISO 8601.
+
+```json
+[
+  {
+    "url": "/blog/2024/01/01/hello.html",
+    "content": "Hello world, see the docs.",
+    "title": "Hello",
+    "date": "2024-01-01T00:00:00+00:00",
+    "categories": [],
+    "tags": ["intro", "news"]
+  }
+]
+```
+
+Drafts are left out, even with `--drafts`. To leave a post out, add
+`search: false` to its front matter.
 
 
 ## Credits

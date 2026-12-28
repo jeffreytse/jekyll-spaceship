@@ -1,0 +1,6 @@
+#!/bin/bash
+# Regenerate the expected output of the end-to-end fixture site after an
+# intended change, then review `git diff spec/fixtures/expected`.
+set -ex
+
+UPDATE_SNAPSHOTS=1 bundle exec rspec spec/e2e "$@"

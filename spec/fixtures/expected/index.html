@@ -1,0 +1,97 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="utf-8">
+<title>Tables, math and emoji</title>
+<script>if (1 < 2 && 3 > 2) { document.title += " &amp; "; }</script>
+<script>MathJax={"tex":{"inlineMath":[["$","$"],["\\(","\\)"]],"displayMath":[["$$","$$"],["\\[","\\]"]]},"svg":{"fontCache":"global"}}</script><script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" defer=""></script></head>
+<body>
+<main>
+<p>Inline math $x^2$, display math $$\sum_{i=1}^n i$$, emoji <img class="emoji" title=":smile:" alt=":smile:" raw="😄" src="https://github.githubassets.com/images/icons/emoji/unicode/1f604.png" style="vertical-align: middle; display: inline; max-width: 1em; visibility: hidden;" onload="this.style.visibility='visible'" onerror="this.replaceWith(this.getAttribute('raw'))"> <img class="emoji" title=":+1:" alt=":+1:" raw="👍" src="https://github.githubassets.com/images/icons/emoji/unicode/1f44d.png" style="vertical-align: middle; display: inline; max-width: 1em; visibility: hidden;" onload="this.style.visibility='visible'" onerror="this.replaceWith(this.getAttribute('raw'))"> and <code class="language-plaintext highlighter-rouge">code :smile:</code>.</p>
+
+<table>
+  <thead>
+    <tr>
+      <th style="text-align: center" colspan="3">Fruits || Food</th>
+      
+      
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="text-align: left">Apple
+<br>
+Banana
+<br>
+Orange</td>
+      <td style="text-align: center">Apple
+<br>
+Banana
+<br>
+Orange</td>
+      <td style="text-align: left">Apple
+<br>
+Banana
+<br>
+Orange</td>
+    </tr>
+    
+    
+    <tr>
+      <td style="text-align: center" colspan="2" rowspan="4">Rowspan is 4
+<br>
+A. Peach
+<br>
+B. Orange
+<br>
+C. Banana</td>
+      <td style="text-align: left">How’s it?</td>
+      
+    </tr>
+    <tr>
+      
+      <td style="text-align: right" rowspan="2"><ol>
+  <li>Fine
+<br></li>
+  <li>Bad</li>
+</ol>
+</td>
+      
+    </tr>
+    <tr>
+      
+      
+      
+    </tr>
+    <tr>
+      
+      <td style="text-align: left">It’s OK!</td>
+      
+    </tr>
+  </tbody>
+</table>
+
+<table>
+  <thead>
+    <tr>
+      <th style="background: black;color: white;">Header </th>
+      <th class="highlight" id="cell">Cell </th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>bold</strong></td>
+      <td><em>italic</em></td>
+    </tr>
+  </tbody>
+</table>
+
+</main>
+<footer>
+<svg width="10" height="10" viewBox="0 0 10 10"><circle cx="5" cy="5" r="4"></circle><foreignObject><p>fo</p></foreignObject></svg>
+<picture><source srcset="logo.webp" type="image/webp"><img src="logo.png" alt="logo"></picture>
+<template id="row"><tr><td>template row</td></tr></template>
+<my-widget data-x="1">custom <b>element</b></my-widget>
+<p title="see :smile: here">attribute with emoji markup</p>
+</footer>
+
+
+</body></html>

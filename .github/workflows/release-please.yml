@@ -1,0 +1,113 @@
+name: release-please
+
+# Run by hand (Actions -> release-please -> Run workflow, or
+# `gh workflow run release-please.yml [-f version=X.Y.Z]`), it opens or
+# updates a "chore(master): release X.Y.Z" pull request into master with the
+# next version (from the Conventional Commits since the last release, or the
+# version given), its CHANGELOG.md entry and the bump of VERSION in
+# lib/jekyll-spaceship/version.rb. Nothing opens one on its own.
+# Merging that pull request (a push to master) tags the release, publishes it
+# on GitHub, then publishes the gem to RubyGems.org.
+# See CONTRIBUTING.md.
+
+on:
+  push:
+    branches: [master]
+  # (opens or updates the release pull request)
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Release as this version (e.g. 1.0.0). Leave empty for the next version worked out from the commits.
+        type: string
+        required: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: release-please
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      version: ${{ steps.release.outputs.version }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
+    steps:
+      # release-please (with a manifest) takes a chosen version from a
+      # commit's Release-As footer: add an empty one to master
+      - name: Choose the version
+        if: github.event_name == 'workflow_dispatch' && inputs.version != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+          REPO: ${{ github.repository }}
+          BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          VERSION=${VERSION#v}
+          if ! printf '%s' "$VERSION" | grep -Eqx '[0-9]+\.[0-9]+\.[0-9]+'; then
+            echo "::error::Not a version (X.Y.Z): $VERSION"
+            exit 1
+          fi
+          head=$(gh api "repos/$REPO/git/ref/heads/$BRANCH" --jq .object.sha)
+          tree=$(gh api "repos/$REPO/git/commits/$head" --jq .tree.sha)
+          commit=$(gh api "repos/$REPO/git/commits" --jq .sha \
+            -f message="chore: release $VERSION"$'\n\n'"Release-As: $VERSION" \
+            -f tree="$tree" -f "parents[]=$head")
+          gh api -X PATCH "repos/$REPO/git/refs/heads/$BRANCH" -f sha="$commit" >/dev/null
+          echo "Release as $VERSION ($commit)"
+
+      - uses: googleapis/release-please-action@v5
+        id: release
+        with:
+          # A token other than GITHUB_TOKEN lets the release pull request run
+          # the tests; without the secret, re-run them by hand before merging.
+          token: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+          # A push only publishes a release pull request just merged: the
+          # pull request itself is opened by hand, when releasing
+          skip-github-pull-request: ${{ github.event_name == 'push' }}
+
+  # Publishes the released version to https://rubygems.org/gems/jekyll-spaceship
+  # through trusted publishing: no API key is stored. The trusted publisher
+  # on rubygems.org names this repository, this workflow file
+  # (release-please.yml) and the `release` environment.
+  rubygems:
+    needs: release-please
+    if: needs.release-please.outputs.release_created == 'true'
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      TAG: ${{ needs.release-please.outputs.tag_name }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.release-please.outputs.tag_name }}
+          persist-credentials: false
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.4'
+          bundler-cache: true
+
+      - name: Check the tag matches the gem version
+        run: |
+          version="$(ruby -r ./lib/jekyll-spaceship/version -e 'print Jekyll::Spaceship::VERSION')"
+          if [ "v$version" != "$TAG" ]; then
+            echo "::error::Tag $TAG does not match VERSION $version"
+            exit 1
+          fi
+
+      - name: Run specs
+        run: script/test
+
+      # Builds the gem and pushes it. `rake release` skips tagging and
+      # pushing to git: release-please has created the tag.
+      - uses: rubygems/release-gem@v1

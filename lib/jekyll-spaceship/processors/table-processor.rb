@@ -1,80 +1,101 @@
 # frozen_string_literal: true
 
-require "ostruct"
-require "nokogiri"
-
 module Jekyll::Spaceship
   class TableProcessor < Processor
+    # Table, row and per-handler state. A Struct with fixed members is much
+    # cheaper than OpenStruct, which is created for every row.
+    Scope = Struct.new(
+      :table, :rows, :row, :cells, :cell, :reset, :scope,
+      :colspan, :multi_row_cells, :multi_row_start,
+      :span_row_cells, :col_index
+    )
+
     ATTR_LIST_PATTERN = /((?<!\\)\{:(?:([A-Za-z]\S*):)?(.*?)(?<!\\)\})/
-    ATTR_LIST_REFS = {}
+
+    # Cell text that Markdown would render unchanged (wrapped in a <p>)
+    PLAIN_CELL_PATTERN = /\A[\p{L}\p{N} ,;()%\/]+\z/
+    CODE_TAG_PATTERN = /(\<code.*\>.*\<\/code\>)/
 
     def on_handle_markdown(content)
-      # pre-handle reference-style links
-      references = {}
-      content.scan(/\n\s*(\[(.*)\]:\s*(\S+(\s+".*?")?))/) do |match_data|
-        ref_name = match_data[1]
-        ref_value = match_data[2]
-        references[ref_name] = ref_value
-      end
-      if references.size > 0
-        content.scan(/[^\n]*(?<!\\)\|[^\n]*/) do |result|
-          replace = result
-          references.each do |key, val|
-            replace = replace.gsub(
-                /\[([^\n\]]*?)\]\s*\[#{Regexp.escape(key)}\]/,
-                "[\\1](#{val})"
-            )
-          end
-          references.each do |key, val|
-            replace = replace.gsub(
-              /\[#{Regexp.escape(key)}\](?!\s*\(.*?\))/,
-              "[#{key}](#{val})"
-            )
-          end
-          next if result == replace
-          content = content.gsub(result, replace)
-        end
-      end
-
-      # pre-handle row-span
-      content = content.gsub(/(?<!\\)(\|[^\n]*\\\s*)\|\s*\n/, "\\1\n")
-
-      # escape | and :
-      content = content.gsub(/\|(?=\|)/, '\\|')
-        .gsub(/\\:(?=[^\n]*?(?<!\\)\|)/, '\\\\\\\\:')
-        .gsub(/((?<!\\)\|[^\n]*?)(\\:)/, '\1\\\\\\\\:')
-
-      # escape * and _ and $ etc.
-      content.scan(/[^\n]*(?<!\\)\|[^\n]*/) do |result|
-        # skip for math expression within pipeline
-        next unless result
-          .gsub(/((?<!\\)\${1,2})[^\n]*?\1/, '')
-          .match(/(?<!\\)\|/)
-        replace = result.gsub(
-          /(?<!(?<!\\)\\)(\*|\$|\[(?!\^)|\(|\"|_)/, '\\\\\\\\\1')
-        next if result == replace
-        content = content.gsub(result, replace)
-      end
+      content = handle_table_markdown(content) if content.include?('|')
 
       # pre-handle attribute list (AL)
-      ATTR_LIST_REFS.clear()
+      # definitions are applied to table cells in the html stage
+      refs = page_state['attr_list_refs'] = {}
       content.scan(ATTR_LIST_PATTERN) do |result|
         ref = result[1]
         list = result[2]
         next if ref.nil?
-        if ATTR_LIST_REFS.has_key? ref
-          ATTR_LIST_REFS[ref] += list
-        else
-          ATTR_LIST_REFS[ref] = list
-        end
+        refs[ref] = refs.key?(ref) ? refs[ref] + list : list
       end
       content
     end
 
-    def on_handle_html(content)
-      # use nokogiri to parse html content
-      doc = Nokogiri::HTML(content)
+    # A line holding a pipe that isn't escaped, which Kramdown reads as a
+    # table row; or text whose pipes are not cell separators and must stay
+    # as written: code fenced with tildes and display math spanning lines.
+    # Code spans, backtick fences and one-line math are already hidden by
+    # pre_exclude. All alternatives start at a line start, so a skipped
+    # block is consumed whole.
+    TABLE_ROW_PATTERN = /
+      ^[ ]{0,3}(?<fence>~{3,})[^\n]*\n[\s\S]*?^[ ]{0,3}\k<fence>~*[ \t]*$ |
+      ^[ ]{0,3}\$\$[\s\S]*?\$\$[ \t]*$ |
+      (?<row>^[^\n]*(?<!\\)\|[^\n]*)
+    /x
+    UNESCAPED_PIPE = /(?<!\\)\|/
+    MATH_SPAN = /((?<!\\)\${1,2})[^\n]*?\1/
+    # the pipe closing a row whose last cell continues on the next line
+    MULTILINE_ROW_END = /(?<!\\)(\|.*\\[^\S\n]*)\|[^\S\n]*\z/
+    MARKDOWN_SPECIAL = /(?<!(?<!\\)\\)(\*|\$|\[(?!\^)|\(|\"|_)/
+    REFERENCE_DEFINITION = /\n\s*(\[(.*)\]:\s*(\S+(\s+".*?")?))/
 
+    # Rewrite each table row in one pass over the page; other lines are
+    # left as they are.
+    def handle_table_markdown(content)
+      references = reference_rewrites(content)
+      content.gsub(TABLE_ROW_PATTERN) do
+        match = Regexp.last_match
+        next match[0] unless match[:row]
+
+        handle_table_row(match[:row], references, content[match.end(0)] == "\n")
+      end
+    end
+
+    def handle_table_row(row, references, newline)
+      # inline reference-style links: the html stage renders cells alone
+      references.each { |pattern, replace| row = row.gsub(pattern, replace) }
+
+      # pre-handle row-span
+      row = row.sub(MULTILINE_ROW_END, '\1') if newline
+
+      # escape | and :
+      row = row.gsub(/\|(?=\|)/, '\\|')
+        .gsub(/\\:(?=[^\n]*?(?<!\\)\|)/, '\\\\\\\\:')
+        .gsub(/((?<!\\)\|[^\n]*?)(\\:)/, '\1\\\\\\\\:')
+
+      # escape * and _ and $ etc., unless the row's pipes are all in math
+      return row unless row.gsub(MATH_SPAN, '').match?(UNESCAPED_PIPE)
+
+      row.gsub(MARKDOWN_SPECIAL, '\\\\\1')
+    end
+
+    # [pattern, replacement] pairs turning the page's reference-style links
+    # into inline links
+    def reference_rewrites(content)
+      references = {}
+      content.scan(REFERENCE_DEFINITION) do |match_data|
+        references[match_data[1]] = match_data[2]
+      end
+      full = references.map do |key, val|
+        [/\[([^\n\]]*?)\]\s*\[#{Regexp.escape(key)}\]/, "[\\1](#{val})"]
+      end
+      shortcut = references.map do |key, val|
+        [/\[#{Regexp.escape(key)}\](?!\s*\(.*?\))/, "[#{key}](#{val})"]
+      end
+      full + shortcut
+    end
+
+    def on_handle_html_document(doc)
       data = self.table_scope_data
 
       # handle each table
@@ -107,27 +128,23 @@ module Jekyll::Spaceship
         end
         self.handled = true
       end
-
-      doc.to_html
     end
 
     def table_scope_data
-      data = OpenStruct.new(_: OpenStruct.new)
+      data = Scope.new
+      namespaces = {}
       data.reset = ->(scope, namespace = nil) {
-        data._.marshal_dump.each do |key, val|
+        namespaces.each do |key, val|
           if namespace == key or namespace.nil?
-            data._[key][scope] = OpenStruct.new
+            val[scope] = Scope.new
           end
         end
       }
       data.scope = ->(namespace) {
-        if not data._[namespace]
-          data._[namespace] = OpenStruct.new(
-            table: OpenStruct.new,
-            row: OpenStruct.new
-          )
+        namespaces[namespace] ||= Scope.new.tap do |s|
+          s.table = Scope.new
+          s.row = Scope.new
         end
-        data._[namespace]
       }
       data
     end
@@ -151,6 +168,7 @@ module Jekyll::Spaceship
         end
       end
 
+      return unless cell.content.include?('|')
       result = cell.inner_html.match(/(\|)+$/)
       return if result.nil?
 
@@ -211,9 +229,13 @@ module Jekyll::Spaceship
 
       # handle rowspan
       span_cell = scope.table.span_row_cells[scope.row.col_index]
-      if span_cell and cell.inner_html.match(/^\s*\^{2}/)
+      if span_cell and cell.content.include?('^^') and
+          cell.inner_html.match(/^\s*\^{2}/)
         cell.inner_html = cell.inner_html.gsub(/^\s*\^{2}/, '')
-        span_cell.inner_html += "\n<br>\n#{cell.inner_html}"
+        # an empty merged cell only extends the rowspan
+        unless cell.inner_html.strip.empty?
+          span_cell.inner_html += "\n<br>\n#{cell.inner_html}"
+        end
         rowspan = span_cell.get_attribute('rowspan') || 1
         rowspan = rowspan.to_i + 1
         span_cell.set_attribute('rowspan', "#{rowspan}")
@@ -270,6 +292,8 @@ module Jekyll::Spaceship
     def handle_attr_list(data)
       cell = data.cell
       content = cell.inner_html
+      return unless content.include?('{:')
+      refs = page_state['attr_list_refs'] || {}
       # inline attribute list(IAL) handler
       ial_handler = ->(list) do
         list.scan(/(\S+)=(”|"|')(.*?)\2|(\S+)/) do |attr|
@@ -287,8 +311,8 @@ module Jekyll::Spaceship
               key = 'class'
               val = cell.get_attribute(key) || ''
               val += (val.size.zero? ? '' : ' ') + single[1..-1]
-            elsif ATTR_LIST_REFS.has_key? single
-              ial_handler.call ATTR_LIST_REFS[single]
+            elsif refs.key? single
+              ial_handler.call refs[single]
             end
             unless key.nil?
               cell.set_attribute(key, val)
@@ -308,19 +332,34 @@ module Jekyll::Spaceship
       cell.inner_html = content
     end
 
+    # Turn a cell's HTML back into Markdown source for re-rendering
+    def prepare_cell_markdown(content)
+      content = content.gsub(/(?<!\\)\|/, '\\|') if content.include?('|')
+      content = content.gsub(/^\s+|\s+$/, '')
+      if content.include?('&')
+        content = content.gsub(/&lt;/, '<').gsub(/&gt;/, '>')
+      end
+      content
+    end
+
     def handle_format(data)
       cell = data.cell
       cvter = self.converter('markdown')
       return if cvter.nil?
-      content = cell.inner_html
-      content = self.pre_exclude(content, [/(\<code.*\>.*\<\/code\>)/])
-        .gsub(/(?<!\\)\|/, '\\|')
-        .gsub(/^\s+|\s+$/, '')
-        .gsub(/&lt;/, '<')
-        .gsub(/&gt;/, '>')
-      content = self.post_exclude(content)
+      original = cell.inner_html
+      if original.include?('<code')
+        content = self.pre_exclude(original, [CODE_TAG_PATTERN])
+        content = self.post_exclude(prepare_cell_markdown(content))
+      else
+        content = prepare_cell_markdown(original)
+      end
+      # skip the Markdown and HTML round trip when it can't change anything
+      if content =~ PLAIN_CELL_PATTERN
+        cell.content = content unless original == content
+        return
+      end
       content = cvter.convert(content)
-      content = Nokogiri::HTML.fragment(content)
+      content = Html.fragment_for(cell, content)
       if content.children.first&.name == 'p'
         content = content.children
       end
