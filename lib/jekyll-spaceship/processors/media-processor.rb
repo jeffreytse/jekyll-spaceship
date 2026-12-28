@@ -179,7 +179,7 @@ module Jekyll::Spaceship
         cfg['width'] = qs['width'] || data[:width] || cfg['width']
         cfg['height'] = qs['height'] || data[:height] || cfg['height']
         cfg['frameborder'] = qs['frameborder'] || cfg['frameborder']
-        cfg['allow'] ||= cfg['allow']
+        cfg['allow'] = qs['allow'] || cfg['allow']
         handle_iframe(element, { cfg: cfg })
       end
       self.handled = true

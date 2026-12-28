@@ -183,7 +183,6 @@ RSpec.describe Jekyll::Spaceship::MediaProcessor do
     end
 
     it 'sets allow from the query string' do
-      pending "known bug: cfg['allow'] ||= cfg['allow'] ignores the query value"
       expect(iframe("#{link}?allow=autoplay")['allow']).to eq('autoplay')
     end
 
