@@ -1,5 +1,19 @@
 # frozen_string_literal: true
 
+# Coverage must start before any plugin code is loaded.
+require 'simplecov'
+SimpleCov.start do
+  enable_coverage :branch
+  track_files 'lib/**/*.rb'
+  add_filter '/spec/'
+  # loaded by Bundler through the gemspec before coverage starts
+  add_filter 'lib/jekyll-spaceship/version.rb'
+
+  # Only the full suite (as CI runs it) can meet these, so partial local
+  # runs such as `rspec spec/some_spec.rb` are not failed by them.
+  minimum_coverage line: 95, branch: 85 if ENV['CI']
+end
+
 require 'jekyll'
 require 'jekyll-spaceship'
 

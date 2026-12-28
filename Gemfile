@@ -13,6 +13,9 @@ gem "kramdown-parser-gfm"
 # default gem since Ruby 3.4, so Bundler would refuse to load it.
 gem "bigdecimal"
 
+# Test coverage (see spec/spec_helper.rb).
+gem "simplecov", "~> 0.22", require: false
+
 install_if -> { Gem.win_platform? } do
   gem "tzinfo", "~> 1.2"
   gem "tzinfo-data"

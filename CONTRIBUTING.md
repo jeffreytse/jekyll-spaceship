@@ -81,6 +81,15 @@ it depends on state left by another spec (often class-level state in
 Golden files are reviewed like code: when you update them, check the diff
 and explain the change in your pull request.
 
+### Coverage
+
+Every run measures line and branch coverage with SimpleCov. Open
+`coverage/index.html` to see which lines and branches your specs miss.
+CI fails when the full suite drops below 95% line or 85% branch coverage.
+The `Coverage` job's summary shows the numbers for every pull request.
+Partial local runs are not checked, so run `CI=true bundle exec rspec` to
+apply the same check locally.
+
 ## Branches (git flow)
 
 | Branch | From | Merges into | Use for |
