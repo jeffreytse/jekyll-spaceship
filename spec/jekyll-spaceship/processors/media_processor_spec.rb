@@ -200,6 +200,28 @@ RSpec.describe Jekyll::Spaceship::MediaProcessor do
     end
   end
 
+  describe 'extension matching' do
+    it 'keeps AVIF images and their metadata instead of treating .avi as video' do
+      html = '<p><img src="/photos/alice.avif" alt="Portrait" data-pswp-caption="Alice"></p>'
+      image = process_html(processor, html).at('img')
+      expect(image['src']).to eq('/photos/alice.avif')
+      expect(image['alt']).to eq('Portrait')
+      expect(image['data-pswp-caption']).to eq('Alice')
+    end
+
+    it 'ignores audio and video extensions inside an image URL' do
+      %w[/photos/track.midnight.png /photos/picture.mov.jpg /photos/a.jpg?file=clip.avi].each do |src|
+        expect(render(src).at('img')['src']).to eq(src)
+      end
+    end
+
+    it 'keeps video options and matches the whole audio extension' do
+      expect(render('/clips/story.avi?width=320').at('video source')['src'])
+        .to eq('/clips/story.avi?width=320')
+      expect(render('/clips/song.midi#t=1').at('audio')['id']).to eq('media-song.midi')
+    end
+  end
+
   describe 'other images' do
     it 'leaves non media images untouched' do
       doc = render('https://x.com/picture.png', title: 'pic')
