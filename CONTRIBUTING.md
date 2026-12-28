@@ -81,6 +81,15 @@ it depends on state left by another spec (often class-level state in
 Golden files are reviewed like code: when you update them, check the diff
 and explain the change in your pull request.
 
+### Coverage
+
+Every run measures line and branch coverage with SimpleCov. Open
+`coverage/index.html` to see which lines and branches your specs miss.
+CI fails when the full suite drops below 95% line or 85% branch coverage.
+The `Coverage` job's summary shows the numbers for every pull request.
+Partial local runs are not checked, so run `CI=true bundle exec rspec` to
+apply the same check locally.
+
 ## Branches (git flow)
 
 | Branch | From | Merges into | Use for |
@@ -93,6 +102,18 @@ and explain the change in your pull request.
 
 Open pull requests against `develop`, except hotfixes, which target
 `master`.
+
+### Merging
+
+- `feature/*` pull requests are **squash merged**, so each one becomes a
+  single commit on `develop`. The squash commit subject is the pull request
+  title (GitHub appends the number), so write the title as a Conventional
+  Commit, e.g. `feat(search): add a search index`.
+- `release/*` and `hotfix/*` pull requests use a **merge commit**. Squashing
+  them would give `master` a commit that `develop` does not have, and every
+  release would need a back-merge.
+- For stacked pull requests, retarget the dependent pull request to
+  `develop` before deleting its base branch. Otherwise GitHub closes it.
 
 ## Commit messages
 
