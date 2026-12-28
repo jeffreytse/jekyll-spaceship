@@ -8,6 +8,36 @@ RSpec.describe Jekyll::Spaceship::Manager do
     page_class.new(output, '/site/index.md', { output_ext: '.html' })
   end
 
+  describe '.hook' do
+    # Jekyll::Hooks and Manager's hook table are global: snapshot them and
+    # put them back so the hooks registered here never fire in other specs.
+    around do |example|
+      registry = Jekyll::Hooks.instance_variable_get(:@registry)
+      saved_registry = registry.transform_values { |events| events.transform_values(&:dup) }
+      saved_hooks = described_class.class_variable_get(:@@_hooks)
+      described_class.class_variable_set(:@@_hooks, {})
+      example.run
+    ensure
+      registry.replace(saved_registry)
+      described_class.class_variable_set(:@@_hooks, saved_hooks)
+    end
+
+    def registered?(container, event)
+      described_class.class_variable_get(:@@_hooks).key?(:"#{container}_#{event}")
+    end
+
+    it 'registers post events that have no pre counterpart' do
+      expect { described_class.hook(:site, :post_write) }.not_to raise_error
+      expect(registered?(:site, :post_write)).to be true
+      expect(registered?(:site, :pre_write)).to be false
+    end
+
+    it 'adds the pre event for render events' do
+      described_class.hook(:documents, :post_render)
+      expect(registered?(:documents, :pre_render)).to be true
+    end
+  end
+
   describe '.document' do
     it 'parses the page output' do
       expect(described_class.document(page).at('p').text).to eq('x')
