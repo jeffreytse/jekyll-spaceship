@@ -220,7 +220,8 @@ jekyll-spaceship:
       custom: ['@startuml', '@enduml']
     src: https://www.plantuml.com/plantuml/svg/
   mermaid-processor:
-    # 'pre-build' creates a figure; 'pre-build-inline' embeds SVG; 'pre-fetch' fetches it
+    # 'pre-fetch' fetches the SVG while building; 'pre-build' and
+    # 'pre-build-inline' render it locally with Mermaid CLI (see below)
     mode: default
     css:
       class: mermaid
@@ -229,6 +230,8 @@ jekyll-spaceship:
       custom: ['@startmermaid', '@endmermaid']
     config:
       theme: default
+    mmdc_args: []           # extra Mermaid CLI arguments for local modes
+    svg_dir: assets/mermaid # where 'pre-build' writes SVG files
     src: https://mermaid.ink/svg/
   media-processor:
     default:
@@ -760,26 +763,13 @@ Code above would be parsed as:
 
 #### Local pre-build rendering
 
-Local rendering is an optional integration because the current version of
-[`jekyll-mermaid-prebuild`](https://github.com/Texarkanine/jekyll-mermaid-prebuild)
-requires Ruby 3.3 or newer and Jekyll 4. Use a Ruby version supported by the
-gem and Jekyll 4 or newer, then add it explicitly to your site's `Gemfile`:
+Diagrams can be rendered on your machine or CI runner with
+[Mermaid CLI](https://github.com/mermaid-js/mermaid-cli) (`mmdc`) instead of
+mermaid.ink, so they don't depend on a third-party service and their source
+never leaves the build.
 
-```ruby
-group :jekyll_plugins do
-  gem 'jekyll-spaceship'
-  gem 'jekyll-mermaid-prebuild'
-end
-```
-
-Then install the Ruby dependencies:
-
-```sh
-bundle install
-```
-
-`jekyll-mermaid-prebuild` also requires the `mmdc` executable. Add Mermaid CLI
-to the site's `package.json` so builds use a reproducible version:
+Add Mermaid CLI to the site's `package.json` so builds use a reproducible
+version:
 
 ```json
 {
@@ -797,20 +787,11 @@ npm ci
 # or: npm install
 ```
 
-Before starting Jekyll, put the local executable in `PATH`. This is required
-because `jekyll-mermaid-prebuild` checks for `mmdc` during Jekyll
-initialization:
+Jekyll Spaceship uses the site's own `node_modules/.bin/mmdc` first, then an
+`mmdc` found on `PATH` (for example after
+`npm install --global @mermaid-js/mermaid-cli`).
 
-```sh
-export PATH="$PWD/node_modules/.bin:$PATH"
-bundle exec jekyll build
-```
-
-Alternatively, install Mermaid CLI globally with
-`npm install --global @mermaid-js/mermaid-cli`. The directory containing that
-global `mmdc` executable must still be present in `PATH` before Jekyll starts.
-
-Finally, enable local rendering in `_config.yml`:
+Then enable local rendering in `_config.yml`:
 
 ```yaml
 jekyll-spaceship:
@@ -822,21 +803,17 @@ Two local output modes are available:
 
 | Mode | Output |
 |------|--------|
-| `pre-build` | Uses `jekyll-mermaid-prebuild` to generate a cached SVG file and its linked `<figure>` element. |
-| `pre-build-inline` | Generates the SVG locally and embeds the complete `<svg>` element directly in the page. |
+| `pre-build` | Writes each diagram to an SVG file under `svg_dir` (default `assets/mermaid`) and links it with an `<img>` element. |
+| `pre-build-inline` | Embeds the complete `<svg>` element directly in the page. |
 
-For inline output, use:
+The diagram's `config` is passed to Mermaid CLI as its configuration file, and
+each diagram gets its own SVG id, so several inline diagrams on one page keep
+their own styles. Rendered SVGs are kept in the build cache, so a diagram is
+only rendered again when its code, `config` or `mmdc_args` change.
 
-```yaml
-jekyll-spaceship:
-  mermaid-processor:
-    mode: pre-build-inline
-```
-
-Jekyll Spaceship also checks the site's `node_modules/.bin` directory when it
-renders a diagram. If the gem is unavailable, `mmdc` cannot be executed, or
-local rendering fails, it falls back to `pre-fetch` and finally to the
-configured URL.
+If `mmdc` is not installed or fails, a warning is logged and the diagram falls
+back to `pre-fetch`, then to the configured URL: a missing `mmdc` never breaks
+the build.
 
 ##### GitHub Actions example
 
@@ -880,9 +857,6 @@ jobs:
           # Optional if the npm install did not download a compatible browser:
           npx puppeteer browsers install chrome
 
-      - name: Add local executables to PATH
-        run: echo "$GITHUB_WORKSPACE/node_modules/.bin" >> "$GITHUB_PATH"
-
       - name: Build site
         run: bundle exec jekyll build
 ```
@@ -891,7 +865,7 @@ jobs:
 
 Use `mmdc_args` to pass additional Mermaid CLI arguments without a wrapper
 script in either local mode. For example, to select a Puppeteer configuration
-file while generating linked figures:
+file while generating linked SVG files:
 
 ```yaml
 jekyll-spaceship:
@@ -902,20 +876,17 @@ jekyll-spaceship:
       - .github/puppeteer-config.json
 ```
 
-When `mmdc_args` is empty or omitted, rendering continues to use the
-`jekyll-mermaid-prebuild` command wrapper directly. With `pre-build`, configured
-arguments are applied while retaining the cached SVG and linked `<figure>`
-output. A failed local command still follows the normal local mode →
-`pre-fetch` → configured URL fallback chain.
+A failed local command still follows the normal local mode → `pre-fetch` →
+configured URL fallback chain.
 
 ##### Troubleshooting local rendering
 
 ###### `mmdc not found`
 
-Run `npm ci` or `npm install` after adding `@mermaid-js/mermaid-cli` to the
-site's development dependencies, then add `$PWD/node_modules/.bin` to `PATH`
-before Jekyll starts. For a global installation, verify that `mmdc --version`
-works in the same shell that runs `bundle exec jekyll build`.
+Run `npm ci` or `npm install` in the site's source directory after adding
+`@mermaid-js/mermaid-cli` to its development dependencies. For a global
+installation, verify that `mmdc --version` works in the same shell that runs
+`bundle exec jekyll build`.
 
 ###### `Puppeteer cannot launch headless Chrome`
 

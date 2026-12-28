@@ -98,11 +98,142 @@ RSpec.describe Jekyll::Spaceship::MermaidProcessor do
       expect(render(markdown, 'mode' => 'pre-fetch')).to eq('<svg class="mermaid" width="1"></svg>')
     end
 
+    it 'adds the css class to a class the svg already has' do
+      stub_http(url, body: '<svg class="flowchart" width="1"></svg>', content_type: 'image/svg+xml')
+      expect(render(markdown, 'mode' => 'pre-fetch')).to eq('<svg class="mermaid flowchart" width="1"></svg>')
+    end
+
     it 'falls back to the image url when fetching fails' do
       stub_http(url, body: 'down', status: 500)
       html = nil
       expect(logged { html = render(markdown, 'mode' => 'pre-fetch') }).to match(/down/)
       expect(Nokogiri::HTML5.fragment(html).at('img')['src']).to eq(url)
+    end
+  end
+
+  describe 'local rendering with mmdc' do
+    let(:source) { Dir.mktmpdir('site') }
+    let(:site) { Struct.new(:source, :baseurl, :dest).new(source, '/blog', File.join(source, '_site')) }
+    let(:mmdc) { File.join(source, 'node_modules', '.bin', 'mmdc') }
+    let(:calls) { [] }
+    let(:markdown) { "@startmermaid\nA\n@endmermaid" }
+    let(:status) { instance_double(Process::Status, success?: true) }
+    let(:svg) { '<svg id="x"><style>p{content:"\201C"}</style></svg>' }
+
+    # a site with its own Mermaid CLI; Open3 is stubbed, nothing runs
+    before do
+      FileUtils.mkdir_p(File.dirname(mmdc))
+      File.write(mmdc, '')
+      File.chmod(0o755, mmdc)
+      described_class.svg_files.clear
+      allow(Open3).to receive(:capture3) do |*args, stdin_data:|
+        calls << { args: args, code: stdin_data,
+                   config: JSON.parse(File.read(args[args.index('-c') + 1])) }
+        File.write(args[args.index('-o') + 1], svg)
+        ['', '', status]
+      end
+    end
+
+    after { FileUtils.rm_rf(source) }
+
+    def local(markdown, config = {})
+      processor = mermaid(config)
+      processor.instance_variable_set(:@page, Struct.new(:site).new(site))
+      [process_markdown(processor, markdown), processor]
+    end
+
+    context 'with pre-build-inline' do
+      let(:mode) { { 'mode' => 'pre-build-inline' } }
+
+      it 'inlines the svg, keeping backslashes' do
+        html, = local(markdown, mode)
+        expect(html).to eq('<svg class="mermaid" id="x"><style>p{content:"\201C"}</style></svg>')
+      end
+
+      it "runs the site's mmdc with the code on stdin and the mermaid config" do
+        local(markdown, mode.merge('config' => { 'theme' => 'dark' }))
+        expect(calls.first).to include(code: 'A', config: { 'theme' => 'dark' })
+        expect(calls.first[:args].first).to eq(mmdc)
+      end
+
+      it 'gives each diagram its own svg id' do
+        local("@startmermaid\nA\n@endmermaid\n@startmermaid\nB\n@endmermaid", mode)
+        ids = calls.map { |c| c[:args][c[:args].index('-I') + 1] }
+        expect(ids.uniq.size).to eq(2)
+        expect(ids).to all(match(/\Amermaid-\h{16}\z/))
+      end
+
+      it 'passes mmdc_args' do
+        local(markdown, mode.merge('mmdc_args' => ['-p', 'puppeteer.json']))
+        expect(calls.first[:args].last(2)).to eq(['-p', 'puppeteer.json'])
+      end
+
+      it 'renders a diagram once' do
+        2.times { local(markdown, mode) }
+        expect(calls.size).to eq(1)
+      end
+
+      it 'falls back to mermaid.ink when mmdc fails' do
+        allow(status).to receive(:success?).and_return(false)
+        stub_http(mermaid.get_url('A'), body: '<svg width="1"></svg>', content_type: 'image/svg+xml')
+        html = nil
+        expect(logged { html, = local(markdown, mode) }).to match(/mmdc failed/)
+        expect(html).to eq('<svg class="mermaid" width="1"></svg>')
+      end
+
+      it 'falls back when mmdc cannot be started' do
+        allow(Open3).to receive(:capture3).and_raise(Errno::EACCES, 'mmdc')
+        stub_http(mermaid.get_url('A'), body: 'down', status: 500)
+        html = nil
+        expect(logged { html, = local(markdown, mode) }).to match(/mmdc failed.*Permission denied/)
+        expect(Nokogiri::HTML5.fragment(html).at('img')['src']).to eq(mermaid.get_url('A'))
+      end
+
+      it 'falls back when mmdc is not installed' do
+        FileUtils.rm(mmdc)
+        stub_const('ENV', ENV.to_h.merge('PATH' => ''))
+        stub_http(mermaid.get_url('A'), body: 'down', status: 500)
+        expect(logged { local(markdown, mode) }).to match(/mmdc not found/)
+        expect(Open3).not_to have_received(:capture3)
+      end
+    end
+
+    context 'with pre-build' do
+      let(:mode) { { 'mode' => 'pre-build' } }
+
+      it 'links an svg file under the site baseurl' do
+        html, = local(markdown, mode)
+        expect(Nokogiri::HTML5.fragment(html).at('img')['src'])
+          .to match(%r{\A/blog/assets/mermaid/\h{16}\.svg\z})
+      end
+
+      it 'writes the svg into the site when the site is written' do
+        html, = local(markdown, mode)
+        described_class.write_svg_files(site)
+        path = Nokogiri::HTML5.fragment(html).at('img')['src'].delete_prefix('/blog/')
+        expect(File.read(File.join(site.dest, path))).to eq(svg)
+      end
+
+      it 'leaves an unchanged svg file alone' do
+        local(markdown, mode)
+        described_class.write_svg_files(site)
+        allow(File).to receive(:write).and_call_original
+        described_class.write_svg_files(site)
+        expect(File).not_to have_received(:write)
+      end
+
+      it 'registers the svg again for a page restored from the page cache' do
+        _, processor = local(markdown, mode)
+        page = processor.page
+        described_class.svg_files.clear
+        processor.restore_from_cache(page, true)
+        expect(described_class.svg_files.values).to eq([svg])
+      end
+    end
+
+    it 'does not run mmdc in the default mode' do
+      local(markdown)
+      expect(Open3).not_to have_received(:capture3)
     end
   end
 

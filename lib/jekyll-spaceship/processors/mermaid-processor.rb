@@ -2,19 +2,40 @@
 
 require "net/http"
 require "base64"
+require "digest"
 require "fileutils"
+require "json"
 require "open3"
-require "tempfile"
+require "tmpdir"
 
 module Jekyll::Spaceship
   class MermaidProcessor < Processor
     exclude :none
 
-    LOCAL_RENDERERS = {
-      'pre-build' => :render_mermaid_figure,
-      'pre-build-inline' => :render_mermaid_locally
-    }.freeze
-    PRE_FETCH_MODES = (LOCAL_RENDERERS.keys + ['pre-fetch']).freeze
+    # Modes that render diagrams locally with Mermaid CLI (mmdc)
+    LOCAL_MODES = ['pre-build', 'pre-build-inline'].freeze
+    PRE_FETCH_MODES = (LOCAL_MODES + ['pre-fetch']).freeze
+
+    # SVG files of 'pre-build' diagrams, by path relative to the site
+    # destination; written once the site is written
+    @@svg_files = {}
+
+    def self.svg_files
+      @@svg_files
+    end
+
+    def self.write_svg_files(site)
+      @@svg_files.each do |path, svg|
+        dest = File.join(site.dest, path)
+        next if File.exist?(dest) && File.read(dest) == svg
+
+        FileUtils.mkdir_p(File.dirname(dest))
+        File.write(dest, svg)
+      end
+    end
+
+    Jekyll::Hooks.register(:site, :after_reset) { MermaidProcessor.svg_files.clear }
+    Jekyll::Hooks.register(:site, :post_write) { |site| MermaidProcessor.write_svg_files(site) }
 
     def self.config
       {
@@ -30,6 +51,7 @@ module Jekyll::Spaceship
           'theme' => 'default'
         },
         'mmdc_args' => [],
+        'svg_dir' => 'assets/mermaid',
         'src' => 'https://mermaid.ink/svg/'
       }
     end
@@ -61,10 +83,9 @@ module Jekyll::Spaceship
 
         self.handled = true
 
-        content = content.gsub(
-          block,
-          handle_mermaid(code)
-        )
+        # block form: the rendered svg can hold backslashes
+        html = handle_mermaid(code)
+        content = content.gsub(block) { html }
       end
       content
     end
@@ -78,23 +99,20 @@ module Jekyll::Spaceship
 
       # render mode
       mode = self.config['mode']
-      rendered = render_mermaid_by_mode(code, mode)
-      return rendered if rendered.is_a?(String)
-
-      data = rendered || fallback_mermaid_data(code, mode)
+      data = render_locally(code, mode) if LOCAL_MODES.include?(mode)
+      data ||= fallback_mermaid_data(code, mode)
 
       # return img tag
       data['class'] = self.config['css']['class']
       self.class.make_img_tag(data)
     end
 
-    def render_mermaid_by_mode(code, mode)
-      renderer = LOCAL_RENDERERS[mode]
-      return unless renderer
+    # A cached page skips the markdown stage: register its svg files again
+    def restore_from_cache(page, handled)
+      super
+      return unless self.config['mode'] == 'pre-build'
 
-      rendered = send(renderer, code)
-      logger.log "#{mode} failed; falling back to pre-fetch" if rendered.nil?
-      rendered
+      MermaidProcessor.svg_files.merge!(page_state['svg_files'] || {})
     end
 
     def fallback_mermaid_data(code, mode)
@@ -103,139 +121,68 @@ module Jekyll::Spaceship
       return fallback unless PRE_FETCH_MODES.include?(mode)
 
       data = self.class.fetch_img_data(url)
-      logger.log 'pre-fetch failed; falling back to default URL' if data.nil?
       data || fallback
     end
 
-    def render_mermaid_figure(code)
-      require 'jekyll-mermaid-prebuild'
-
-      cli_dir = local_mermaid_cli_dir
-      unless cli_dir || JekyllMermaidPrebuild::MmdcWrapper.available?
-        logger.log 'mmdc not found'
-        return
-      end
-
-      with_mermaid_cli_path(cli_dir) do
-        site = page.site
-        prebuild_config = JekyllMermaidPrebuild::Configuration.new(site)
-        generator = JekyllMermaidPrebuild::Generator.new(prebuild_config)
-        return render_configured_mermaid_figure(
-          code, site, prebuild_config, generator
-        ) unless mmdc_args.empty?
-
-        result = JekyllMermaidPrebuild::Processor.new(prebuild_config, generator)
-          .convert_block(:content => code)
-        return unless result
-
-        register_mermaid_prebuild_svgs(site, prebuild_config, result[:svgs])
-        result[:html]
-      end
-    rescue LoadError, StandardError => error
-      logger.log "local Mermaid rendering failed: #{error.message}"
-      nil
-    end
-
-    def register_mermaid_prebuild_svgs(site, prebuild_config, svgs)
-      site.data['mermaid_prebuild_enabled'] = true
-      site.data['mermaid_prebuild_config'] = prebuild_config
-      site.data['mermaid_prebuild_svgs'] ||= {}
-      site.data['mermaid_prebuild_svgs'].merge!(svgs)
-    end
-
-    def render_mermaid_locally(code)
-      require 'jekyll-mermaid-prebuild'
-
-      cli_dir = local_mermaid_cli_dir
-      unless cli_dir || JekyllMermaidPrebuild::MmdcWrapper.available?
-        logger.log 'mmdc not found'
-        return
-      end
-
-      svg = Tempfile.new(['jekyll-spaceship-mermaid', '.svg'])
-      begin
-        rendered = with_mermaid_cli_path(cli_dir) do
-          render_mermaid_svg(code, svg.path)
-        end
-        return unless rendered
-
-        { 'type' => 'image/svg+xml', 'body' => File.read(svg.path) }
-      ensure
-        svg.close!
-      end
-    rescue LoadError, StandardError => error
-      logger.log "local Mermaid rendering failed: #{error.message}"
-      nil
-    end
-
-    def render_configured_mermaid_figure(code, site, prebuild_config, generator)
-      cache_key = JekyllMermaidPrebuild::DigestCalculator.content_digest(
-        ([code] + mmdc_args).join("\0")
+    # Image data for a diagram rendered with mmdc, or nil to fall back
+    def render_locally(code, mode)
+      code = code.strip
+      digest = Digest::SHA256.hexdigest(
+        [code, config['config'].to_json, mmdc_args].to_json
       )
-      cache_path = File.join(prebuild_config.cache_dir, "#{cache_key}.svg")
+      svg = Cache.fetch("mmdc:#{digest}") { render_svg(code, digest) }
+      if svg.nil?
+        logger.warn "#{mode} failed; falling back to pre-fetch"
+        return
+      end
+      return { 'type' => 'image/svg+xml', 'body' => svg } if mode == 'pre-build-inline'
 
-      unless File.exist?(cache_path)
-        FileUtils.mkdir_p(prebuild_config.cache_dir)
-        return unless render_mermaid_svg(code, cache_path)
+      path = File.join(config['svg_dir'], "#{digest[0, 16]}.svg")
+      MermaidProcessor.svg_files[path] = svg
+      (page_state['svg_files'] ||= {})[path] = svg
+      { 'type' => 'url', 'body' => "#{page.site.baseurl}/#{path}" }
+    end
+
+    def render_svg(code, digest)
+      mmdc = mmdc_command
+      if mmdc.nil?
+        logger.warn 'mmdc not found in node_modules/.bin or PATH'
+        return
       end
 
-      svgs = { cache_key => cache_path }
-      register_mermaid_prebuild_svgs(site, prebuild_config, svgs)
-      generator.build_figure_html(generator.build_svg_url(cache_key))
+      Dir.mktmpdir('jekyll-spaceship-mermaid') do |dir|
+        config_file = File.join(dir, 'config.json')
+        output = File.join(dir, 'diagram.svg')
+        File.write(config_file, (config['config'] || {}).to_json)
+        # a unique svg id: mermaid scopes the diagram's css by it, so
+        # diagrams sharing a page would otherwise restyle each other
+        _, stderr, status = Open3.capture3(
+          mmdc, '-q', '-i', '-', '-o', output, '-c', config_file,
+          '-I', "mermaid-#{digest[0, 16]}", *mmdc_args,
+          stdin_data: code
+        )
+        unless status.success? && File.file?(output)
+          logger.warn "mmdc failed: #{stderr.to_s.strip.lines.first}"
+          return
+        end
+        File.read(output)
+      end
+    rescue SystemCallError => e
+      logger.warn "mmdc failed: #{e.message}"
+      nil
     end
 
     def mmdc_args
       Array(config['mmdc_args']).map(&:to_s)
     end
 
-    def render_mermaid_svg(code, output_path)
-      args = mmdc_args
-      return JekyllMermaidPrebuild::MmdcWrapper.render(code, output_path) if args.empty?
-
-      input = Tempfile.new(['jekyll-spaceship-mermaid', '.mmd'])
-      begin
-        input.write(code)
-        input.close
-        command = JekyllMermaidPrebuild::MmdcWrapper::MMDC_COMMAND
-        _, _, status = Open3.capture3(
-          command, '-i', input.path, '-o', output_path, '-e', 'svg', *args
-        )
-        status.success?
-      ensure
-        input.close!
-      end
-    end
-
-    def local_mermaid_cli_dir
-      local_mermaid_cli_roots.each do |root|
-        bin = File.join(root, 'node_modules', '.bin')
-        return bin if mermaid_cli_executable?(bin)
-      end
-      nil
-    end
-
-    def local_mermaid_cli_roots
-      roots = [Dir.pwd]
-      site = page.site if page && page.respond_to?(:site)
-      roots.unshift(site.source) if site
-      roots.uniq
-    end
-
-    def mermaid_cli_executable?(bin)
-      command = File.join(bin, Gem.win_platform? ? 'mmdc.cmd' : 'mmdc')
-      File.file?(command) && File.executable?(command)
-    end
-
-    def with_mermaid_cli_path(cli_dir)
-      return yield unless cli_dir
-
-      original_path = ENV['PATH']
-      ENV['PATH'] = [cli_dir, original_path].compact.join(File::PATH_SEPARATOR)
-      begin
-        yield
-      ensure
-        ENV['PATH'] = original_path
-      end
+    # The site's own Mermaid CLI (node_modules/.bin), else one on PATH
+    def mmdc_command
+      name = Gem.win_platform? ? 'mmdc.cmd' : 'mmdc'
+      dirs = [File.join(page.site.source, 'node_modules', '.bin')]
+      dirs += ENV.fetch('PATH', '').split(File::PATH_SEPARATOR)
+      dirs.map { |dir| File.join(dir, name) }
+        .find { |bin| File.file?(bin) && File.executable?(bin) }
     end
 
     def get_url(code)
