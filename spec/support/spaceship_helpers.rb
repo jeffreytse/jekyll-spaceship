@@ -4,10 +4,15 @@
 module SpaceshipHelpers
   # Instantiate a processor and merge `config` over its defaults, the same
   # way a `jekyll-spaceship.<processor>` section in _config.yml would.
+  #
+  # The processor gets its own config hash: the one held by the shared
+  # Config store is never mutated, so settings cannot leak into other
+  # examples.
   def build_processor(klass, config = {})
     processor = klass.new
-    merged = Jekyll::Spaceship::Config.deep_merge(processor.config, config)
-    processor.config.replace(merged)
+    defaults = Marshal.load(Marshal.dump(klass.config || {}))
+    merged = Jekyll::Spaceship::Config.deep_merge(defaults, config)
+    processor.instance_variable_set(:@config, merged)
     processor
   end
 
@@ -49,5 +54,14 @@ module SpaceshipHelpers
   def render_markdown(processor, markdown)
     html = markdown_to_html(process_markdown(processor, markdown))
     process_html(processor, html)
+  end
+end
+
+RSpec.configure do |config|
+  # Site builds load their _config.yml into the class level Config store,
+  # which processors created later merge over their defaults. Start every
+  # example from an empty store so results do not depend on test order.
+  config.before do
+    Jekyll::Spaceship::Config.class_variable_set(:@@store, {})
   end
 end
