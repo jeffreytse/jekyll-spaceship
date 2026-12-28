@@ -78,6 +78,15 @@ RSpec.describe Jekyll::Spaceship::MathjaxProcessor do
       expect(script_srcs(html)).to eq(described_class.config['src'])
     end
 
+    it 'loads the MathJax scripts without blocking rendering, in order' do
+      srcs = %w[https://a.example/one.js https://a.example/two.js]
+      html = mathjax('src' => srcs).on_handle_html(html_page('<p>$x$</p>'))
+      scripts = head_scripts(html).select { |s| s['src'] }
+      expect(scripts.map { |s| s['src'] }).to eq(srcs)
+      # defer keeps document order; async would run them as they arrive
+      expect(scripts).to all(satisfy { |s| s.key?('defer') && !s.key?('async') })
+    end
+
     it 'detects display math' do
       expect(script_srcs(mathjax.on_handle_html(html_page('<p>$$x$$</p>')))).not_to be_empty
     end
