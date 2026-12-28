@@ -1,16 +1,42 @@
 # frozen_string_literal: true
 
-require "ostruct"
-
 module Jekyll::Spaceship
   class TableProcessor < Processor
+    # Table, row and per-handler state. A Struct with fixed members is much
+    # cheaper than OpenStruct, which is created for every row.
+    Scope = Struct.new(
+      :table, :rows, :row, :cells, :cell, :reset, :scope,
+      :colspan, :multi_row_cells, :multi_row_start,
+      :span_row_cells, :col_index
+    )
+
     ATTR_LIST_PATTERN = /((?<!\\)\{:(?:([A-Za-z]\S*):)?(.*?)(?<!\\)\})/
     ATTR_LIST_REFS = {}
 
     # Cell text that Markdown would render unchanged (wrapped in a <p>)
     PLAIN_CELL_PATTERN = /\A[\p{L}\p{N} ,;()%\/]+\z/
+    CODE_TAG_PATTERN = /(\<code.*\>.*\<\/code\>)/
 
     def on_handle_markdown(content)
+      content = handle_table_markdown(content) if content.include?('|')
+
+      # pre-handle attribute list (AL)
+      ATTR_LIST_REFS.clear()
+      content.scan(ATTR_LIST_PATTERN) do |result|
+        ref = result[1]
+        list = result[2]
+        next if ref.nil?
+        if ATTR_LIST_REFS.has_key? ref
+          ATTR_LIST_REFS[ref] += list
+        else
+          ATTR_LIST_REFS[ref] = list
+        end
+      end
+      content
+    end
+
+    # Steps that only apply to lines holding a table pipe
+    def handle_table_markdown(content)
       # pre-handle reference-style links
       references = {}
       content.scan(/\n\s*(\[(.*)\]:\s*(\S+(\s+".*?")?))/) do |match_data|
@@ -19,7 +45,7 @@ module Jekyll::Spaceship
         references[ref_name] = ref_value
       end
       if references.size > 0
-        content.scan(/[^\n]*(?<!\\)\|[^\n]*/) do |result|
+        content.scan(/^[^\n]*(?<!\\)\|[^\n]*/) do |result|
           replace = result
           references.each do |key, val|
             replace = replace.gsub(
@@ -47,7 +73,7 @@ module Jekyll::Spaceship
         .gsub(/((?<!\\)\|[^\n]*?)(\\:)/, '\1\\\\\\\\:')
 
       # escape * and _ and $ etc.
-      content.scan(/[^\n]*(?<!\\)\|[^\n]*/) do |result|
+      content.scan(/^[^\n]*(?<!\\)\|[^\n]*/) do |result|
         # skip for math expression within pipeline
         next unless result
           .gsub(/((?<!\\)\${1,2})[^\n]*?\1/, '')
@@ -56,19 +82,6 @@ module Jekyll::Spaceship
           /(?<!(?<!\\)\\)(\*|\$|\[(?!\^)|\(|\"|_)/, '\\\\\\\\\1')
         next if result == replace
         content = content.gsub(result, replace)
-      end
-
-      # pre-handle attribute list (AL)
-      ATTR_LIST_REFS.clear()
-      content.scan(ATTR_LIST_PATTERN) do |result|
-        ref = result[1]
-        list = result[2]
-        next if ref.nil?
-        if ATTR_LIST_REFS.has_key? ref
-          ATTR_LIST_REFS[ref] += list
-        else
-          ATTR_LIST_REFS[ref] = list
-        end
       end
       content
     end
@@ -109,22 +122,20 @@ module Jekyll::Spaceship
     end
 
     def table_scope_data
-      data = OpenStruct.new(_: OpenStruct.new)
+      data = Scope.new
+      namespaces = {}
       data.reset = ->(scope, namespace = nil) {
-        data._.marshal_dump.each do |key, val|
+        namespaces.each do |key, val|
           if namespace == key or namespace.nil?
-            data._[key][scope] = OpenStruct.new
+            val[scope] = Scope.new
           end
         end
       }
       data.scope = ->(namespace) {
-        if not data._[namespace]
-          data._[namespace] = OpenStruct.new(
-            table: OpenStruct.new,
-            row: OpenStruct.new
-          )
+        namespaces[namespace] ||= Scope.new.tap do |s|
+          s.table = Scope.new
+          s.row = Scope.new
         end
-        data._[namespace]
       }
       data
     end
@@ -311,17 +322,27 @@ module Jekyll::Spaceship
       cell.inner_html = content
     end
 
+    # Turn a cell's HTML back into Markdown source for re-rendering
+    def prepare_cell_markdown(content)
+      content = content.gsub(/(?<!\\)\|/, '\\|') if content.include?('|')
+      content = content.gsub(/^\s+|\s+$/, '')
+      if content.include?('&')
+        content = content.gsub(/&lt;/, '<').gsub(/&gt;/, '>')
+      end
+      content
+    end
+
     def handle_format(data)
       cell = data.cell
       cvter = self.converter('markdown')
       return if cvter.nil?
       original = cell.inner_html
-      content = self.pre_exclude(original, [/(\<code.*\>.*\<\/code\>)/])
-        .gsub(/(?<!\\)\|/, '\\|')
-        .gsub(/^\s+|\s+$/, '')
-        .gsub(/&lt;/, '<')
-        .gsub(/&gt;/, '>')
-      content = self.post_exclude(content)
+      if original.include?('<code')
+        content = self.pre_exclude(original, [CODE_TAG_PATTERN])
+        content = self.post_exclude(prepare_cell_markdown(content))
+      else
+        content = prepare_cell_markdown(original)
+      end
       # skip the Markdown and HTML round trip when it can't change anything
       if content =~ PLAIN_CELL_PATTERN
         cell.content = content unless original == content

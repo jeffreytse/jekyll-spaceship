@@ -175,34 +175,39 @@ module Jekyll::Spaceship
     end
 
     def on_handled
-      source = page.site.source
-      file = page.path.sub(/^#{source}\//, '')
+      prefix = "#{page.site.source}/"
+      file = page.path
+      file = file[prefix.size..-1] if file.start_with?(prefix)
       return if @handled_files.has_key? file
 
       @handled_files[file] = true
       logger.log file
     end
 
+    # `[\s\S]` matches the same as `(?:.|\n)` without the slow alternation
+    EXCLUSION_REGEXS = {
+      :code => /(((?<!\\)`+)\s*(\w*)([\s\S]*?)\2)/,
+      :math => /(((?<!\\)\${1,2})[^\n]*?\2)/,
+      :liquid_filter => /((?<!\\)((\{\{[^\n]*?\}\})|(\{%[^\n]*?%\})))/
+    }.freeze
+
+    # A character each exclusion needs; without it the regex can't match
+    EXCLUSION_TRIGGERS = {
+      EXCLUSION_REGEXS[:code] => '`',
+      EXCLUSION_REGEXS[:math] => '$',
+      EXCLUSION_REGEXS[:liquid_filter] => '{'
+    }.freeze
+
     def exclusion_regexs()
-      regexs = []
-      @exclusions.each do |type|
-        regex = nil
-        if type == :code
-          regex = /(((?<!\\)`+)\s*(\w*)((?:.|\n)*?)\2)/
-        elsif type == :math
-          regex = /(((?<!\\)\${1,2})[^\n]*?\2)/
-        elsif type == :liquid_filter
-          regex = /((?<!\\)((\{\{[^\n]*?\}\})|(\{%[^\n]*?%\})))/
-        end
-        regexs.push regex unless regex.nil?
-      end
-      regexs
+      @exclusions.map { |type| EXCLUSION_REGEXS[type] }.compact
     end
 
     def pre_exclude(content, regexs = self.exclusion_regexs())
       @exclusion_store = []
       # group 1 of each regex is the text to hide
       regexs.each do |regex|
+        trigger = EXCLUSION_TRIGGERS[regex]
+        next if trigger && !content.include?(trigger)
         content = content.gsub(regex) do
           id = @exclusion_store.size
           @exclusion_store.push Regexp.last_match(1)
