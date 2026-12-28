@@ -108,6 +108,7 @@ RSpec.describe 'caching processed pages between builds' do
 
       # a new process: fresh site object, empty in-memory caches
       Jekyll::Cache.base_cache.clear
+      Jekyll::Spaceship::Cache.send(:reset_memory)
       runs = emoji_runs { new_site(@built.dir).process }
 
       expect(runs).to eq(0)

@@ -61,17 +61,106 @@ RSpec.describe Jekyll::Spaceship::Cache do
   end
 
   context 'with a Jekyll disk cache directory', if: defined?(Jekyll::Cache) do
-    it 'persists values to disk across processes' do
+    let(:site) { Struct.new(:config).new({}) }
+    let(:pack) { File.join(Jekyll::Cache.cache_dir, 'Jekyll--Spaceship', 'pack.marshal') }
+
+    around do |example|
       Dir.mktmpdir do |dir|
         Jekyll::Cache.cache_dir = dir
-        described_class.fetch('k') { 'v' }
-        expect(Dir.glob(File.join(dir, '**', '*')).select { |f| File.file?(f) }).not_to be_empty
-
-        # A new process starts with an empty in-memory cache.
-        Jekyll::Cache.base_cache.clear
-        expect { |b| described_class.fetch('k', &b) }.not_to yield_control
-        expect(described_class.fetch('k') { 'other' }).to eq('v')
+        described_class.send(:reset_memory)
+        example.run
       end
+    end
+
+    # what a new process would see
+    def new_process
+      described_class.send(:reset_memory)
+    end
+
+    it 'keeps every entry in one pack file across processes' do
+      described_class.fetch('page:a') { 'A' }
+      described_class.fetch('img:b') { 'B' }
+      described_class.flush(site)
+      expect(Dir.glob(File.join(Jekyll::Cache.cache_dir, '**', '*')).select { |f| File.file?(f) })
+        .to eq([pack])
+
+      new_process
+      expect { |b| described_class.fetch('page:a', &b) }.not_to yield_control
+      expect(described_class.fetch('img:b') { 'other' }).to eq('B')
+    end
+
+    it 'does not rewrite the pack when nothing changed' do
+      described_class.fetch('page:a') { 'A' }
+      described_class.flush(site)
+      new_process
+      described_class.start_build
+      described_class.fetch('page:a') { 'A' }
+      expect(File).not_to receive(:binwrite)
+      described_class.flush(site)
+    end
+
+    it 'drops pages no page used in a full build, keeping fetched diagrams' do
+      described_class.fetch('page:old') { 'old' }
+      described_class.fetch('img:diagram') { 'svg' }
+      described_class.flush(site)
+
+      new_process
+      described_class.start_build
+      described_class.fetch('page:new') { 'new' }
+      described_class.flush(site)
+
+      new_process
+      expect(described_class.fetch('page:old') { 'missed' }).to eq('missed')
+      expect(described_class.fetch('img:diagram') { 'missed' }).to eq('svg')
+      expect(described_class.fetch('page:new') { 'missed' }).to eq('new')
+    end
+
+    it 'keeps unused pages after an incremental build' do
+      described_class.fetch('page:old') { 'old' }
+      described_class.flush(site)
+
+      new_process
+      described_class.start_build
+      described_class.fetch('page:new') { 'new' }
+      described_class.flush(Struct.new(:config).new({ 'incremental' => true }))
+
+      new_process
+      expect(described_class.fetch('page:old') { 'missed' }).to eq('old')
+    end
+
+    it 'starts over from an unreadable pack' do
+      FileUtils.mkdir_p(File.dirname(pack))
+      File.binwrite(pack, 'not a marshal dump')
+      expect(described_class.fetch('page:a') { 'A' }).to eq('A')
+    end
+
+    it 'ignores a pack that does not hold entries' do
+      FileUtils.mkdir_p(File.dirname(pack))
+      File.binwrite(pack, Marshal.dump(%w[not a hash]))
+      expect(described_class.fetch('page:a') { 'A' }).to eq('A')
+    end
+
+    it 'logs instead of failing the build when the pack cannot be written' do
+      described_class.fetch('page:a') { 'A' }
+      allow(File).to receive(:binwrite).and_raise(Errno::ENOSPC)
+      expect { described_class.flush(site) }.to output(/cache not saved/).to_stdout
+    end
+
+    it 'writes the pack again after Jekyll deleted its cache directory' do
+      described_class.fetch('page:a') { 'A' }
+      described_class.flush(site)
+      FileUtils.rm_rf(File.dirname(pack))
+      described_class.start_build
+      described_class.fetch('page:a') { 'A' }
+      described_class.flush(site)
+      expect(File.file?(pack)).to be true
+    end
+
+    it 'deletes the pack on clear' do
+      described_class.fetch('page:a') { 'A' }
+      described_class.flush(site)
+      described_class.clear
+      expect(File.exist?(pack)).to be false
     end
   end
 

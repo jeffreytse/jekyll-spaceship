@@ -1,19 +1,29 @@
 # frozen_string_literal: true
 
 require 'digest'
+require 'fileutils'
 
 module Jekyll::Spaceship
-  # Caches results of slow work, such as fetching rendered diagrams, between
-  # builds. Uses Jekyll's disk cache (Jekyll 4+), so `jekyll clean`,
-  # `--disable-disk-cache` and safe mode apply, and the cache is cleared when
-  # the site config changes. Without it (Jekyll 3, or before a site sets the
-  # cache directory) values are cached in memory for the current process.
+  # Caches results of slow work between builds: processed pages, and
+  # diagrams fetched in pre-fetch mode.
+  #
+  # Entries live in memory. On Jekyll 4 they are also kept in one pack file
+  # in Jekyll's cache directory (`.jekyll-cache`), read once when the cache
+  # is first used and written once at the end of a build, only if something
+  # changed. One file instead of one per entry keeps disk IO low, and
+  # `jekyll clean`, `--disable-disk-cache` and safe mode still apply.
+  # Without Jekyll's cache directory (Jekyll 3) the cache lasts for the
+  # current process, e.g. while `jekyll serve` runs.
   #
   # Disable with `jekyll-spaceship: { cache: false }` in _config.yml.
   class Cache
-    NAME = 'Jekyll::Spaceship'
+    PACK_FILE = File.join('Jekyll--Spaceship', 'pack.marshal')
+    PAGE_PREFIX = 'page:'
 
-    @@memory = {}
+    @@memory = {}      # key => value
+    @@used = {}        # keys read or written during the current build
+    @@dirty = false    # memory differs from the pack file
+    @@pack = nil       # pack file the memory was loaded from
     @@fingerprint = nil # [site, digest] of the site being built
 
     # Key for a processed page: its input text, which stage and file types
@@ -23,7 +33,7 @@ module Jekyll::Spaceship
         fingerprint(page.site), event,
         Manager.ext(page), Manager.output_ext(page), input
       ]
-      "page:#{Digest::SHA256.hexdigest(parts.join("\0"))}"
+      "#{PAGE_PREFIX}#{Digest::SHA256.hexdigest(parts.join("\0"))}"
     end
 
     # Like a compiler cache: results are only reused with the same site
@@ -66,34 +76,109 @@ module Jekyll::Spaceship
     def self.fetch(key)
       return yield unless enabled?
 
-      store = backend
-      return store[key] if store.key?(key)
+      load_pack
+      if @@memory.key?(key)
+        @@used[key] = true
+        return @@memory[key]
+      end
 
       value = yield
-      store[key] = value unless value.nil?
+      unless value.nil?
+        @@memory[key] = value
+        @@used[key] = true
+        @@dirty = true
+      end
       value
     end
 
     def self.clear
-      @@memory.clear
-      jekyll_cache&.clear
+      path = pack_path
+      File.delete(path) if path && File.exist?(path)
+      reset_memory
     end
 
     def self.enabled?
       Config.store('cache', nil) != false
     end
 
-    def self.backend
-      jekyll_cache || @@memory
+    # Called when a build starts.
+    def self.start_build
+      @@used = {}
     end
 
-    def self.jekyll_cache
-      return unless defined?(Jekyll::Cache) && Jekyll::Cache.cache_dir
+    # Called when a build has written the site: drop page results no page
+    # used (a full build renders every page; incremental builds skip some,
+    # so they keep everything), then write the pack file if it changed.
+    # Fetched diagrams are kept: pages served from the cache don't fetch
+    # them, but they are needed again once such a page is edited.
+    def self.flush(site)
+      path = pack_path
+      return if path.nil? || !enabled?
 
-      Jekyll::Cache.new(NAME)
+      unless site.config['incremental']
+        unused = @@memory.keys.select do |key|
+          key.start_with?(PAGE_PREFIX) && !@@used.key?(key)
+        end
+        unused.each { |key| @@memory.delete(key) }
+        @@dirty ||= !unused.empty?
+      end
+      # Jekyll deletes its cache directory when the site config changes
+      return unless @@dirty || !File.exist?(path)
+
+      write_pack(path)
+      @@dirty = false
+    rescue StandardError => e
+      Logger.new('Cache').log "cache not saved: #{e.message}"
     end
 
-    private_class_method :backend, :jekyll_cache, :plugin_digest, :gem_versions,
-                         :canonical
+    def self.pack_path
+      return unless defined?(Jekyll::Cache)
+      return unless Jekyll::Cache.cache_dir && Jekyll::Cache.disk_cache_enabled
+
+      File.join(Jekyll::Cache.cache_dir, PACK_FILE)
+    end
+
+    # Load the pack file of the current cache directory once. Switching to
+    # another directory (another site) starts from that site's pack.
+    def self.load_pack
+      path = pack_path
+      return if path.nil? || path == @@pack
+
+      @@pack = path
+      @@memory = read_pack(path)
+      @@used = {}
+      @@dirty = false
+    end
+
+    def self.read_pack(path)
+      return {} unless File.file?(path)
+
+      data = Marshal.load(File.binread(path)) # rubocop:disable Security/MarshalLoad
+      data.is_a?(Hash) ? data : {}
+    rescue StandardError
+      {} # unreadable or from an incompatible version: start over
+    end
+
+    # Write to a temporary file first so a crash never leaves half a pack.
+    def self.write_pack(path)
+      FileUtils.mkdir_p(File.dirname(path))
+      tmp = "#{path}.#{Process.pid}.tmp"
+      File.binwrite(tmp, Marshal.dump(@@memory))
+      File.rename(tmp, path)
+    end
+
+    def self.reset_memory
+      @@memory = {}
+      @@used = {}
+      @@dirty = false
+      @@pack = nil
+    end
+
+    private_class_method :plugin_digest, :gem_versions, :canonical,
+                         :pack_path, :load_pack, :read_pack, :write_pack,
+                         :reset_memory
   end
+
+  Jekyll::Hooks.register(:site, :after_reset) { Cache.start_build }
+  Jekyll::Hooks.register(:site, :post_write) { |site| Cache.flush(site) }
 end
