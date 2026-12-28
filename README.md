@@ -51,7 +51,7 @@
   </a>
 
   <a href="https://ko-fi.com/jeffreytse">
-    <img src="https://img.shields.io/badge/support-ko--fi-FF5E5B?logo=ko-fi&logoColor=white"
+    <img height="20" src="https://ko-fi.com/img/githubbutton_sm.svg"
       alt="Donate (Ko-fi)" />
   </a>
 
