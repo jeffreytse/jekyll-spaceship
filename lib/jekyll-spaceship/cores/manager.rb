@@ -2,11 +2,13 @@
 
 require 'nokogiri'
 require __dir__ + '/type'
+require __dir__ + '/html'
 
 module Jekyll::Spaceship
   class Manager
     @@_hooks = {}
     @@_processors = []
+    @@_document = nil
 
     def self.add(processor)
       # register for listening event
@@ -58,13 +60,21 @@ module Jekyll::Spaceship
     end
 
     def self.dispatch(page, container, event)
+      html = event.to_s.start_with?('post') && Type.html?(output_ext(page))
+      original = page.output if html
       # dispatch to each processor
       @@_processors.each do |processor|
         processor.dispatch page, container, event
         break unless processor.next?
       end
-      if event.to_s.start_with?('post') and Type.html? output_ext(page)
+      if html
         self.dispatch_html_block(page)
+        self.flush_document(page)
+        # serialize and escape only when the output was modified
+        unless page.output.equal?(original)
+          page.output = Processor.escape_html page.output
+        end
+        @@_document = nil
       end
       # update page excerpt
       @@_processors.each do |processor|
@@ -77,6 +87,38 @@ module Jekyll::Spaceship
         processor.on_handled if processor.handled
         break unless processor.next?
       end
+    end
+
+    # Parsed document of the page output, shared by all processors so the
+    # page is parsed only once per render. Re-parsed when the output was
+    # replaced by someone else in the meantime.
+    def self.document(page)
+      entry = @@_document
+      unless entry && entry[:page].equal?(page) && entry[:output].equal?(page.output)
+        entry = @@_document = {
+          :page => page,
+          :output => page.output,
+          :doc => Html.parse(page.output),
+          :dirty => false
+        }
+      end
+      entry[:doc]
+    end
+
+    # Mark the cached document as modified.
+    def self.touch_document(page)
+      entry = @@_document
+      return unless entry && entry[:page].equal?(page)
+      entry[:dirty] = true
+    end
+
+    # Write the cached document back to the page output if it was modified.
+    def self.flush_document(page)
+      entry = @@_document
+      return unless entry && entry[:page].equal?(page) && entry[:dirty]
+      page.output = Html.serialize(entry[:doc])
+      entry[:output] = page.output
+      entry[:dirty] = false
     end
 
     def self.ext(page)
@@ -98,7 +140,7 @@ module Jekyll::Spaceship
     end
 
     def self.dispatch_html_block(page)
-      doc = Nokogiri::HTML(page.output)
+      doc = self.document(page)
       doc.css('script').each do |node|
         type = Type.html_block_type node['type']
         content = node.content
@@ -113,7 +155,7 @@ module Jekyll::Spaceship
           next unless processor.respond_to? method
           content = processor.pre_exclude content
           content = processor.send method, content
-          content = processor.after_exclude content
+          content = processor.post_exclude content
         end
 
         cvter = self.converter page, type
@@ -124,9 +166,9 @@ module Jekyll::Spaceship
           next unless processor.process?
           content = processor.on_handle_html content
         end
-        node.replace Nokogiri::HTML.fragment content
+        node.replace Html.fragment_for(node, content)
+        self.touch_document(page)
       end
-      page.output = Processor.escape_html doc.to_html
     end
   end
 end
