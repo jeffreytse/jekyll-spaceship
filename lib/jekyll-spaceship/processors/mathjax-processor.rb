@@ -27,6 +27,12 @@ module Jekyll::Spaceship
       }
     end
 
+    # a single src may be given as a string
+    def self.normalize_config(config)
+      config['src'] = [config['src']] if config['src'].is_a?(String)
+      config
+    end
+
     def process?
       return true if Type.html?(output_ext) or Type.markdown?(output_ext)
     end
@@ -74,7 +80,6 @@ module Jekyll::Spaceship
       head.add_child("<script>MathJax=#{cfg}</script>")
 
       # add mathjax dependencies
-      config['src'] = [config['src']] if config['src'].is_a? String
       config['src'].each do |src|
         head.add_child("<script src=\"#{src}\" defer></script>")
       end

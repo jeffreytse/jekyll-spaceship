@@ -162,7 +162,7 @@ module Jekyll::Spaceship
         next true if v == id or v == ''
       end
 
-      cfg = self.config['default'].clone
+      cfg = self.config['default'].dup
       cfg['id'] = qs['id'] || cfg['id']
       cfg['class'] = qs['class'] || cfg['class']
       cfg['style'] = qs['style'] || cfg['style']

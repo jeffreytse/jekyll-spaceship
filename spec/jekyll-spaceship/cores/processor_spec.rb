@@ -59,6 +59,39 @@ RSpec.describe Jekyll::Spaceship::Processor do
     end
   end
 
+  describe 'config' do
+    let(:klass) do
+      define_processor do
+        def self.config
+          { 'list' => ['a'], 'nested' => { 'mode' => 'x' }, 'src' => 's' }
+        end
+
+        def self.normalize_config(config)
+          config['src'] = [config['src']] if config['src'].is_a?(String)
+          config
+        end
+      end
+    end
+
+    it 'is frozen all the way down, so no page can change it for the next' do
+      config = klass.new.config
+      expect(config).to be_frozen
+      expect(config['nested']).to be_frozen
+      expect(config['list']).to be_frozen
+      expect { config['nested']['mode'] = 'y' }.to raise_error(FrozenError)
+    end
+
+    it 'is normalized once when loaded' do
+      expect(klass.new.config['src']).to eq(['s'])
+    end
+
+    it 'leaves the shared config store unfrozen' do
+      klass.new
+      store = Jekyll::Spaceship::Config.class_variable_get(:@@store)
+      expect(store['dummy-processor']).not_to be_frozen
+    end
+  end
+
   describe '#filename' do
     it 'derives the config section name from the class name' do
       expect(Jekyll::Spaceship::MathjaxProcessor.new.filename).to eq('mathjax-processor')

@@ -12,7 +12,7 @@ module SpaceshipHelpers
     processor = klass.new
     defaults = Marshal.load(Marshal.dump(klass.config || {}))
     merged = Jekyll::Spaceship::Config.deep_merge(defaults, config)
-    processor.instance_variable_set(:@config, merged)
+    processor.instance_variable_set(:@config, klass.prepare_config(merged))
     processor
   end
 
@@ -63,5 +63,6 @@ RSpec.configure do |config|
   # example from an empty store so results do not depend on test order.
   config.before do
     Jekyll::Spaceship::Config.class_variable_set(:@@store, {})
+    Jekyll::Spaceship::Manager.clear_page_states
   end
 end

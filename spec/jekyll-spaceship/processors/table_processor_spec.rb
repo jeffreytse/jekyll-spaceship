@@ -170,6 +170,15 @@ RSpec.describe Jekyll::Spaceship::TableProcessor do
       markdown = "{:ref: .r1}\n{:ref: .r2}\n\n| h |\n|---|\n| c {: ref} |\n"
       expect(table(markdown).at('td')['class']).to eq('r1 r2')
     end
+
+    it 'keeps named definitions to the page that defines them' do
+      process_markdown(processor, "{:ref: .r1}\n")
+      # another page, e.g. an .html page, which has no markdown stage
+      other = Struct.new(:site).new(MARKDOWN_SITE)
+      processor.instance_variable_set(:@page, other)
+      html = markdown_to_html("| h |\n|---|\n| c {: ref} |\n")
+      expect(process_html(processor, html).at('td')['class']).to be_nil
+    end
   end
 
   describe 'README rowspan and colspan example' do

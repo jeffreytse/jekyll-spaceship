@@ -11,35 +11,22 @@ module Jekyll::Spaceship
     )
 
     ATTR_LIST_PATTERN = /((?<!\\)\{:(?:([A-Za-z]\S*):)?(.*?)(?<!\\)\})/
-    ATTR_LIST_REFS = {}
 
     # Cell text that Markdown would render unchanged (wrapped in a <p>)
     PLAIN_CELL_PATTERN = /\A[\p{L}\p{N} ,;()%\/]+\z/
     CODE_TAG_PATTERN = /(\<code.*\>.*\<\/code\>)/
 
-    # attribute list definitions read in markdown and applied in html
-    def cache_state
-      ATTR_LIST_REFS.dup
-    end
-
-    def restore_cache_state(state)
-      ATTR_LIST_REFS.replace(state)
-    end
-
     def on_handle_markdown(content)
       content = handle_table_markdown(content) if content.include?('|')
 
       # pre-handle attribute list (AL)
-      ATTR_LIST_REFS.clear()
+      # definitions are applied to table cells in the html stage
+      refs = page_state['attr_list_refs'] = {}
       content.scan(ATTR_LIST_PATTERN) do |result|
         ref = result[1]
         list = result[2]
         next if ref.nil?
-        if ATTR_LIST_REFS.has_key? ref
-          ATTR_LIST_REFS[ref] += list
-        else
-          ATTR_LIST_REFS[ref] = list
-        end
+        refs[ref] = refs.key?(ref) ? refs[ref] + list : list
       end
       content
     end
@@ -293,6 +280,7 @@ module Jekyll::Spaceship
       cell = data.cell
       content = cell.inner_html
       return unless content.include?('{:')
+      refs = page_state['attr_list_refs'] || {}
       # inline attribute list(IAL) handler
       ial_handler = ->(list) do
         list.scan(/(\S+)=(”|"|')(.*?)\2|(\S+)/) do |attr|
@@ -310,8 +298,8 @@ module Jekyll::Spaceship
               key = 'class'
               val = cell.get_attribute(key) || ''
               val += (val.size.zero? ? '' : ' ') + single[1..-1]
-            elsif ATTR_LIST_REFS.has_key? single
-              ial_handler.call ATTR_LIST_REFS[single]
+            elsif refs.key? single
+              ial_handler.call refs[single]
             end
             unless key.nil?
               cell.set_attribute(key, val)
