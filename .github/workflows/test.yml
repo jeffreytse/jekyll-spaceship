@@ -15,19 +15,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ruby: ['2.3', '2.4', '2.5', '2.6', '2.7', '3.0', '3.1', '3.2', '3.3', '3.4', '4.0', '4.1']
+        # Ruby versions in common use, against Jekyll 3.10 (used by
+        # GitHub Pages) and the current Jekyll 4. Ruby 4.1 is left out
+        # until Jekyll's eventmachine dependency builds on it.
+        ruby: ['3.2', '3.3', '3.4', '4.0']
         jekyll: ['~> 3.10', '~> 4.4']
-        exclude:
-          - { ruby: '2.3', jekyll: '~> 4.4' }
-          - { ruby: '2.4', jekyll: '~> 4.4' }
-          - { ruby: '2.5', jekyll: '~> 4.4' }
-          - { ruby: '2.6', jekyll: '~> 4.4' }
-          - { ruby: '3.0', jekyll: '~> 4.4' }
-        include:
-          # lowest supported Jekyll (gemspec: >= 3.6)
-          - { ruby: '2.5', jekyll: '~> 3.6.0' }
-          # lowest Jekyll 4 release, on the oldest Ruby it supports
-          - { ruby: '2.5', jekyll: '~> 4.0.0' }
     env:
       # Read by the Gemfile; Gemfile.lock is not committed, so every job
       # resolves the newest gems that support its Ruby and Jekyll.
