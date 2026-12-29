@@ -276,4 +276,22 @@ RSpec.describe Jekyll::Spaceship::TableProcessor do
       expect(process_markdown(processor, "| a \\ |\n\nText\n")).to eq("| a \\ \n\nText\n")
     end
   end
+
+  describe 'edge cases' do
+    it 'leaves an html table written inside <pre> alone' do
+      doc = process_html(processor, '<pre><table><tr><td>: a :</td></tr></table></pre>')
+      cell = doc.at('td')
+      expect([cell.text, cell['style']]).to eq([': a :', nil])
+    end
+
+    it 'keeps a literal pipe inside a cell without spanning columns' do
+      cell = table("| h |\n|---|\n| a \\| b |\n").at('td')
+      expect([cell.text.strip, cell['colspan']]).to eq(['a | b', nil])
+    end
+
+    it 'applies a definition written in a cell to cells referencing it, not to its own cell' do
+      cells = body_rows("| h |\n|---|\n| c {:ref: .x} |\n| d {: ref} |\n").map { |row| row.at('td') }
+      expect(cells.map { |c| [c.text.strip, c['class']] }).to eq([['c', nil], ['d', 'x']])
+    end
+  end
 end
