@@ -194,6 +194,7 @@ jekyll-spaceship:
     - emoji-processor
     - element-processor
   cache: true # reuse processed pages and fetched images between builds
+  parallel: false # true or a worker count to process pages on several cores
   mathjax-processor:
     src:
       - https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js
@@ -284,6 +285,26 @@ cached build are processed again. Results of pages a full build no longer
 renders are dropped, so the cache doesn't grow over time. If your site is
 built in a subdirectory, use its `.jekyll-cache`, or the `cache_dir` set in
 its configuration.
+
+#### Parallel processing
+
+Set `parallel: true` to process rendered pages on every CPU core, or give
+a worker count (e.g. `parallel: 4`). Once Jekyll has rendered every page,
+the pages are split across forked worker processes; the output is the same
+as without it. It helps sites with many pages using tables, math, emoji or
+media: on 300 such pages, the time the plugin adds to a build drops by about
+two thirds with 8 workers. Pages already in the build cache, and builds with
+few pages to process, don't use workers.
+
+Things to know before turning it on:
+
+- The pages are processed after Jekyll's `:post_render` hooks of pages and
+  documents, so another plugin's hook there (e.g. a minifier) sees the page
+  before this plugin changed it. Plugins working at `:post_write`, or at
+  `:site, :post_render` with a normal or lower priority, see the final page.
+- It needs `fork`, so it is ignored on Windows and JRuby.
+- Custom processors' html stage runs in a worker process: keep what the
+  page needs in `page_state`, as with the build cache.
 
 ## Usage
 

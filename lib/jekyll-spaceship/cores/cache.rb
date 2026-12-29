@@ -91,6 +91,14 @@ module Jekyll::Spaceship
       value
     end
 
+    # Keys of the entries held, e.g. to find the ones made since.
+    def self.keys
+      return [] unless enabled?
+
+      load_pack
+      @@memory.keys
+    end
+
     def self.clear
       path = pack_path
       File.delete(path) if path && File.exist?(path)
