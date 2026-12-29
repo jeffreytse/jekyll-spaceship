@@ -194,6 +194,21 @@ RSpec.describe Jekyll::Spaceship::MathjaxProcessor do
       expect(math?('<p>$<code>x</code>$</p>')).to be false
     end
 
+    it 'stops looking at the first expression found' do
+      checks = lambda do |body|
+        processor = mathjax
+        count = 0
+        allow(processor).to receive(:skipped_node?).and_wrap_original do |original, node|
+          count += 1
+          original.call(node)
+        end
+        expect(processor.has_mathjax_expression?(Nokogiri::HTML5(html_page(body)))).to be true
+        count
+      end
+      # later paragraphs with math are never looked at
+      expect(checks.call('<p>$a$</p>' * 5)).to eq(checks.call('<p>$a$</p>'))
+    end
+
     it 'ignores scripts other than math scripts' do
       expect(math?("<script>var a = '$x$';</script>")).to be false
       expect(math?('<script type="math/tex">$x$</script>')).to be true

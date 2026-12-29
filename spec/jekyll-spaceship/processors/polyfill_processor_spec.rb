@@ -46,8 +46,13 @@ RSpec.describe Jekyll::Spaceship::PolyfillProcessor do
   end
 
   describe 'skip check' do
-    it 'needs a backslash in markdown' do
+    it 'needs an escaped list number in markdown' do
       expect(['\\1. x', 'plain'].map { |m| processor.markdown_may_apply?(m) }).to eq([true, false])
+    end
+
+    it 'skips markdown with other backslashes' do
+      expect(['a \\* b', '\\\\1. x', '\\1 x'].map { |m| processor.markdown_may_apply?(m) })
+        .to eq([false, false, false])
     end
   end
 end
