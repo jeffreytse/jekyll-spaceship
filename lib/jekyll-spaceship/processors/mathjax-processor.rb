@@ -168,7 +168,7 @@ module Jekyll::Spaceship
       body = doc.at('body')
       return if body.nil?
 
-      scanned_elements(body).each do |node|
+      each_scanned_element(body) do |node|
         children = scanned_children(node)
         # filter invalid nodes
         next if children.empty?
@@ -192,18 +192,24 @@ module Jekyll::Spaceship
       end
     end
 
-    # The body elements that could hold an expression, leaving out code,
-    # pre, figure and non-math scripts with everything inside them. An
-    # expression starts with the first character of an opening delimiter,
-    # so only elements around a text node holding one can match; custom
-    # include patterns have no known delimiter, so every element is used.
-    def scanned_elements(body)
+    # Yield the body elements that could hold an expression, leaving out
+    # code, pre, figure and non-math scripts with everything inside them.
+    # An expression starts with the first character of an opening
+    # delimiter, so only elements around a text node holding one can
+    # match; they are yielded as they are found, so a caller looking for
+    # any expression stops early. Custom include patterns have no known
+    # delimiter, so every element is yielded.
+    def each_scanned_element(body, &block)
       chars = config['optimize']['include'].empty? ? math_openers.map { |o| o[0] }.uniq : []
-      return all_scanned_elements(body) if chars.empty? || chars.any? { |c| c.include?("'") }
+      return all_scanned_elements(body).each(&block) if chars.empty?
 
-      test = chars.map { |c| "contains(., '#{c}')" }.join(' or ')
-      elements = {}.compare_by_identity
-      body.xpath(".//text()[#{test}]").each do |text|
+      seen = {}.compare_by_identity
+      # filtering in Ruby is faster than XPath contains(), and lets the
+      # walk stop at the first expression
+      body.xpath('.//text()').each do |text|
+        content = text.content
+        next unless chars.any? { |c| content.include?(c) }
+
         ancestors = []
         node = text.parent
         until node.nil? || node.equal?(body)
@@ -211,9 +217,13 @@ module Jekyll::Spaceship
           ancestors << node
           node = node.parent
         end
-        ancestors&.each { |element| elements[element] = true }
+        ancestors&.each do |element|
+          next if seen[element]
+
+          seen[element] = true
+          yield element
+        end
       end
-      elements.keys
     end
 
     # body elements in document order, without the skipped ones

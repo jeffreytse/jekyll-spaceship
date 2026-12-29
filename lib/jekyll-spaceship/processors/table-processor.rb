@@ -277,9 +277,12 @@ module Jekyll::Spaceship
     def handle_text_align(data)
       cell = data.cell
 
-      # pre-handle text align
+      # pre-handle text align: both markers are colons
+      text = cell.content
+      return unless text.include?(':')
+
       align = 0
-      if cell.content.match(/^\s*:(?!:)/)
+      if text.match(/^\s*:(?!:)/)
         cell.content = cell.content.gsub(/^\s*:/, '')
         align += 1
       end

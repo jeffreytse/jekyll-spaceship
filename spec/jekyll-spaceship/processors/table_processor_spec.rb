@@ -107,6 +107,10 @@ RSpec.describe Jekyll::Spaceship::TableProcessor do
       expect(aligned(': c')['style']).to eq('text-align: left')
     end
 
+    it 'leaves a cell without colons unaligned' do
+      expect(aligned('c')['style']).to be_nil
+    end
+
     it 'removes the alignment colons from the content' do
       expect(aligned(': c :').text.strip).to eq('c')
     end
