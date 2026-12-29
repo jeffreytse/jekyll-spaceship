@@ -243,4 +243,81 @@ RSpec.describe Jekyll::Spaceship::Processor do
       expect(Net::HTTP).to have_received(:get_response).twice
     end
   end
+
+  describe 'skipping pages a processor has nothing to do with' do
+    let(:page_class) { Struct.new(:path, :url_placeholders, :content, :output) }
+    let(:processor) do
+      define_processor do
+        def calls
+          @calls ||= []
+        end
+
+        def markdown_may_apply?(content)
+          content.include?('!')
+        end
+
+        def html_may_apply?(html)
+          html.include?('<b>')
+        end
+
+        def on_handle_markdown(content)
+          calls << :markdown
+          content.upcase
+        end
+
+        def on_handle_html_document(_doc)
+          calls << :html
+        end
+      end.new
+    end
+
+    def page(content: '', output: '')
+      page_class.new('/site/a.md', { output_ext: '.html' }, content, output)
+    end
+
+    after { Jekyll::Spaceship::Manager.class_variable_set(:@@_document, nil) }
+
+    it 'skips the markdown stage, exclusions included, when its check fails' do
+      p = page(content: 'plain `code`')
+      expect(processor).not_to receive(:pre_exclude)
+      processor.dispatch(p, :pages, :pre_render)
+      expect([p.content, processor.calls]).to eq(['plain `code`', []])
+    end
+
+    it 'runs the markdown stage when its check passes' do
+      p = page(content: 'loud!')
+      processor.dispatch(p, :pages, :pre_render)
+      expect([p.content, processor.calls]).to eq(['LOUD!', [:markdown]])
+    end
+
+    it 'does not parse a page whose html fails the check' do
+      allow(Jekyll::Spaceship::Manager).to receive(:document).and_call_original
+      processor.dispatch(page(output: '<p>x</p>'), :pages, :post_render)
+      expect(Jekyll::Spaceship::Manager).not_to have_received(:document)
+      expect(processor.calls).to be_empty
+    end
+
+    it 'runs the html stage when its check passes' do
+      processor.dispatch(page(output: '<p><b>x</b></p>'), :pages, :post_render)
+      expect(processor.calls).to eq([:html])
+    end
+
+    it 'handles every page by default' do
+      plain = define_processor do
+        def on_handle_html_document(_doc)
+          self.handled = true
+        end
+      end.new
+      plain.dispatch(page(output: '<p>x</p>'), :pages, :post_render)
+      expect(plain.handled).to be true
+    end
+
+    it 'does not trust the output once another processor changed the page' do
+      p = page(output: '<p>x</p>')
+      Jekyll::Spaceship::Manager.document(p)
+      Jekyll::Spaceship::Manager.touch_document(p)
+      processor.dispatch(p, :pages, :post_render)
+      expect(processor.calls).to eq([:html])
+    end
+  end
 end

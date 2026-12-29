@@ -8,6 +8,10 @@ module Jekyll::Spaceship
       { 'css' => [] }
     end
 
+    def html_may_apply?(_html)
+      !config['css'].empty?
+    end
+
     def on_handle_html_document(doc)
       return if config['css'].size.zero?
 

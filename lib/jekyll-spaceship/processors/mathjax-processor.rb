@@ -47,7 +47,7 @@ module Jekyll::Spaceship
           next if body.size.zero?
           is_excluded = false
           patterns['exclude'].each do |pe|
-            break is_excluded = true if expr.match(/#{pe}/)
+            break is_excluded = true if expr.match(pe)
           end
           next if is_excluded
           # The last two subs double the backslash of \( \) and \[ \]
@@ -66,6 +66,23 @@ module Jekyll::Spaceship
         end
       end
       content
+    end
+
+    def markdown_may_apply?(content)
+      math_may_appear?(content)
+    end
+
+    # Without optimizing, MathJax is added to every page
+    def html_may_apply?(html)
+      return true unless config['optimize']['enabled'] == true
+
+      math_may_appear?(html) || Processor.entity_encoded?(html)
+    end
+
+    def math_may_appear?(text)
+      return true unless config['optimize']['include'].empty?
+
+      math_openers.any? { |opener| text.include?(opener) }
     end
 
     def on_handle_html_document(doc)
@@ -99,15 +116,26 @@ module Jekyll::Spaceship
     def may_have_mathjax_expression?(doc)
       return true unless config['optimize']['include'].empty?
       text = doc.css('body').text
-      openers = ['tex', 'tex2jax'].flat_map do |t|
+      math_openers.any? { |opener| text.include?(opener) }
+    end
+
+    def math_openers
+      ['tex', 'tex2jax'].flat_map do |t|
         ['inlineMath', 'displayMath'].flat_map do |m|
           (config.dig('config', t, m) || []).map(&:first)
         end
       end
-      openers.any? { |opener| text.include?(opener) }
     end
 
+    # Compiled once per config: config is frozen, so this can't go stale
     def get_math_patterns()
+      return @math_patterns if @math_patterns_config.equal?(config)
+
+      @math_patterns_config = config
+      @math_patterns = build_math_patterns
+    end
+
+    def build_math_patterns
       patterns = []
       math_patterns = []
       ['tex', 'tex2jax'].each do |t|
@@ -125,56 +153,105 @@ module Jekyll::Spaceship
         patterns <<= /((#{pattern}))/
       end
       {
-        'include' => patterns,
-        'exclude' => config['optimize']['exclude']
-      }
+        'include' => patterns.freeze,
+        'exclude' => config['optimize']['exclude'].map { |pe| Regexp.new(pe) }.freeze
+      }.freeze
     end
+
+    # Elements whose text can't hold an expression for MathJax
+    SKIPPED_ELEMENTS = ['code', 'pre', 'figure'].freeze
+    # Children an element may have and still be scanned as one text
+    SCANNED_CHILDREN = ['text', 'br', 'span', 'img', 'svg', 'a'].freeze
 
     def scan_mathjax_expression(doc, &block)
       patterns = get_math_patterns()
-      doc = doc.clone
+      body = doc.at('body')
+      return if body.nil?
 
-      # remove code, pre, figure nodes
-      doc.css('body code, body pre, body figure').each do |node|
-        node.remove
-      end
-
-      # remove scripting mathjax expression
-      doc.css('body script').each do |node|
-        next if node['type']&.match(/math\/tex/)
-        node.remove
-      end
-
-      # scan mathjax expressions
-      doc.css('body *').each do |node|
+      scanned_elements(body).each do |node|
+        children = scanned_children(node)
         # filter invalid nodes
-        next if node.children.size == 0
-        invalid = false
-        node.children.each do |child|
-          unless [
-              'text', 'br', 'span',
-              'img', 'svg', 'a'
-          ].include? child.name
-            break invalid = true
-          end
-        end
-        next if invalid
+        next if children.empty?
+        next unless children.all? { |child| SCANNED_CHILDREN.include?(child.name) }
 
+        text = scanned_text(node)
         patterns['include'].each do |pattern|
           # check normal mathjax expression
-          node.content.scan(pattern) do |result|
+          text.scan(pattern) do |result|
             expr = result[0]
             body = result[1]
             next if body.size.zero?
             is_excluded = false
             patterns['exclude'].each do |pe|
-              break is_excluded = true if expr.match(/#{pe}/)
+              break is_excluded = true if expr.match(pe)
             end
             next if is_excluded
             block.call(node, expr)
           end
         end
       end
+    end
+
+    # The body elements that could hold an expression, leaving out code,
+    # pre, figure and non-math scripts with everything inside them. An
+    # expression starts with the first character of an opening delimiter,
+    # so only elements around a text node holding one can match; custom
+    # include patterns have no known delimiter, so every element is used.
+    def scanned_elements(body)
+      chars = config['optimize']['include'].empty? ? math_openers.map { |o| o[0] }.uniq : []
+      return all_scanned_elements(body) if chars.empty? || chars.any? { |c| c.include?("'") }
+
+      test = chars.map { |c| "contains(., '#{c}')" }.join(' or ')
+      elements = {}.compare_by_identity
+      body.xpath(".//text()[#{test}]").each do |text|
+        ancestors = []
+        node = text.parent
+        until node.nil? || node.equal?(body)
+          break ancestors = nil if skipped_node?(node)
+          ancestors << node
+          node = node.parent
+        end
+        ancestors&.each { |element| elements[element] = true }
+      end
+      elements.keys
+    end
+
+    # body elements in document order, without the skipped ones
+    def all_scanned_elements(body)
+      elements = []
+      stack = scanned_children(body).reverse
+      until stack.empty?
+        node = stack.pop
+        next unless node.element?
+
+        elements << node
+        stack.concat(scanned_children(node).reverse)
+      end
+      elements
+    end
+
+    def skipped_node?(node)
+      return false unless node.element?
+      return true if SKIPPED_ELEMENTS.include?(node.name)
+
+      node.name == 'script' && !node['type']&.match(/math\/tex/)
+    end
+
+    def scanned_children(node)
+      node.children.reject { |child| skipped_node?(child) }
+    end
+
+    # The node's text without the text of skipped elements
+    def scanned_text(node)
+      node.children.map do |child|
+        if child.text? || child.cdata?
+          child.content
+        elsif child.element? && !skipped_node?(child)
+          scanned_text(child)
+        else
+          ''
+        end
+      end.join
     end
   end
 end

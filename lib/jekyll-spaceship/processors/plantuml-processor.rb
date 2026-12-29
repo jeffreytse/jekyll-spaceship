@@ -21,6 +21,16 @@ module Jekyll::Spaceship
       }
     end
 
+    def markdown_may_apply?(content)
+      syntax = self.config['syntax']
+      markers = [syntax['code'], *syntax['custom'][-2, 2]].map(&:to_s)
+      # markers are used inside regexps: one with regexp syntax can't be
+      # looked for as plain text
+      return true unless markers.all? { |m| Regexp.escape(m) == m }
+
+      markers.any? { |m| content.include?(m) }
+    end
+
     def on_handle_markdown(content)
       # match custom plantuml block and code block
       syntax = self.config['syntax']

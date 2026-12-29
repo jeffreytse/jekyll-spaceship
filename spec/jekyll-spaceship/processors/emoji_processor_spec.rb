@@ -133,4 +133,11 @@ RSpec.describe Jekyll::Spaceship::EmojiProcessor do
       expect(processor.on_handle_html(html)).to equal(html)
     end
   end
+
+  describe 'skip check' do
+    it 'needs emoji markup, or an entity that could hide it, in html' do
+      expect(['<p>:smile:</p>', '<p>&#58;smile&#58;</p>', '<p>a: b</p>'].map { |h| processor.html_may_apply?(h) })
+        .to eq([true, true, false])
+    end
+  end
 end

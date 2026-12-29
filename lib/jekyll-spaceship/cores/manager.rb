@@ -199,6 +199,13 @@ module Jekyll::Spaceship
       entry[:doc]
     end
 
+    # Whether a processor changed the cached document of the page, so its
+    # output is out of date
+    def self.document_dirty?(page)
+      entry = @@_document
+      !!(entry && entry[:page].equal?(page) && entry[:output].equal?(page.output) && entry[:dirty])
+    end
+
     # Mark the cached document as modified.
     def self.touch_document(page)
       entry = @@_document
@@ -249,6 +256,9 @@ module Jekyll::Spaceship
     end
 
     def self.dispatch_html_block(page)
+      # markdown blocks are script elements: don't parse a page without one
+      return if !self.document_dirty?(page) && !page.output.to_s.match?(/<script/i)
+
       doc = self.document(page)
       doc.css('script').each do |node|
         type = Type.html_block_type node['type']

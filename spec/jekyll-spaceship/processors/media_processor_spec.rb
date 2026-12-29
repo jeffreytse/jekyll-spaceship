@@ -238,4 +238,10 @@ RSpec.describe Jekyll::Spaceship::MediaProcessor do
       expect(processor.handled).to be true
     end
   end
+
+  describe 'skip check' do
+    it 'needs an image in html' do
+      expect(['<IMG src="a">', '<p>x</p>'].map { |h| processor.html_may_apply?(h) }).to eq([true, false])
+    end
+  end
 end

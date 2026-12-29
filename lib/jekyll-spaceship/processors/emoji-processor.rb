@@ -19,6 +19,10 @@ module Jekyll::Spaceship
       }
     end
 
+    def html_may_apply?(html)
+      html.match?(EMOJI_PATTERN) || Processor.entity_encoded?(html)
+    end
+
     def on_handle_html_document(doc)
       emoji_filter(doc, config['exclude']) do |emoji|
         # mark current file has been handled

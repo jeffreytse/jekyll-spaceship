@@ -20,6 +20,10 @@ module Jekyll::Spaceship
       }
     end
 
+    def html_may_apply?(html)
+      html.match?(/<img/i)
+    end
+
     def on_handle_html_document(doc)
       # handle each img tag
       doc.css('img').each do |element|

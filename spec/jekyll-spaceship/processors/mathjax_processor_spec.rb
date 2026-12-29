@@ -156,4 +156,74 @@ RSpec.describe Jekyll::Spaceship::MathjaxProcessor do
       expect(processor.handled).to be true
     end
   end
+
+  describe 'skip checks' do
+    it 'needs an opening delimiter in markdown' do
+      expect(['$x$', '\\(x\\)', 'plain'].map { |m| mathjax.markdown_may_apply?(m) }).to eq([true, true, false])
+    end
+
+    it 'needs an opening delimiter, or an entity that could hide one, in html' do
+      expect(['<p>$$x$$</p>', '<p>&#36;x&#36;</p>', '<p>x</p>'].map { |h| mathjax.html_may_apply?(h) })
+        .to eq([true, true, false])
+    end
+
+    it 'always applies when optimization is disabled' do
+      expect(mathjax('optimize' => { 'enabled' => false }).html_may_apply?('<p>x</p>')).to be true
+    end
+
+    it 'always applies with custom include patterns' do
+      processor = mathjax('optimize' => { 'include' => ['x+'] })
+      expect([processor.markdown_may_apply?('y'), processor.html_may_apply?('y')]).to eq([true, true])
+    end
+  end
+
+  describe 'scanning without changing the page' do
+    def math?(body)
+      mathjax.has_mathjax_expression?(Nokogiri::HTML5(html_page(body)))
+    end
+
+    it 'finds an expression next to inline code' do
+      expect(math?('<p>$x$ and <code>c</code></p>')).to be true
+    end
+
+    it 'finds an expression whose delimiters sit around an element' do
+      expect(math?('<p>$<span>x</span>$</p>')).to be true
+    end
+
+    it 'ignores an expression made of text inside code' do
+      expect(math?('<p>$<code>x</code>$</p>')).to be false
+    end
+
+    it 'ignores scripts other than math scripts' do
+      expect(math?("<script>var a = '$x$';</script>")).to be false
+      expect(math?('<script type="math/tex">$x$</script>')).to be true
+    end
+
+    it 'does not scan an element holding block content as one text' do
+      expect(math?('<div>$x<p>y</p>$</div>')).to be false
+    end
+
+    it 'scans every element with custom include patterns' do
+      processor = mathjax('optimize' => { 'include' => ['@@\\w+@@'] })
+      doc = ->(body) { Nokogiri::HTML5(html_page(body)) }
+      expect(processor.has_mathjax_expression?(doc.call('<p><code>@@x@@</code></p><p>@@y@@</p>'))).to be true
+      expect(processor.has_mathjax_expression?(doc.call('<p><code>@@x@@</code></p>'))).to be false
+    end
+
+    it 'keeps expressions that match no exclude pattern' do
+      expect(mathjax('optimize' => { 'exclude' => ['nope'] })
+        .has_mathjax_expression?(Nokogiri::HTML5(html_page('<p>$x$</p>')))).to be true
+    end
+
+    it 'finds nothing in a fragment without <body>' do
+      expect(mathjax.has_mathjax_expression?(Nokogiri::HTML5.fragment('<p>$x$</p>'))).to be false
+    end
+
+    it 'leaves the page untouched' do
+      doc = Nokogiri::HTML5(html_page('<p>$x$ <code>c</code></p><pre>p</pre>'))
+      before = doc.to_html
+      mathjax.has_mathjax_expression?(doc)
+      expect(doc.to_html).to eq(before)
+    end
+  end
 end

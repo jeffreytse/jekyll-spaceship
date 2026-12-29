@@ -143,4 +143,11 @@ RSpec.describe Jekyll::Spaceship::ElementProcessor do
       expect(@processor.handled).to be false
     end
   end
+
+  describe 'skip check' do
+    it 'applies only with css rules configured' do
+      expect([processor_with([]), processor_with([{ 'a' => {} }])].map { |p| p.html_may_apply?('<p>') })
+        .to eq([false, true])
+    end
+  end
 end

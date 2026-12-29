@@ -44,4 +44,10 @@ RSpec.describe Jekyll::Spaceship::PolyfillProcessor do
   it 'runs before other processors' do
     expect(processor.priority).to eq(30)
   end
+
+  describe 'skip check' do
+    it 'needs a backslash in markdown' do
+      expect(['\\1. x', 'plain'].map { |m| processor.markdown_may_apply?(m) }).to eq([true, false])
+    end
+  end
 end

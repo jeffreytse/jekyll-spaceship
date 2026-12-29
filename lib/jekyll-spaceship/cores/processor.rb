@@ -153,7 +153,7 @@ module Jekyll::Spaceship
         if Type.markdown? ext
           method = 'on_handle_markdown'
         end
-        if self.respond_to? method
+        if self.respond_to?(method) && self.markdown_may_apply?(@page.content)
           @page.content = self.pre_exclude @page.content
           @page.content = self.send method, @page.content
           @page.content = self.post_exclude @page.content
@@ -170,8 +170,29 @@ module Jekyll::Spaceship
     # Processors implementing on_handle_html_document work on the page
     # document shared through Manager; legacy string handlers get the
     # serialized output.
+    # Cheap checks a processor can override to skip a page. They may be
+    # true for pages the processor ends up leaving alone, never false for
+    # a page it would change.
+    def markdown_may_apply?(_content)
+      true
+    end
+
+    def html_may_apply?(_html)
+      true
+    end
+
+    # Characters of the source can be written as entities, which hide them
+    # from a check on the raw html
+    def self.entity_encoded?(html)
+      html.include?('&#') || html.match?(/&(colon|lowbar|UnderBar|plus|dollar|bsol|lpar|lsqb);/)
+    end
+
     def dispatch_html
       if self.respond_to? :on_handle_html_document
+        # Parsing is the costly part: skip pages with nothing to handle.
+        # The output is only checked while no processor changed the page.
+        return if !Manager.document_dirty?(@page) && !self.html_may_apply?(@page.output)
+
         self.on_handle_html_document Manager.document(@page)
         Manager.touch_document(@page) if self.handled
       elsif self.method(:on_handle_html).owner != Processor
@@ -227,7 +248,9 @@ module Jekyll::Spaceship
 
     # `[\s\S]` matches the same as `(?:.|\n)` without the slow alternation
     EXCLUSION_REGEXS = {
-      :code => /(((?<!\\)`+)\s*(\w*)([\s\S]*?)\2)/,
+      # atomic: whitespace and word characters can't hold the closing
+      # backticks, and retrying them made a stray fence rescan the page
+      :code => /(((?<!\\)`+)(?>\s*)(?>\w*)([\s\S]*?)\2)/,
       # not an empty pair: a lone $$ line opens display math spanning lines
       :math => /(((?<!\\)\${1,2})[^\n]+?\2)/,
       :liquid_filter => /((?<!\\)((\{\{[^\n]*?\}\})|(\{%[^\n]*?%\})))/
