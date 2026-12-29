@@ -87,6 +87,9 @@ module Jekyll::Spaceship
     CACHED_EVENTS = { :pre_render => :content, :post_render => :output }.freeze
 
     def self.dispatch(page, container, event)
+      # parallel mode processes the html stage once every page is rendered
+      return Parallel.defer(page, container) if Parallel.defer?(page, container, event)
+
       field = CACHED_EVENTS[event] if CACHED_CONTAINERS.include?(container)
       input = page.public_send(field) if field
       if field && input.is_a?(String) && Cache.enabled?
