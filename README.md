@@ -265,6 +265,26 @@ On Jekyll 4 the cache is kept in Jekyll's disk cache (`.jekyll-cache`), which
 Jekyll 3 it is kept in memory while `jekyll serve` runs. Set `cache: false`
 to process every page on every build.
 
+CI runners start from a clean checkout, so every CI build is a cold build
+unless `.jekyll-cache` is kept between runs. On GitHub Actions, restore it
+before the build step (Jekyll 4):
+
+```yaml
+      - uses: actions/cache@v6
+        with:
+          path: .jekyll-cache
+          # a cache entry can't be updated, so save a new one on every run
+          # and restore the latest one; stale results are never used
+          key: jekyll-${{ runner.os }}-${{ github.run_id }}
+          restore-keys: jekyll-${{ runner.os }}-
+```
+
+Only pages whose content, configuration or dependencies changed since the
+cached build are processed again. Results of pages a full build no longer
+renders are dropped, so the cache doesn't grow over time. If your site is
+built in a subdirectory, use its `.jekyll-cache`, or the `cache_dir` set in
+its configuration.
+
 ## Usage
 
 ### 1. Table Usage
