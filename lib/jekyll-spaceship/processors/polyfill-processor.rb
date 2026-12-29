@@ -4,6 +4,10 @@ module Jekyll::Spaceship
   class PolyfillProcessor < Processor
     priority :high
 
+    def markdown_may_apply?(content)
+      content.include?('\\')
+    end
+
     def on_handle_markdown(content)
       # escape ordered list.
       return content unless content.include?('\\')

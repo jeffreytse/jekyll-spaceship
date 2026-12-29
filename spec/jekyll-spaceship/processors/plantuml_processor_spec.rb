@@ -121,4 +121,15 @@ RSpec.describe Jekyll::Spaceship::PlantumlProcessor do
       expect(processor.handled).to be_falsey
     end
   end
+
+  describe 'skip check' do
+    it 'needs a diagram marker in markdown' do
+      expect(["```plantuml!\nA\n```", "@startuml\nA", 'plain'].map { |m| plantuml.markdown_may_apply?(m) })
+        .to eq([true, true, false])
+    end
+
+    it 'always applies when a marker uses regexp syntax' do
+      expect(plantuml('syntax' => { 'code' => 'plantuml.?' }).markdown_may_apply?('plain')).to be true
+    end
+  end
 end

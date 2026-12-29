@@ -242,4 +242,15 @@ RSpec.describe Jekyll::Spaceship::MermaidProcessor do
     process_markdown(processor, "@startmermaid\nA\n@endmermaid")
     expect(processor.handled).to be true
   end
+
+  describe 'skip check' do
+    it 'needs a diagram marker in markdown' do
+      expect(["```mermaid!\nA\n```", "@startmermaid\nA", 'plain'].map { |m| mermaid.markdown_may_apply?(m) })
+        .to eq([true, true, false])
+    end
+
+    it 'always applies when a marker uses regexp syntax' do
+      expect(mermaid('syntax' => { 'code' => 'mermaid.?' }).markdown_may_apply?('plain')).to be true
+    end
+  end
 end

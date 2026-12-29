@@ -16,6 +16,14 @@ module Jekyll::Spaceship
     PLAIN_CELL_PATTERN = /\A[\p{L}\p{N} ,;()%\/]+\z/
     CODE_TAG_PATTERN = /(\<code.*\>.*\<\/code\>)/
 
+    def markdown_may_apply?(content)
+      content.include?('|') || content.include?('{:')
+    end
+
+    def html_may_apply?(html)
+      html.match?(/<table/i)
+    end
+
     def on_handle_markdown(content)
       content = handle_table_markdown(content) if content.include?('|')
 
@@ -97,16 +105,17 @@ module Jekyll::Spaceship
 
     def on_handle_html_document(doc)
       data = self.table_scope_data
+      @markdown_converter = self.converter('markdown')
 
       # handle each table
       doc.css('table').each do |table|
-        next if table.ancestors('code, pre').size > 0
+        next if table.ancestors.any? { |node| node.name == 'code' || node.name == 'pre' }
         rows = table.css('tr')
         data.table = table
         data.rows = rows
         data.reset.call :table
         rows.each do |row|
-          cells = row.css('th, td')
+          cells = row_cells(row)
           data.row = row
           data.cells = cells
           data.reset.call :row
@@ -119,8 +128,10 @@ module Jekyll::Spaceship
           end
         end
         rows.each do |row|
-          cells = row.css('th, td')
-          cells.each do |cell|
+          # rows merged into a multiline row were removed
+          next if row.parent.nil?
+
+          row_cells(row).each do |cell|
             data.cell = cell
             handle_format(data)
             handle_attr_list(data)
@@ -128,6 +139,23 @@ module Jekyll::Spaceship
         end
         self.handled = true
       end
+    end
+
+    def row_cells(row)
+      row.element_children.select { |node| node.name == 'td' || node.name == 'th' }
+    end
+
+    # A cell's HTML. Serializing is costly, and a cell holding only text
+    # without characters HTML escapes serializes to that text.
+    def cell_html(cell)
+      children = cell.children
+      return '' if children.empty?
+
+      if children.size == 1 && children.first.text?
+        text = children.first.content
+        return text unless text.match?(/[&<>\u00A0]/)
+      end
+      cell.inner_html
     end
 
     def table_scope_data
@@ -169,10 +197,11 @@ module Jekyll::Spaceship
       end
 
       return unless cell.content.include?('|')
-      result = cell.inner_html.match(/(\|)+$/)
+      html = cell_html(cell)
+      result = html.match(/(\|)+$/)
       return if result.nil?
 
-      cell.inner_html = cell.inner_html.gsub(/(\|)+$/, '')
+      cell.inner_html = html.gsub(/(\|)+$/, '')
       result = result[0]
       colspan = result.scan(/\|/).count
       scope.row.colspan += colspan
@@ -206,7 +235,7 @@ module Jekyll::Spaceship
       if scope.table.multi_row_cells != cells and scope.table.multi_row_start
         for i in 0...scope.table.multi_row_cells.count do
           multi_row_cell = scope.table.multi_row_cells[i]
-          multi_row_cell.inner_html += "\n<br>\n#{cells[i].inner_html}"
+          append_cell_line(multi_row_cell, cell_html(cells[i]))
         end
         row.remove
       end
@@ -230,12 +259,11 @@ module Jekyll::Spaceship
       # handle rowspan
       span_cell = scope.table.span_row_cells[scope.row.col_index]
       if span_cell and cell.content.include?('^^') and
-          cell.inner_html.match(/^\s*\^{2}/)
-        cell.inner_html = cell.inner_html.gsub(/^\s*\^{2}/, '')
+          (html = cell_html(cell)).match(/^\s*\^{2}/)
+        # the cell is removed below: only its remaining content is used
+        html = html.gsub(/^\s*\^{2}/, '')
         # an empty merged cell only extends the rowspan
-        unless cell.inner_html.strip.empty?
-          span_cell.inner_html += "\n<br>\n#{cell.inner_html}"
-        end
+        append_cell_line(span_cell, html) unless html.strip.empty?
         rowspan = span_cell.get_attribute('rowspan') || 1
         rowspan = rowspan.to_i + 1
         span_cell.set_attribute('rowspan', "#{rowspan}")
@@ -291,8 +319,8 @@ module Jekyll::Spaceship
     # {: .cls style="color: #333" }
     def handle_attr_list(data)
       cell = data.cell
-      content = cell.inner_html
-      return unless content.include?('{:')
+      return unless cell.content.include?('{:')
+      content = cell_html(cell)
       refs = page_state['attr_list_refs'] || {}
       # inline attribute list(IAL) handler
       ial_handler = ->(list) do
@@ -344,9 +372,9 @@ module Jekyll::Spaceship
 
     def handle_format(data)
       cell = data.cell
-      cvter = self.converter('markdown')
+      cvter = @markdown_converter
       return if cvter.nil?
-      original = cell.inner_html
+      original = cell_html(cell)
       if original.include?('<code')
         content = self.pre_exclude(original, [CODE_TAG_PATTERN])
         content = self.post_exclude(prepare_cell_markdown(content))
@@ -358,12 +386,18 @@ module Jekyll::Spaceship
         cell.content = content unless original == content
         return
       end
-      content = cvter.convert(content)
-      content = Html.fragment_for(cell, content)
-      if content.children.first&.name == 'p'
-        content = content.children
-      end
-      cell.inner_html = content.inner_html
+      fragment = Html.fragment_for(cell, cvter.convert(content))
+      nodes = fragment.children
+      # a single paragraph: keep its content, not the <p>
+      nodes = nodes.flat_map { |node| node.children.to_a } if nodes.first&.name == 'p'
+      # move the parsed nodes in, rather than serializing and parsing again
+      cell.children.each(&:unlink)
+      nodes.each { |node| cell.add_child(node) }
+    end
+
+    # Append "<br>" and html to a cell, parsing only the new part
+    def append_cell_line(cell, html)
+      cell.add_child(Html.fragment_for(cell, "\n<br>\n#{html}"))
     end
   end
 end

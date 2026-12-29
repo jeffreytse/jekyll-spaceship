@@ -294,4 +294,20 @@ RSpec.describe Jekyll::Spaceship::TableProcessor do
       expect(cells.map { |c| [c.text.strip, c['class']] }).to eq([['c', nil], ['d', 'x']])
     end
   end
+
+  describe 'skip checks' do
+    it 'needs a pipe or an attribute list in markdown' do
+      expect(['a | b', '{:r: .x}', 'plain'].map { |m| processor.markdown_may_apply?(m) })
+        .to eq([true, true, false])
+    end
+
+    it 'reads an empty cell as empty html' do
+      cell = Nokogiri::HTML5.fragment('<table><tr><td></td></tr></table>').at('td')
+      expect(processor.cell_html(cell)).to eq('')
+    end
+
+    it 'needs a table in html' do
+      expect(['<TABLE>', '<p>x</p>'].map { |h| processor.html_may_apply?(h) }).to eq([true, false])
+    end
+  end
 end
