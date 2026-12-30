@@ -41,6 +41,126 @@ RSpec.describe Jekyll::Spaceship::AlertProcessor do
     it 'matches the type in any case' do
       expect(alert("> [!warning]\n> Careful.\n")['class']).to include('markdown-alert-warning')
     end
+
+    it "renders GitHub's five types byte for byte as before" do
+      expected = JSON.parse(File.read(File.expand_path('../../fixtures/expected/alerts.json', __dir__)))
+      expected.each do |markdown, html|
+        expect(render(markdown).at('body').inner_html).to eq(html)
+      end
+    end
+  end
+
+  describe 'callout types' do
+    {
+      'ABSTRACT' => ['abstract', 'Abstract', 'octicon-note'],
+      'SUMMARY' => ['abstract', 'Abstract', 'octicon-note'],
+      'TLDR' => ['abstract', 'Abstract', 'octicon-note'],
+      'INFO' => ['info', 'Info', 'octicon-info'],
+      'TODO' => ['todo', 'Todo', 'octicon-tasklist'],
+      'HINT' => ['tip', 'Tip', 'octicon-light-bulb'],
+      'SUCCESS' => ['success', 'Success', 'octicon-check-circle'],
+      'CHECK' => ['success', 'Success', 'octicon-check-circle'],
+      'DONE' => ['success', 'Success', 'octicon-check-circle'],
+      'QUESTION' => ['question', 'Question', 'octicon-question'],
+      'HELP' => ['question', 'Question', 'octicon-question'],
+      'FAQ' => ['question', 'Question', 'octicon-question'],
+      'ATTENTION' => ['warning', 'Warning', 'octicon-alert'],
+      'FAILURE' => ['failure', 'Failure', 'octicon-x'],
+      'FAIL' => ['failure', 'Failure', 'octicon-x'],
+      'MISSING' => ['failure', 'Failure', 'octicon-x'],
+      'DANGER' => ['danger', 'Danger', 'octicon-zap'],
+      'ERROR' => ['danger', 'Danger', 'octicon-zap'],
+      'BUG' => ['bug', 'Bug', 'octicon-bug'],
+      'EXAMPLE' => ['example', 'Example', 'octicon-list-unordered'],
+      'QUOTE' => ['quote', 'Quote', 'octicon-quote'],
+      'CITE' => ['quote', 'Quote', 'octicon-quote']
+    }.each do |marker, (type, title, icon)|
+      it "renders [!#{marker}] as a #{type} alert" do
+        node = alert("> [!#{marker}]\n> Body text.\n")
+        expect(node['class']).to eq("markdown-alert markdown-alert-#{type}")
+        expect(node.at("p.markdown-alert-title svg.octicon.#{icon}")).not_to be_nil
+        expect(node.css('> p').map(&:text)).to eq([title, 'Body text.'])
+      end
+    end
+
+    it 'matches aliases in any case' do
+      expect(alert("> [!Faq]\n> Why?\n")['class']).to eq('markdown-alert markdown-alert-question')
+    end
+
+    it 'uses configured titles for the new types' do
+      node = alert("> [!TLDR]\n> Short.\n", using: configured('titles' => { 'abstract' => 'Kurz' }))
+      expect(node.at('.markdown-alert-title').text).to eq('Kurz')
+    end
+  end
+
+  describe 'custom titles' do
+    it 'uses the text after the marker as the title' do
+      node = alert("> [!TIP] Use the cache\n> Builds are faster.\n")
+      expect(node['class']).to eq('markdown-alert markdown-alert-tip')
+      expect(node.at('p.markdown-alert-title svg.octicon-light-bulb')).not_to be_nil
+      expect(node.css('> p').map(&:text)).to eq(['Use the cache', 'Builds are faster.'])
+    end
+
+    it 'renders inline Markdown in the title' do
+      title = alert("> [!NOTE] A *fancy* `title`\n> Body.\n").at('.markdown-alert-title')
+      expect([title.at('em').text, title.at('code').text, title.text]).to eq(['fancy', 'title', 'A fancy title'])
+    end
+
+    it 'keeps inline Markdown in the body after a title' do
+      node = alert("> [!NOTE] Title\n> Body with **bold**.\n")
+      expect(node.css('> p').last.inner_html).to eq('Body with <strong>bold</strong>.')
+    end
+
+    it 'renders a title-only alert' do
+      node = alert("> [!TIP] Title-only callout\n")
+      expect(node.css('> *').map(&:name)).to eq(['p'])
+      expect(node.at('.markdown-alert-title').text).to eq('Title-only callout')
+    end
+
+    it 'keeps later paragraphs after a title' do
+      node = alert("> [!INFO] Heads up\n>\n> First.\n>\n> Second.\n")
+      expect(node.css('> p').map(&:text)).to eq(['Heads up', 'First.', 'Second.'])
+    end
+
+    it 'ends the title at a hard line break' do
+      node = alert("> [!NOTE] Title  \n> Body.\n")
+      expect(node.css('> p').map(&:text)).to eq(%w[Title Body.])
+      expect(node.at('br')).to be_nil
+    end
+  end
+
+  describe 'foldable alerts' do
+    it 'renders [!TYPE]- as a folded details element' do
+      node = alert("> [!FAQ]- Why is it folded?\n> Because of the minus.\n")
+      expect(node.name).to eq('details')
+      expect(node['class']).to eq('markdown-alert markdown-alert-question')
+      expect(node['open']).to be_nil
+      summary = node.element_children.first
+      expect([summary.name, summary['class'], summary.text]).to eq(['summary', 'markdown-alert-title', 'Why is it folded?'])
+      expect(summary.at('svg.octicon-question')).not_to be_nil
+      expect(node.at('> p').text).to eq('Because of the minus.')
+    end
+
+    it 'renders [!TYPE]+ open' do
+      node = alert("> [!NOTE]+ Open\n> Body.\n")
+      expect([node.name, node['open']]).to eq(['details', ''])
+    end
+
+    it 'uses the default title without text after the marker' do
+      node = alert("> [!WARNING]-\n> Body.\n")
+      expect(node.at('summary').text).to eq('Warning')
+      expect(node.at('> p').text).to eq('Body.')
+    end
+
+    it 'keeps an id and classes set on the blockquote' do
+      node = alert("> [!TIP]- Title\n> Text.\n{: #t1 .wide}\n")
+      expect([node.name, node['id'], node['class']]).to eq(['details', 't1', 'markdown-alert markdown-alert-tip wide'])
+    end
+
+    it 'keeps block content in the body' do
+      node = alert("> [!EXAMPLE]+ Steps\n>\n> - one\n> - two\n")
+      expect(node.css('li').map(&:text)).to eq(%w[one two])
+    end
   end
 
   describe 'content' do
@@ -68,13 +188,17 @@ RSpec.describe Jekyll::Spaceship::AlertProcessor do
   end
 
   describe 'blockquotes that stay blockquotes' do
-    it 'leaves a marker followed by text on the same line' do
-      doc = render("> [!NOTE] same line\n")
-      expect([doc.at('blockquote p').text, doc.at('.markdown-alert')]).to eq(['[!NOTE] same line', nil])
+    it 'leaves a marker glued to the text after it' do
+      doc = render("> [!NOTE]same line\n> Text.\n")
+      expect([doc.at('blockquote p').text, doc.at('.markdown-alert')]).to eq(["[!NOTE]same line\nText.", nil])
     end
 
     it 'leaves unknown types' do
-      expect(render("> [!DANGER]\n> Text.\n").at('blockquote')).not_to be_nil
+      expect(render("> [!UNKNOWN]\n> Text.\n").at('blockquote')).not_to be_nil
+    end
+
+    it 'leaves unknown types with a title or a fold marker' do
+      expect(render("> [!UNKNOWN]- Title\n> Text.\n").at('blockquote')).not_to be_nil
     end
 
     it 'leaves a marker with nothing after it' do
@@ -114,6 +238,18 @@ RSpec.describe Jekyll::Spaceship::AlertProcessor do
       doc = render("> [!NOTE]\n> A.\n", using: configured('css' => false))
       expect(doc.at('.markdown-alert')).not_to be_nil
       expect(doc.at('head style')).to be_nil
+    end
+
+    it 'styles every type for light and dark mode' do
+      css = render("> [!NOTE]\n> A.\n").at('head style').text
+      %w[abstract info todo success question failure danger bug example quote].each do |type|
+        expect(css.scan(".markdown-alert-#{type}{--markdown-alert-color:").size).to eq(2)
+      end
+    end
+
+    it 'makes the summary of a foldable alert clickable' do
+      css = render("> [!NOTE]-\n> A.\n").at('head style').text
+      expect(css).to include('summary.markdown-alert-title{cursor:pointer')
     end
 
     it 'adds no css to pages without alerts' do

@@ -132,7 +132,7 @@ valued**. I would appreciate your support! _Thank you!_
 - 😄 [Emoji](#8-emoji-usage) from `:shortcodes:`.
 - 🛠️ [Modify any element](#9-modifying-element-usage) of the page with CSS selectors.
 - 🔎 [Search index](#10-search-index-usage) of the site's content as JSON.
-- 💡 [GitHub alerts](#11-github-alerts-usage) (`> [!NOTE]`, `> [!WARNING]`, ...).
+- 💡 [GitHub alerts](#11-github-alerts-usage) (`> [!NOTE]`, `> [!WARNING]`, ...) and Obsidian-style callouts with custom titles and folding.
 - 🔗 [Link check](#12-link-check-usage) of internal links and anchors at build time.
 - 🏷️ [Code block titles](#13-code-block-titles) with `title="…"`.
 - 🗂️ [Content tabs](#14-content-tabs) with MkDocs' `=== "Label"` syntax, without JavaScript.
@@ -189,6 +189,9 @@ valued**. I would appreciate your support! _Thank you!_
   - [9. Modifying Element Usage](#9-modifying-element-usage)
   - [10. Search Index Usage](#10-search-index-usage)
   - [11. GitHub Alerts Usage](#11-github-alerts-usage)
+    - [11.1 Custom Titles](#111-custom-titles)
+    - [11.2 Foldable Alerts](#112-foldable-alerts)
+    - [11.3 Callout Types](#113-callout-types)
   - [12. Link Check Usage](#12-link-check-usage)
   - [13. Code Block Titles](#13-code-block-titles)
   - [14. Content Tabs](#14-content-tabs)
@@ -1744,10 +1747,10 @@ and a title:
 </div>
 ```
 
-As on GitHub, the marker must be alone on the quote's first line, in any
-case, with content after it; other blockquotes are left as they are. An
-alert can hold any Markdown, and an id or class set on the quote with
-`{: #id .class}` is kept.
+The marker must start the quote's first line, in any case. As on GitHub, a
+marker with nothing after it leaves the quote as it is, and so do unknown
+types and markers that do not start the quote. An alert can hold any
+Markdown, and an id or class set on the quote with `{: #id .class}` is kept.
 
 Pages with alerts get a small stylesheet with GitHub's colours, for light
 and dark mode. It comes before your own stylesheets, so your CSS overrides
@@ -1766,7 +1769,87 @@ jekyll-spaceship:
       important: Important
       warning: Warning
       caution: Caution
+      abstract: Abstract
+      info: Info
+      todo: Todo
+      success: Success
+      question: Question
+      failure: Failure
+      danger: Danger
+      bug: Bug
+      example: Example
+      quote: Quote
 ```
+
+The extensions below follow [Obsidian's callouts](https://help.obsidian.md/callouts),
+so notes written in Obsidian render on your site too.
+
+#### 11.1 Custom Titles
+
+Text after the marker, on the same line, replaces the default title. It
+may hold inline Markdown; without a body, the alert is only its title:
+
+```markdown
+> [!TIP] Use the *cache*
+> Builds are faster with `cache: true`.
+
+> [!INFO] A title-only alert
+```
+
+```html
+<div class="markdown-alert markdown-alert-tip">
+<p class="markdown-alert-title"><svg class="octicon octicon-light-bulb" …></svg><span>Use the <em>cache</em></span></p>
+<p>Builds are faster with <code>cache: true</code>.</p>
+</div>
+```
+
+#### 11.2 Foldable Alerts
+
+A `-` right after the marker makes the alert foldable and folded, a `+`
+foldable and open. It becomes a `<details>` element with the title as its
+`<summary>`, so it needs no JavaScript:
+
+```markdown
+> [!FAQ]- Why is it folded?
+> Because of the `-` after the type; `+` starts it open.
+
+> [!NOTE]+
+> Open, with the default title.
+```
+
+```html
+<details class="markdown-alert markdown-alert-question">
+<summary class="markdown-alert-title"><svg class="octicon octicon-question" …></svg><span>Why is it folded?</span></summary>
+<p>Because of the <code>-</code> after the type; <code>+</code> starts it open.</p>
+</details>
+```
+
+#### 11.3 Callout Types
+
+Besides GitHub's five types, these types and aliases work, in any case.
+The class always names the type, so `> [!FAQ]` gets
+`markdown-alert-question`:
+
+| Type | Aliases | Icon | Colour |
+|------|---------|------|--------|
+| `note` | | `info` | blue |
+| `tip` | `hint` | `light-bulb` | green |
+| `important` | | `report` | purple |
+| `warning` | `attention` | `alert` | yellow |
+| `caution` | | `stop` | red |
+| `abstract` | `summary`, `tldr` | `note` | cyan |
+| `info` | | `info` | blue |
+| `todo` | | `tasklist` | blue |
+| `success` | `check`, `done` | `check-circle` | green |
+| `question` | `help`, `faq` | `question` | orange |
+| `failure` | `fail`, `missing` | `x` | red |
+| `danger` | `error` | `zap` | red |
+| `bug` | | `bug` | red |
+| `example` | | `list-unordered` | purple |
+| `quote` | `cite` | `quote` | grey |
+
+Unlike Obsidian, `important` and `caution` stay GitHub's own types rather
+than aliases of `tip` and `warning`.
 
 ### 12. Link Check Usage
 
@@ -2307,6 +2390,7 @@ jekyll-spaceship:
 
 - [Jekyll](https://github.com/jekyll/jekyll) - A blog-aware static site generator in Ruby.
 - [Octicons](https://github.com/primer/octicons) - GitHub's icons, used in alerts (MIT License).
+- [Obsidian](https://help.obsidian.md/callouts) - The callout syntax: custom titles, folding and the callout types with their aliases.
 - [MultiMarkdown](https://fletcher.github.io/MultiMarkdown-6) - Lightweight markup processor to produce HTML, LaTeX, and more.
 - [markdown-it-multimd-table](https://github.com/RedBug312/markdown-it-multimd-table) - Multimarkdown table syntax plugin for markdown-it markdown parser.
 - [jmoji](https://github.com/jekyll/jemoji) - GitHub-flavored emoji plugin for Jekyll.
