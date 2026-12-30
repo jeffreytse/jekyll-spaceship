@@ -79,6 +79,9 @@ module Jekyll::Spaceship
     end
 
     def handle_mermaid(code)
+      # before blank lines become comments at the start of a line
+      code = dedent(code)
+
       # Handle extra empty lines, otherwise it would cause error
       code = code.gsub(/\n\s*\n/, "\n%%-\n")
 
@@ -106,7 +109,7 @@ module Jekyll::Spaceship
 
     # Image data for a diagram rendered with mmdc, or nil to fall back
     def render_locally(code, mode)
-      code = code.strip
+      code = dedent(code)
       digest = Digest::SHA256.hexdigest(
         [code, config['config'].to_json, mmdc_args].to_json
       )
@@ -157,12 +160,21 @@ module Jekyll::Spaceship
       find_command([name], [File.join(page.site.source, 'node_modules', '.bin')])
     end
 
+    # The diagram without surrounding blank lines and the indentation all
+    # its lines share (e.g. a block in a list item), keeping the rest:
+    # mindmaps and other diagrams are structured by indentation
+    def dedent(code)
+      code = code.sub(/\A(?:[ \t]*\n)+/, '').rstrip
+      indent = code.scan(/^[ \t]*(?=\S)/).map(&:size).min || 0
+      code.gsub(/^[ \t]{0,#{indent}}/, '')
+    end
+
     def get_url(code)
       src = self.config['src']
 
       # wrap code
       code = {
-        'code' => code.gsub(/^\s*|\s*$/, ''),
+        'code' => dedent(code),
         'mermaid' => config['config']
       }.to_json
 
