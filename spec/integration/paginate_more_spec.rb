@@ -118,6 +118,16 @@ RSpec.describe 'the "Load more" style of {% pagination %}' do
       .to eq(%w[1 4 5])
   end
 
+  it 'counts them on stable pages, whose page 1 holds the items left over' do
+    build(files: posts(7), paginate: "\n  per_page: 3\n  stable: true")
+    expect(%w[index.html page/2/index.html page/1/index.html].map { |path| nav(path)['data-paginate-shown'] })
+      .to eq(%w[1 4 7])
+    expect(nav['data-paginate-total']).to eq('7')
+    # the script says "Loaded :count more, :shown of :total" with the next page's count
+    expect(nav['data-paginate-loaded']).to eq('Loaded :count more, :shown of :total')
+    expect(nav.at('a[rel~="next"]')['href']).to eq('/page/2/')
+  end
+
   it "counts them with jekyll-paginate's config" do
     build(files: { 'index.md' => '', 'index.html' => "---\nlayout: list\n---\n" }, config: { 'paginate' => 2 })
     expect(nav('page2/index.html')['data-paginate-shown']).to eq('4')

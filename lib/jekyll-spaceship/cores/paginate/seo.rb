@@ -7,9 +7,12 @@ module Jekyll::Spaceship
     #
     # - the first page of a group gets `group_description:` (Settings),
     #   ":name - :description" by default, and later pages get
-    #   `description:`, ":description (page :num of :max)" by default; with
-    #   `false` they keep the declaring page's; a page without a
-    #   description gets none;
+    #   `description:`, ":description (page :num of :max)" by default; on
+    #   the later pages of a group, :description is the group's first
+    #   page's, so they differ from group to group; with `false` they keep
+    #   the description they build on (`group_description: false`: the
+    #   declaring page's, for every group); a page without a description
+    #   gets none;
     # - a `canonical_url` copied from the declaring page is left out, so
     #   SEO plugins (jekyll-seo-tag) give each page its own URL as its
     #   canonical.
@@ -25,6 +28,9 @@ module Jekyll::Spaceship
       # `paginate:`
       def self.apply(pages, defaults)
         settings = {}
+        # the descriptions of the first pages of groups, by URL; Engine
+        # adds a group's first page before its later pages
+        firsts = {}
         pages.each do |page|
           info = page.data['paginated']
           next unless info.is_a?(Hash) && page.respond_to?(:source_page)
@@ -39,7 +45,9 @@ module Jekyll::Spaceship
             describe(page, options.group_description, GROUP_PLACEHOLDER) do |key|
               Urls.format(":#{key}", nil, group: group)
             end
+            firsts[page.url] = page.data['description'] if page.data.key?('description')
           else
+            page.data['description'] = firsts[info['source']] if group && firsts.key?(info['source'])
             # As in the title: on stable pages, the number in the URL
             num = info.fetch('number', info['page'])
             total = info.fetch('max', info['total_pages'])

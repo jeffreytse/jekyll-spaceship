@@ -146,6 +146,9 @@ RSpec.describe 'stable pagination' do
       # 1 item left over is fewer than 2: the newest page of 3 joins it
       expect(contents).to eq('/blog/' => %w[P7 P6 P5 P4], '/blog/page/1/' => %w[P3 P2 P1])
       expect(page_at('/blog/page/1/').pager['per_page']).to eq(3)
+      # page 1 holds 4 items: its per_page and the items shown say so
+      expect(page_at('/blog/').pager.to_liquid['per_page']).to eq(4)
+      expect([page_at('/blog/').pager.items_through, page_at('/blog/page/1/').pager.items_through]).to eq([4, 7])
       seen = contents
       (8..14).each do |num|
         add([num])
@@ -155,6 +158,23 @@ RSpec.describe 'stable pagination' do
       end
       expect(contents).to eq('/blog/' => %w[P14 P13], '/blog/page/4/' => %w[P12 P11 P10], '/blog/page/3/' => %w[P9 P8 P7],
                              '/blog/page/2/' => %w[P6 P5 P4], '/blog/page/1/' => %w[P3 P2 P1])
+    end
+  end
+
+  describe 'counts' do
+    it "gives each page's real size as its per_page, and counts the items shown through it" do
+      build(posts(1..7).merge('blog/index.md' => page("per_page: 3\nstable: true\n")))
+      pagers = %w[/blog/ /blog/page/2/ /blog/page/1/].map { |url| page_at(url).pager }
+      expect(pagers.map { |pager| pager.to_liquid['per_page'] }).to eq([1, 3, 3])
+      expect(pagers.map(&:items_through)).to eq([1, 4, 7])
+    end
+
+    it 'counts them with per_page: [5, 10]' do
+      build(posts(1..23).merge('blog/index.md' => page("per_page: [5, 10]\nstable: true\n")))
+      expect(contents.transform_values(&:size)).to eq('/blog/' => 13, '/blog/page/1/' => 10)
+      pagers = %w[/blog/ /blog/page/1/].map { |url| page_at(url).pager }
+      expect(pagers.map { |pager| pager.to_liquid['per_page'] }).to eq([13, 10])
+      expect(pagers.map(&:items_through)).to eq([13, 23])
     end
   end
 

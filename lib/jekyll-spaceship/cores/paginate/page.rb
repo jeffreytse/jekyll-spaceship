@@ -21,11 +21,25 @@ module Jekyll::Spaceship
         process(name)
         # convert like the page copied
         self.ext = template.ext
-        # a deep copy that keeps the page's front matter defaults
-        self.data = Jekyll::Utils.deep_merge_hashes(template.data, {})
+        # a deep copy, so a change to a copy's nested values leaves the
+        # page's alone (Jekyll::Utils.deep_merge_hashes copies the top
+        # level only); Hash#dup keeps the default_proc of front matter
+        # defaults
+        self.data = Page.deep_dup(template.data)
         self.content = template.content
         validate_data! template.path
         validate_permalink! template.path
+      end
+
+      # Hashes, arrays and strings copied all the way down
+      def self.deep_dup(value)
+        case value
+        when Hash
+          value.dup.tap { |copy| value.each { |key, item| copy[key] = deep_dup(item) } }
+        when Array then value.map { |item| deep_dup(item) }
+        when String then value.frozen? ? value : value.dup
+        else value
+        end
       end
 
       def relative_path
