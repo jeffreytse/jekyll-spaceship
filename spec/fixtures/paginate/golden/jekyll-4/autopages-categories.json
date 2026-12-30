@@ -1,0 +1,1202 @@
+{
+  "generated_by": {
+    "plugin": "jekyll-paginate-v2 3.0.0",
+    "jekyll": "4.4.1",
+    "ruby": "3.3.4"
+  },
+  "files": [
+    "2024/01/02/bravo/index.html",
+    "2024/01/04/delta/index.html",
+    "2024/01/05/foxtrot/index.html",
+    "2024/01/07/hotel/index.html",
+    "collection/posts/index.html",
+    "collection/posts/page2/index.html",
+    "collection/posts/page3/index.html",
+    "collection/posts/page4/index.html",
+    "dev/2024/01/08/india/index.html",
+    "dev/notícias/2024/01/09/juliet/index.html",
+    "hidden-only/2024/01/11/lima/index.html",
+    "news/2024/01/01/alpha/index.html",
+    "news/2024/01/03/charlie/index.html",
+    "news/2024/01/05/echo/index.html",
+    "news/tech/2024/01/06/golf/index.html",
+    "r&d lab/2024/01/10/kilo/index.html",
+    "tag/c#/index.html",
+    "tag/c++/index.html",
+    "tag/go/index.html",
+    "tag/machine learning/index.html",
+    "tag/paixão/index.html",
+    "tag/r&d/index.html",
+    "tag/ruby/index.html",
+    "tag/ruby/page2/index.html",
+    "tag/secret/index.html",
+    "tag/中文/index.html",
+    "topics/dev/index.html",
+    "topics/dev/page2/index.html",
+    "topics/hidden-only/index.html",
+    "topics/news/index.html",
+    "topics/news/page2/index.html",
+    "topics/news/page3/index.html",
+    "topics/news/page4/index.html",
+    "topics/notícias/index.html",
+    "topics/r-d-lab/index.html",
+    "topics/tech/index.html"
+  ],
+  "pages": [
+    {
+      "url": "/tag/ruby/index.html",
+      "name": ".html",
+      "dir": "/tag/ruby/",
+      "path": ".html",
+      "title": "Posts tagged with ruby",
+      "data": {
+        "layout": "autopage_tags",
+        "permalink": "/tag/ruby/index.html",
+        "autogen": null,
+        "autopage": {
+          "layout_path": "_layouts/autopage_tags.html",
+          "display_name": "ruby"
+        },
+        "autopages": {
+          "layout_path": "_layouts/autopage_tags.html",
+          "display_name": "ruby"
+        },
+        "pagination_info": {
+          "curr_page": 1,
+          "total_pages": 2
+        },
+        "pagination": {
+          "tag": "ruby",
+          "collection": "posts"
+        }
+      },
+      "paginator": {
+        "per_page": 3,
+        "posts": [
+          "/news/2024/01/01/alpha/",
+          "/news/2024/01/03/charlie/",
+          "/2024/01/05/foxtrot/"
+        ],
+        "total_posts": 5,
+        "total_pages": 2,
+        "page": 1,
+        "page_path": "/tag/ruby/index.html",
+        "previous_page": null,
+        "previous_page_path": null,
+        "next_page": 2,
+        "next_page_path": "/tag/ruby/page2/",
+        "first_page": 1,
+        "first_page_path": "/tag/ruby/",
+        "last_page": 2,
+        "last_page_path": "/tag/ruby/page2/",
+        "page_trail": null
+      },
+      "output": ""
+    },
+    {
+      "url": "/tag/ruby/page2/index.html",
+      "name": ".html",
+      "dir": "/tag/ruby/page2/",
+      "path": ".html",
+      "title": "Posts tagged with ruby - page 2",
+      "data": {
+        "layout": "autopage_tags",
+        "permalink": "/tag/ruby/page2/index.html",
+        "autogen": "jekyll-paginate-v2",
+        "autopage": {
+          "layout_path": "_layouts/autopage_tags.html",
+          "display_name": "ruby"
+        },
+        "autopages": {
+          "layout_path": "_layouts/autopage_tags.html",
+          "display_name": "ruby"
+        },
+        "pagination_info": {
+          "curr_page": 2,
+          "total_pages": 2
+        },
+        "pagination": {
+          "tag": "ruby",
+          "collection": "posts"
+        }
+      },
+      "paginator": {
+        "per_page": 3,
+        "posts": [
+          "/2024/01/07/hotel/",
+          "/dev/not%C3%ADcias/2024/01/09/juliet/"
+        ],
+        "total_posts": 5,
+        "total_pages": 2,
+        "page": 2,
+        "page_path": "/tag/ruby/page2/index.html",
+        "previous_page": 1,
+        "previous_page_path": "/tag/ruby/",
+        "next_page": null,
+        "next_page_path": null,
+        "first_page": 1,
+        "first_page_path": "/tag/ruby/",
+        "last_page": 2,
+        "last_page_path": "/tag/ruby/page2/",
+        "page_trail": null
+      },
+      "output": ""
+    },
+    {
+      "url": "/tag/go/index.html",
+      "name": ".html",
+      "dir": "/tag/go/",
+      "path": ".html",
+      "title": "Posts tagged with go",
+      "data": {
+        "layout": "autopage_tags",
+        "permalink": "/tag/go/index.html",
+        "autogen": null,
+        "autopage": {
+          "layout_path": "_layouts/autopage_tags.html",
+          "display_name": "go"
+        },
+        "autopages": {
+          "layout_path": "_layouts/autopage_tags.html",
+          "display_name": "go"
+        },
+        "pagination_info": {
+          "curr_page": 1,
+          "total_pages": 1
+        },
+        "pagination": {
+          "tag": "go",
+          "collection": "posts"
+        }
+      },
+      "paginator": {
+        "per_page": 3,
+        "posts": [
+          "/2024/01/02/bravo/",
+          "/news/2024/01/03/charlie/"
+        ],
+        "total_posts": 2,
+        "total_pages": 1,
+        "page": 1,
+        "page_path": "/tag/go/index.html",
+        "previous_page": null,
+        "previous_page_path": null,
+        "next_page": null,
+        "next_page_path": null,
+        "first_page": 1,
+        "first_page_path": "/tag/go/",
+        "last_page": 1,
+        "last_page_path": "/tag/go/page1/",
+        "page_trail": null
+      },
+      "output": ""
+    },
+    {
+      "url": "/tag/c++/index.html",
+      "name": ".html",
+      "dir": "/tag/c++/",
+      "path": ".html",
+      "title": "Posts tagged with c++",
+      "data": {
+        "layout": "autopage_tags",
+        "permalink": "/tag/c++/index.html",
+        "autogen": null,
+        "autopage": {
+          "layout_path": "_layouts/autopage_tags.html",
+          "display_name": "C++"
+        },
+        "autopages": {
+          "layout_path": "_layouts/autopage_tags.html",
+          "display_name": "C++"
+        },
+        "pagination_info": {
+          "curr_page": 1,
+          "total_pages": 1
+        },
+        "pagination": {
+          "tag": "c++",
+          "collection": "posts"
+        }
+      },
+      "paginator": {
+        "per_page": 3,
+        "posts": [
+          "/dev/2024/01/08/india/",
+          "/r&d%20lab/2024/01/10/kilo/"
+        ],
+        "total_posts": 2,
+        "total_pages": 1,
+        "page": 1,
+        "page_path": "/tag/c++/index.html",
+        "previous_page": null,
+        "previous_page_path": null,
+        "next_page": null,
+        "next_page_path": null,
+        "first_page": 1,
+        "first_page_path": "/tag/c++/",
+        "last_page": 1,
+        "last_page_path": "/tag/c++/page1/",
+        "page_trail": null
+      },
+      "output": ""
+    },
+    {
+      "url": "/tag/r&d/index.html",
+      "name": ".html",
+      "dir": "/tag/r&d/",
+      "path": ".html",
+      "title": "Posts tagged with r&d",
+      "data": {
+        "layout": "autopage_tags",
+        "permalink": "/tag/r&d/index.html",
+        "autogen": null,
+        "autopage": {
+          "layout_path": "_layouts/autopage_tags.html",
+          "display_name": "R&D"
+        },
+        "autopages": {
+          "layout_path": "_layouts/autopage_tags.html",
+          "display_name": "R&D"
+        },
+        "pagination_info": {
+          "curr_page": 1,
+          "total_pages": 1
+        },
+        "pagination": {
+          "tag": "r&d",
+          "collection": "posts"
+        }
+      },
+      "paginator": {
+        "per_page": 3,
+        "posts": [
+          "/dev/2024/01/08/india/"
+        ],
+        "total_posts": 1,
+        "total_pages": 1,
+        "page": 1,
+        "page_path": "/tag/r&d/index.html",
+        "previous_page": null,
+        "previous_page_path": null,
+        "next_page": null,
+        "next_page_path": null,
+        "first_page": 1,
+        "first_page_path": "/tag/r&d/",
+        "last_page": 1,
+        "last_page_path": "/tag/r&d/page1/",
+        "page_trail": null
+      },
+      "output": ""
+    },
+    {
+      "url": "/tag/paixão/index.html",
+      "name": ".html",
+      "dir": "/tag/paixão/",
+      "path": ".html",
+      "title": "Posts tagged with paixão",
+      "data": {
+        "layout": "autopage_tags",
+        "permalink": "/tag/paixão/index.html",
+        "autogen": null,
+        "autopage": {
+          "layout_path": "_layouts/autopage_tags.html",
+          "display_name": "Paixão"
+        },
+        "autopages": {
+          "layout_path": "_layouts/autopage_tags.html",
+          "display_name": "Paixão"
+        },
+        "pagination_info": {
+          "curr_page": 1,
+          "total_pages": 1
+        },
+        "pagination": {
+          "tag": "paixão",
+          "collection": "posts"
+        }
+      },
+      "paginator": {
+        "per_page": 3,
+        "posts": [
+          "/dev/not%C3%ADcias/2024/01/09/juliet/"
+        ],
+        "total_posts": 1,
+        "total_pages": 1,
+        "page": 1,
+        "page_path": "/tag/paixão/index.html",
+        "previous_page": null,
+        "previous_page_path": null,
+        "next_page": null,
+        "next_page_path": null,
+        "first_page": 1,
+        "first_page_path": "/tag/paixão/",
+        "last_page": 1,
+        "last_page_path": "/tag/paixão/page1/",
+        "page_trail": null
+      },
+      "output": ""
+    },
+    {
+      "url": "/tag/中文/index.html",
+      "name": ".html",
+      "dir": "/tag/中文/",
+      "path": ".html",
+      "title": "Posts tagged with 中文",
+      "data": {
+        "layout": "autopage_tags",
+        "permalink": "/tag/中文/index.html",
+        "autogen": null,
+        "autopage": {
+          "layout_path": "_layouts/autopage_tags.html",
+          "display_name": "中文"
+        },
+        "autopages": {
+          "layout_path": "_layouts/autopage_tags.html",
+          "display_name": "中文"
+        },
+        "pagination_info": {
+          "curr_page": 1,
+          "total_pages": 1
+        },
+        "pagination": {
+          "tag": "中文",
+          "collection": "posts"
+        }
+      },
+      "paginator": {
+        "per_page": 3,
+        "posts": [
+          "/dev/not%C3%ADcias/2024/01/09/juliet/"
+        ],
+        "total_posts": 1,
+        "total_pages": 1,
+        "page": 1,
+        "page_path": "/tag/中文/index.html",
+        "previous_page": null,
+        "previous_page_path": null,
+        "next_page": null,
+        "next_page_path": null,
+        "first_page": 1,
+        "first_page_path": "/tag/中文/",
+        "last_page": 1,
+        "last_page_path": "/tag/中文/page1/",
+        "page_trail": null
+      },
+      "output": ""
+    },
+    {
+      "url": "/tag/machine learning/index.html",
+      "name": ".html",
+      "dir": "/tag/machine learning/",
+      "path": ".html",
+      "title": "Posts tagged with machine learning",
+      "data": {
+        "layout": "autopage_tags",
+        "permalink": "/tag/machine learning/index.html",
+        "autogen": null,
+        "autopage": {
+          "layout_path": "_layouts/autopage_tags.html",
+          "display_name": "machine learning"
+        },
+        "autopages": {
+          "layout_path": "_layouts/autopage_tags.html",
+          "display_name": "machine learning"
+        },
+        "pagination_info": {
+          "curr_page": 1,
+          "total_pages": 1
+        },
+        "pagination": {
+          "tag": "machine learning",
+          "collection": "posts"
+        }
+      },
+      "paginator": {
+        "per_page": 3,
+        "posts": [
+          "/r&d%20lab/2024/01/10/kilo/"
+        ],
+        "total_posts": 1,
+        "total_pages": 1,
+        "page": 1,
+        "page_path": "/tag/machine learning/index.html",
+        "previous_page": null,
+        "previous_page_path": null,
+        "next_page": null,
+        "next_page_path": null,
+        "first_page": 1,
+        "first_page_path": "/tag/machine learning/",
+        "last_page": 1,
+        "last_page_path": "/tag/machine learning/page1/",
+        "page_trail": null
+      },
+      "output": ""
+    },
+    {
+      "url": "/tag/c#/index.html",
+      "name": ".html",
+      "dir": "/tag/c#/",
+      "path": ".html",
+      "title": "Posts tagged with c#",
+      "data": {
+        "layout": "autopage_tags",
+        "permalink": "/tag/c#/index.html",
+        "autogen": null,
+        "autopage": {
+          "layout_path": "_layouts/autopage_tags.html",
+          "display_name": "C#"
+        },
+        "autopages": {
+          "layout_path": "_layouts/autopage_tags.html",
+          "display_name": "C#"
+        },
+        "pagination_info": {
+          "curr_page": 1,
+          "total_pages": 1
+        },
+        "pagination": {
+          "tag": "c#",
+          "collection": "posts"
+        }
+      },
+      "paginator": {
+        "per_page": 3,
+        "posts": [
+          "/r&d%20lab/2024/01/10/kilo/"
+        ],
+        "total_posts": 1,
+        "total_pages": 1,
+        "page": 1,
+        "page_path": "/tag/c#/index.html",
+        "previous_page": null,
+        "previous_page_path": null,
+        "next_page": null,
+        "next_page_path": null,
+        "first_page": 1,
+        "first_page_path": "/tag/c#/",
+        "last_page": 1,
+        "last_page_path": "/tag/c#/page1/",
+        "page_trail": null
+      },
+      "output": ""
+    },
+    {
+      "url": "/tag/secret/index.html",
+      "name": ".html",
+      "dir": "/tag/secret/",
+      "path": ".html",
+      "title": "Posts tagged with secret",
+      "data": {
+        "layout": "autopage_tags",
+        "permalink": "/tag/secret/index.html",
+        "autogen": null,
+        "autopage": {
+          "layout_path": "_layouts/autopage_tags.html",
+          "display_name": "secret"
+        },
+        "autopages": {
+          "layout_path": "_layouts/autopage_tags.html",
+          "display_name": "secret"
+        },
+        "pagination_info": {
+          "curr_page": 1,
+          "total_pages": 1
+        },
+        "pagination": {
+          "tag": "secret",
+          "collection": "posts"
+        }
+      },
+      "paginator": {
+        "per_page": 3,
+        "posts": [],
+        "total_posts": 0,
+        "total_pages": 1,
+        "page": 1,
+        "page_path": "/tag/secret/index.html",
+        "previous_page": null,
+        "previous_page_path": null,
+        "next_page": null,
+        "next_page_path": null,
+        "first_page": 1,
+        "first_page_path": "/tag/secret/",
+        "last_page": 1,
+        "last_page_path": "/tag/secret/page1/",
+        "page_trail": null
+      },
+      "output": ""
+    },
+    {
+      "url": "/topics/news/index.html",
+      "name": ".html",
+      "dir": "/topics/news/",
+      "path": ".html",
+      "title": "Topic news",
+      "data": {
+        "layout": "autopage_category",
+        "permalink": "/topics/news/index.html",
+        "autogen": null,
+        "autopage": {
+          "layout_path": "_layouts/autopage_category.html",
+          "display_name": "news"
+        },
+        "autopages": {
+          "layout_path": "_layouts/autopage_category.html",
+          "display_name": "news"
+        },
+        "pagination_info": {
+          "curr_page": 1,
+          "total_pages": 4
+        },
+        "pagination": {
+          "category": "news",
+          "collection": "posts"
+        }
+      },
+      "paginator": {
+        "per_page": 1,
+        "posts": [
+          "/news/2024/01/01/alpha/"
+        ],
+        "total_posts": 4,
+        "total_pages": 4,
+        "page": 1,
+        "page_path": "/topics/news/index.html",
+        "previous_page": null,
+        "previous_page_path": null,
+        "next_page": 2,
+        "next_page_path": "/topics/news/page2/",
+        "first_page": 1,
+        "first_page_path": "/topics/news/",
+        "last_page": 4,
+        "last_page_path": "/topics/news/page4/",
+        "page_trail": null
+      },
+      "output": "<html><head><title>Topic news</title></head><body><h1>news (news)</h1> <ol id=\"items\"><li>/news/2024/01/01/alpha/</li></ol> <nav id=\"mm\"> <nav class=\"pagination\" aria-label=\"Pagination\"> <ul> <li><a href=\"#\" class=\"disabled\"><span aria-hidden=\"true\">Previous</span></a></li> <li><a href=\"#\" class=\"disabled current\">1</a></li> <li><a href=\"/sub/topics/news/page4/\">4</a></li> <li><a href=\"/sub/topics/news/page2/\">Next</a></li> </ul> </nav> </nav> <nav id=\"chirpy\"> <!-- The paginator for post list on HomePage. --> <nav aria-label=\"Page Navigation\"> <ul class=\"pagination align-items-center mt-4 mb-0\"> <!-- left arrow --> <li class=\"page-item disabled\"> <a class=\"page-link\" href=\"#\" aria-label=\"previous-page\"> <i class=\"fas fa-angle-left\"></i> </a> </li> <!-- page numbers --> <!-- show number --> <li class=\"page-item active\"> <a class=\"page-link\" href=\"/sub/\" >1</a> </li> <!-- show number --> <li class=\"page-item \"> <a class=\"page-link\" href=\"/sub/page2\" >2</a> </li> <!-- show number --> <li class=\"page-item \"> <a class=\"page-link\" href=\"/sub/page3\" >3</a> </li> <!-- show number --> <li class=\"page-item \"> <a class=\"page-link\" href=\"/sub/page4\" >4</a> </li> <!-- mobile pagination --> <li class=\"page-index align-middle\"> <span>1</span> <span class=\"text-muted\">/ 4</span> </li> <!-- right arrow --> <li class=\"page-item \"> <a class=\"page-link\" href=\"/sub/topics/news/page2/\" aria-label=\"next-page\"> <i class=\"fas fa-angle-right\"></i> </a> </li> </ul> </nav> <!-- .pagination --> </nav> <nav id=\"bj\"> <ul class=\"pagination main-pager\"> <li class=\"page-item next\"> <a class=\"page-link\" href=\"https://example.com/sub/topics/news/page2/\"> <span class=\"d-none d-sm-inline-block\">Older Posts</span> <i class=\"fas fa-arrow-right\" alt=\"Older Posts\"></i> </a> </li> </ul> </nav> <div id=\"minima\"> <ul class=\"post-list\"><li> <span class=\"post-meta\">Jan 11, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/hidden-only/2024/01/11/lima/\"> Lima </a> </h3></li><li> <span class=\"post-meta\">Jan 10, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/r&d%20lab/2024/01/10/kilo/\"> Kilo </a> </h3></li><li> <span class=\"post-meta\">Jan 9, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/dev/not%C3%ADcias/2024/01/09/juliet/\"> Juliet </a> </h3></li><li> <span class=\"post-meta\">Jan 8, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/dev/2024/01/08/india/\"> India </a> </h3></li><li> <span class=\"post-meta\">Jan 7, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/2024/01/07/hotel/\"> Hotel </a> </h3></li><li> <span class=\"post-meta\">Jan 6, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/news/tech/2024/01/06/golf/\"> Golf </a> </h3></li><li> <span class=\"post-meta\">Jan 5, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/2024/01/05/foxtrot/\"> Foxtrot </a> </h3></li><li> <span class=\"post-meta\">Jan 5, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/news/2024/01/05/echo/\"> Echo </a> </h3></li><li> <span class=\"post-meta\">Jan 4, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/2024/01/04/delta/\"> Delta </a> </h3></li><li> <span class=\"post-meta\">Jan 3, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/news/2024/01/03/charlie/\"> Charlie </a> </h3></li><li> <span class=\"post-meta\">Jan 2, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/2024/01/02/bravo/\"> Bravo </a> </h3></li><li> <span class=\"post-meta\">Jan 1, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/news/2024/01/01/alpha/\"> Alpha </a> </h3></li></ul> </div> </body></html>"
+    },
+    {
+      "url": "/topics/news/page2/index.html",
+      "name": ".html",
+      "dir": "/topics/news/page2/",
+      "path": ".html",
+      "title": "Topic news - page 2",
+      "data": {
+        "layout": "autopage_category",
+        "permalink": "/topics/news/page2/index.html",
+        "autogen": "jekyll-paginate-v2",
+        "autopage": {
+          "layout_path": "_layouts/autopage_category.html",
+          "display_name": "news"
+        },
+        "autopages": {
+          "layout_path": "_layouts/autopage_category.html",
+          "display_name": "news"
+        },
+        "pagination_info": {
+          "curr_page": 2,
+          "total_pages": 4
+        },
+        "pagination": {
+          "category": "news",
+          "collection": "posts"
+        }
+      },
+      "paginator": {
+        "per_page": 1,
+        "posts": [
+          "/news/2024/01/03/charlie/"
+        ],
+        "total_posts": 4,
+        "total_pages": 4,
+        "page": 2,
+        "page_path": "/topics/news/page2/index.html",
+        "previous_page": 1,
+        "previous_page_path": "/topics/news/",
+        "next_page": 3,
+        "next_page_path": "/topics/news/page3/",
+        "first_page": 1,
+        "first_page_path": "/topics/news/",
+        "last_page": 4,
+        "last_page_path": "/topics/news/page4/",
+        "page_trail": null
+      },
+      "output": "<html><head><title>Topic news - page 2</title></head><body><h1>news (news)</h1> <ol id=\"items\"><li>/news/2024/01/03/charlie/</li></ol> <nav id=\"mm\"> <nav class=\"pagination\" aria-label=\"Pagination\"> <ul> <li><a href=\"/sub/topics/news/\">Previous</a></li> <li><a href=\"/sub/topics/news/\">1</a></li> <li><a href=\"/sub/topics/news/page4/\">4</a></li> <li><a href=\"/sub/topics/news/page3/\">Next</a></li> </ul> </nav> </nav> <nav id=\"chirpy\"> <!-- The paginator for post list on HomePage. --> <nav aria-label=\"Page Navigation\"> <ul class=\"pagination align-items-center mt-4 mb-0\"> <!-- left arrow --> <li class=\"page-item \"> <a class=\"page-link\" href=\"/sub/topics/news/\" aria-label=\"previous-page\"> <i class=\"fas fa-angle-left\"></i> </a> </li> <!-- page numbers --> <!-- show number --> <li class=\"page-item \"> <a class=\"page-link\" href=\"/sub/\" >1</a> </li> <!-- show number --> <li class=\"page-item active\"> <a class=\"page-link\" href=\"/sub/page2\" >2</a> </li> <!-- show number --> <li class=\"page-item \"> <a class=\"page-link\" href=\"/sub/page3\" >3</a> </li> <!-- show number --> <li class=\"page-item \"> <a class=\"page-link\" href=\"/sub/page4\" >4</a> </li> <!-- mobile pagination --> <li class=\"page-index align-middle\"> <span>2</span> <span class=\"text-muted\">/ 4</span> </li> <!-- right arrow --> <li class=\"page-item \"> <a class=\"page-link\" href=\"/sub/topics/news/page3/\" aria-label=\"next-page\"> <i class=\"fas fa-angle-right\"></i> </a> </li> </ul> </nav> <!-- .pagination --> </nav> <nav id=\"bj\"> <ul class=\"pagination main-pager\"> <li class=\"page-item previous\"> <a class=\"page-link\" href=\"https://example.com/sub/topics/news/\"> <i class=\"fas fa-arrow-left\" alt=\"Newer Posts\"></i> <span class=\"d-none d-sm-inline-block\">Newer Posts</span> </a> </li> <li class=\"page-item next\"> <a class=\"page-link\" href=\"https://example.com/sub/topics/news/page3/\"> <span class=\"d-none d-sm-inline-block\">Older Posts</span> <i class=\"fas fa-arrow-right\" alt=\"Older Posts\"></i> </a> </li> </ul> </nav> <div id=\"minima\"> <ul class=\"post-list\"><li> <span class=\"post-meta\">Jan 11, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/hidden-only/2024/01/11/lima/\"> Lima </a> </h3></li><li> <span class=\"post-meta\">Jan 10, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/r&d%20lab/2024/01/10/kilo/\"> Kilo </a> </h3></li><li> <span class=\"post-meta\">Jan 9, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/dev/not%C3%ADcias/2024/01/09/juliet/\"> Juliet </a> </h3></li><li> <span class=\"post-meta\">Jan 8, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/dev/2024/01/08/india/\"> India </a> </h3></li><li> <span class=\"post-meta\">Jan 7, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/2024/01/07/hotel/\"> Hotel </a> </h3></li><li> <span class=\"post-meta\">Jan 6, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/news/tech/2024/01/06/golf/\"> Golf </a> </h3></li><li> <span class=\"post-meta\">Jan 5, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/2024/01/05/foxtrot/\"> Foxtrot </a> </h3></li><li> <span class=\"post-meta\">Jan 5, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/news/2024/01/05/echo/\"> Echo </a> </h3></li><li> <span class=\"post-meta\">Jan 4, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/2024/01/04/delta/\"> Delta </a> </h3></li><li> <span class=\"post-meta\">Jan 3, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/news/2024/01/03/charlie/\"> Charlie </a> </h3></li><li> <span class=\"post-meta\">Jan 2, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/2024/01/02/bravo/\"> Bravo </a> </h3></li><li> <span class=\"post-meta\">Jan 1, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/news/2024/01/01/alpha/\"> Alpha </a> </h3></li></ul> </div> </body></html>"
+    },
+    {
+      "url": "/topics/news/page3/index.html",
+      "name": ".html",
+      "dir": "/topics/news/page3/",
+      "path": ".html",
+      "title": "Topic news - page 3",
+      "data": {
+        "layout": "autopage_category",
+        "permalink": "/topics/news/page3/index.html",
+        "autogen": "jekyll-paginate-v2",
+        "autopage": {
+          "layout_path": "_layouts/autopage_category.html",
+          "display_name": "news"
+        },
+        "autopages": {
+          "layout_path": "_layouts/autopage_category.html",
+          "display_name": "news"
+        },
+        "pagination_info": {
+          "curr_page": 3,
+          "total_pages": 4
+        },
+        "pagination": {
+          "category": "news",
+          "collection": "posts"
+        }
+      },
+      "paginator": {
+        "per_page": 1,
+        "posts": [
+          "/news/2024/01/05/echo/"
+        ],
+        "total_posts": 4,
+        "total_pages": 4,
+        "page": 3,
+        "page_path": "/topics/news/page3/index.html",
+        "previous_page": 2,
+        "previous_page_path": "/topics/news/page2/",
+        "next_page": 4,
+        "next_page_path": "/topics/news/page4/",
+        "first_page": 1,
+        "first_page_path": "/topics/news/",
+        "last_page": 4,
+        "last_page_path": "/topics/news/page4/",
+        "page_trail": null
+      },
+      "output": "<html><head><title>Topic news - page 3</title></head><body><h1>news (news)</h1> <ol id=\"items\"><li>/news/2024/01/05/echo/</li></ol> <nav id=\"mm\"> <nav class=\"pagination\" aria-label=\"Pagination\"> <ul> <li><a href=\"/sub/topics/news/page2/\">Previous</a></li> <li><a href=\"/sub/topics/news/\">1</a></li> <li><a href=\"/sub/topics/news/page4/\">4</a></li> <li><a href=\"/sub/topics/news/page4/\">Next</a></li> </ul> </nav> </nav> <nav id=\"chirpy\"> <!-- The paginator for post list on HomePage. --> <nav aria-label=\"Page Navigation\"> <ul class=\"pagination align-items-center mt-4 mb-0\"> <!-- left arrow --> <li class=\"page-item \"> <a class=\"page-link\" href=\"/sub/topics/news/page2/\" aria-label=\"previous-page\"> <i class=\"fas fa-angle-left\"></i> </a> </li> <!-- page numbers --> <!-- show number --> <li class=\"page-item \"> <a class=\"page-link\" href=\"/sub/\" >1</a> </li> <!-- show number --> <li class=\"page-item \"> <a class=\"page-link\" href=\"/sub/page2\" >2</a> </li> <!-- show number --> <li class=\"page-item active\"> <a class=\"page-link\" href=\"/sub/page3\" >3</a> </li> <!-- show number --> <li class=\"page-item \"> <a class=\"page-link\" href=\"/sub/page4\" >4</a> </li> <!-- mobile pagination --> <li class=\"page-index align-middle\"> <span>3</span> <span class=\"text-muted\">/ 4</span> </li> <!-- right arrow --> <li class=\"page-item \"> <a class=\"page-link\" href=\"/sub/topics/news/page4/\" aria-label=\"next-page\"> <i class=\"fas fa-angle-right\"></i> </a> </li> </ul> </nav> <!-- .pagination --> </nav> <nav id=\"bj\"> <ul class=\"pagination main-pager\"> <li class=\"page-item previous\"> <a class=\"page-link\" href=\"https://example.com/sub/topics/news/page2/\"> <i class=\"fas fa-arrow-left\" alt=\"Newer Posts\"></i> <span class=\"d-none d-sm-inline-block\">Newer Posts</span> </a> </li> <li class=\"page-item next\"> <a class=\"page-link\" href=\"https://example.com/sub/topics/news/page4/\"> <span class=\"d-none d-sm-inline-block\">Older Posts</span> <i class=\"fas fa-arrow-right\" alt=\"Older Posts\"></i> </a> </li> </ul> </nav> <div id=\"minima\"> <ul class=\"post-list\"><li> <span class=\"post-meta\">Jan 11, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/hidden-only/2024/01/11/lima/\"> Lima </a> </h3></li><li> <span class=\"post-meta\">Jan 10, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/r&d%20lab/2024/01/10/kilo/\"> Kilo </a> </h3></li><li> <span class=\"post-meta\">Jan 9, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/dev/not%C3%ADcias/2024/01/09/juliet/\"> Juliet </a> </h3></li><li> <span class=\"post-meta\">Jan 8, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/dev/2024/01/08/india/\"> India </a> </h3></li><li> <span class=\"post-meta\">Jan 7, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/2024/01/07/hotel/\"> Hotel </a> </h3></li><li> <span class=\"post-meta\">Jan 6, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/news/tech/2024/01/06/golf/\"> Golf </a> </h3></li><li> <span class=\"post-meta\">Jan 5, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/2024/01/05/foxtrot/\"> Foxtrot </a> </h3></li><li> <span class=\"post-meta\">Jan 5, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/news/2024/01/05/echo/\"> Echo </a> </h3></li><li> <span class=\"post-meta\">Jan 4, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/2024/01/04/delta/\"> Delta </a> </h3></li><li> <span class=\"post-meta\">Jan 3, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/news/2024/01/03/charlie/\"> Charlie </a> </h3></li><li> <span class=\"post-meta\">Jan 2, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/2024/01/02/bravo/\"> Bravo </a> </h3></li><li> <span class=\"post-meta\">Jan 1, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/news/2024/01/01/alpha/\"> Alpha </a> </h3></li></ul> </div> </body></html>"
+    },
+    {
+      "url": "/topics/news/page4/index.html",
+      "name": ".html",
+      "dir": "/topics/news/page4/",
+      "path": ".html",
+      "title": "Topic news - page 4",
+      "data": {
+        "layout": "autopage_category",
+        "permalink": "/topics/news/page4/index.html",
+        "autogen": "jekyll-paginate-v2",
+        "autopage": {
+          "layout_path": "_layouts/autopage_category.html",
+          "display_name": "news"
+        },
+        "autopages": {
+          "layout_path": "_layouts/autopage_category.html",
+          "display_name": "news"
+        },
+        "pagination_info": {
+          "curr_page": 4,
+          "total_pages": 4
+        },
+        "pagination": {
+          "category": "news",
+          "collection": "posts"
+        }
+      },
+      "paginator": {
+        "per_page": 1,
+        "posts": [
+          "/news/tech/2024/01/06/golf/"
+        ],
+        "total_posts": 4,
+        "total_pages": 4,
+        "page": 4,
+        "page_path": "/topics/news/page4/index.html",
+        "previous_page": 3,
+        "previous_page_path": "/topics/news/page3/",
+        "next_page": null,
+        "next_page_path": null,
+        "first_page": 1,
+        "first_page_path": "/topics/news/",
+        "last_page": 4,
+        "last_page_path": "/topics/news/page4/",
+        "page_trail": null
+      },
+      "output": "<html><head><title>Topic news - page 4</title></head><body><h1>news (news)</h1> <ol id=\"items\"><li>/news/tech/2024/01/06/golf/</li></ol> <nav id=\"mm\"> <nav class=\"pagination\" aria-label=\"Pagination\"> <ul> <li><a href=\"/sub/topics/news/page3/\">Previous</a></li> <li><a href=\"/sub/topics/news/\">1</a></li> <li><a href=\"#\" class=\"disabled current\">4</a></li> <li><a href=\"#\" class=\"disabled\"><span aria-hidden=\"true\">Next</span></a></li> </ul> </nav> </nav> <nav id=\"chirpy\"> <!-- The paginator for post list on HomePage. --> <nav aria-label=\"Page Navigation\"> <ul class=\"pagination align-items-center mt-4 mb-0\"> <!-- left arrow --> <li class=\"page-item \"> <a class=\"page-link\" href=\"/sub/topics/news/page3/\" aria-label=\"previous-page\"> <i class=\"fas fa-angle-left\"></i> </a> </li> <!-- page numbers --> <!-- show number --> <li class=\"page-item \"> <a class=\"page-link\" href=\"/sub/\" >1</a> </li> <!-- show number --> <li class=\"page-item \"> <a class=\"page-link\" href=\"/sub/page2\" >2</a> </li> <!-- show number --> <li class=\"page-item \"> <a class=\"page-link\" href=\"/sub/page3\" >3</a> </li> <!-- show number --> <li class=\"page-item active\"> <a class=\"page-link\" href=\"/sub/page4\" >4</a> </li> <!-- mobile pagination --> <li class=\"page-index align-middle\"> <span>4</span> <span class=\"text-muted\">/ 4</span> </li> <!-- right arrow --> <li class=\"page-item disabled\"> <a class=\"page-link\" href=\"#\" aria-label=\"next-page\"> <i class=\"fas fa-angle-right\"></i> </a> </li> </ul> </nav> <!-- .pagination --> </nav> <nav id=\"bj\"> <ul class=\"pagination main-pager\"> <li class=\"page-item previous\"> <a class=\"page-link\" href=\"https://example.com/sub/topics/news/page3/\"> <i class=\"fas fa-arrow-left\" alt=\"Newer Posts\"></i> <span class=\"d-none d-sm-inline-block\">Newer Posts</span> </a> </li> </ul> </nav> <div id=\"minima\"> <ul class=\"post-list\"><li> <span class=\"post-meta\">Jan 11, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/hidden-only/2024/01/11/lima/\"> Lima </a> </h3></li><li> <span class=\"post-meta\">Jan 10, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/r&d%20lab/2024/01/10/kilo/\"> Kilo </a> </h3></li><li> <span class=\"post-meta\">Jan 9, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/dev/not%C3%ADcias/2024/01/09/juliet/\"> Juliet </a> </h3></li><li> <span class=\"post-meta\">Jan 8, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/dev/2024/01/08/india/\"> India </a> </h3></li><li> <span class=\"post-meta\">Jan 7, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/2024/01/07/hotel/\"> Hotel </a> </h3></li><li> <span class=\"post-meta\">Jan 6, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/news/tech/2024/01/06/golf/\"> Golf </a> </h3></li><li> <span class=\"post-meta\">Jan 5, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/2024/01/05/foxtrot/\"> Foxtrot </a> </h3></li><li> <span class=\"post-meta\">Jan 5, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/news/2024/01/05/echo/\"> Echo </a> </h3></li><li> <span class=\"post-meta\">Jan 4, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/2024/01/04/delta/\"> Delta </a> </h3></li><li> <span class=\"post-meta\">Jan 3, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/news/2024/01/03/charlie/\"> Charlie </a> </h3></li><li> <span class=\"post-meta\">Jan 2, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/2024/01/02/bravo/\"> Bravo </a> </h3></li><li> <span class=\"post-meta\">Jan 1, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/news/2024/01/01/alpha/\"> Alpha </a> </h3></li></ul> </div> </body></html>"
+    },
+    {
+      "url": "/topics/tech/index.html",
+      "name": ".html",
+      "dir": "/topics/tech/",
+      "path": ".html",
+      "title": "Topic tech",
+      "data": {
+        "layout": "autopage_category",
+        "permalink": "/topics/tech/index.html",
+        "autogen": null,
+        "autopage": {
+          "layout_path": "_layouts/autopage_category.html",
+          "display_name": "tech"
+        },
+        "autopages": {
+          "layout_path": "_layouts/autopage_category.html",
+          "display_name": "tech"
+        },
+        "pagination_info": {
+          "curr_page": 1,
+          "total_pages": 1
+        },
+        "pagination": {
+          "category": "tech",
+          "collection": "posts"
+        }
+      },
+      "paginator": {
+        "per_page": 1,
+        "posts": [
+          "/news/tech/2024/01/06/golf/"
+        ],
+        "total_posts": 1,
+        "total_pages": 1,
+        "page": 1,
+        "page_path": "/topics/tech/index.html",
+        "previous_page": null,
+        "previous_page_path": null,
+        "next_page": null,
+        "next_page_path": null,
+        "first_page": 1,
+        "first_page_path": "/topics/tech/",
+        "last_page": 1,
+        "last_page_path": "/topics/tech/page1/",
+        "page_trail": null
+      },
+      "output": "<html><head><title>Topic tech</title></head><body><h1>tech (tech)</h1> <ol id=\"items\"><li>/news/tech/2024/01/06/golf/</li></ol> <nav id=\"mm\"> </nav> <nav id=\"chirpy\"> <!-- The paginator for post list on HomePage. --> <nav aria-label=\"Page Navigation\"> <ul class=\"pagination align-items-center mt-4 mb-0\"> <!-- left arrow --> <li class=\"page-item disabled\"> <a class=\"page-link\" href=\"#\" aria-label=\"previous-page\"> <i class=\"fas fa-angle-left\"></i> </a> </li> <!-- page numbers --> <!-- show number --> <li class=\"page-item active\"> <a class=\"page-link\" href=\"/sub/\" >1</a> </li> <!-- mobile pagination --> <li class=\"page-index align-middle\"> <span>1</span> <span class=\"text-muted\">/ 1</span> </li> <!-- right arrow --> <li class=\"page-item disabled\"> <a class=\"page-link\" href=\"#\" aria-label=\"next-page\"> <i class=\"fas fa-angle-right\"></i> </a> </li> </ul> </nav> <!-- .pagination --> </nav> <nav id=\"bj\"> </nav> <div id=\"minima\"> <ul class=\"post-list\"><li> <span class=\"post-meta\">Jan 11, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/hidden-only/2024/01/11/lima/\"> Lima </a> </h3></li><li> <span class=\"post-meta\">Jan 10, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/r&d%20lab/2024/01/10/kilo/\"> Kilo </a> </h3></li><li> <span class=\"post-meta\">Jan 9, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/dev/not%C3%ADcias/2024/01/09/juliet/\"> Juliet </a> </h3></li><li> <span class=\"post-meta\">Jan 8, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/dev/2024/01/08/india/\"> India </a> </h3></li><li> <span class=\"post-meta\">Jan 7, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/2024/01/07/hotel/\"> Hotel </a> </h3></li><li> <span class=\"post-meta\">Jan 6, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/news/tech/2024/01/06/golf/\"> Golf </a> </h3></li><li> <span class=\"post-meta\">Jan 5, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/2024/01/05/foxtrot/\"> Foxtrot </a> </h3></li><li> <span class=\"post-meta\">Jan 5, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/news/2024/01/05/echo/\"> Echo </a> </h3></li><li> <span class=\"post-meta\">Jan 4, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/2024/01/04/delta/\"> Delta </a> </h3></li><li> <span class=\"post-meta\">Jan 3, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/news/2024/01/03/charlie/\"> Charlie </a> </h3></li><li> <span class=\"post-meta\">Jan 2, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/2024/01/02/bravo/\"> Bravo </a> </h3></li><li> <span class=\"post-meta\">Jan 1, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/news/2024/01/01/alpha/\"> Alpha </a> </h3></li></ul> </div> </body></html>"
+    },
+    {
+      "url": "/topics/dev/index.html",
+      "name": ".html",
+      "dir": "/topics/dev/",
+      "path": ".html",
+      "title": "Topic dev",
+      "data": {
+        "layout": "autopage_category",
+        "permalink": "/topics/dev/index.html",
+        "autogen": null,
+        "autopage": {
+          "layout_path": "_layouts/autopage_category.html",
+          "display_name": "Dev"
+        },
+        "autopages": {
+          "layout_path": "_layouts/autopage_category.html",
+          "display_name": "Dev"
+        },
+        "pagination_info": {
+          "curr_page": 1,
+          "total_pages": 2
+        },
+        "pagination": {
+          "category": "dev",
+          "collection": "posts"
+        }
+      },
+      "paginator": {
+        "per_page": 1,
+        "posts": [
+          "/dev/2024/01/08/india/"
+        ],
+        "total_posts": 2,
+        "total_pages": 2,
+        "page": 1,
+        "page_path": "/topics/dev/index.html",
+        "previous_page": null,
+        "previous_page_path": null,
+        "next_page": 2,
+        "next_page_path": "/topics/dev/page2/",
+        "first_page": 1,
+        "first_page_path": "/topics/dev/",
+        "last_page": 2,
+        "last_page_path": "/topics/dev/page2/",
+        "page_trail": null
+      },
+      "output": "<html><head><title>Topic dev</title></head><body><h1>Dev (dev)</h1> <ol id=\"items\"><li>/dev/2024/01/08/india/</li></ol> <nav id=\"mm\"> <nav class=\"pagination\" aria-label=\"Pagination\"> <ul> <li><a href=\"#\" class=\"disabled\"><span aria-hidden=\"true\">Previous</span></a></li> <li><a href=\"#\" class=\"disabled current\">1</a></li> <li><a href=\"/sub/topics/dev/page2/\">2</a></li> <li><a href=\"/sub/topics/dev/page2/\">Next</a></li> </ul> </nav> </nav> <nav id=\"chirpy\"> <!-- The paginator for post list on HomePage. --> <nav aria-label=\"Page Navigation\"> <ul class=\"pagination align-items-center mt-4 mb-0\"> <!-- left arrow --> <li class=\"page-item disabled\"> <a class=\"page-link\" href=\"#\" aria-label=\"previous-page\"> <i class=\"fas fa-angle-left\"></i> </a> </li> <!-- page numbers --> <!-- show number --> <li class=\"page-item active\"> <a class=\"page-link\" href=\"/sub/\" >1</a> </li> <!-- show number --> <li class=\"page-item \"> <a class=\"page-link\" href=\"/sub/page2\" >2</a> </li> <!-- mobile pagination --> <li class=\"page-index align-middle\"> <span>1</span> <span class=\"text-muted\">/ 2</span> </li> <!-- right arrow --> <li class=\"page-item \"> <a class=\"page-link\" href=\"/sub/topics/dev/page2/\" aria-label=\"next-page\"> <i class=\"fas fa-angle-right\"></i> </a> </li> </ul> </nav> <!-- .pagination --> </nav> <nav id=\"bj\"> <ul class=\"pagination main-pager\"> <li class=\"page-item next\"> <a class=\"page-link\" href=\"https://example.com/sub/topics/dev/page2/\"> <span class=\"d-none d-sm-inline-block\">Older Posts</span> <i class=\"fas fa-arrow-right\" alt=\"Older Posts\"></i> </a> </li> </ul> </nav> <div id=\"minima\"> <ul class=\"post-list\"><li> <span class=\"post-meta\">Jan 11, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/hidden-only/2024/01/11/lima/\"> Lima </a> </h3></li><li> <span class=\"post-meta\">Jan 10, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/r&d%20lab/2024/01/10/kilo/\"> Kilo </a> </h3></li><li> <span class=\"post-meta\">Jan 9, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/dev/not%C3%ADcias/2024/01/09/juliet/\"> Juliet </a> </h3></li><li> <span class=\"post-meta\">Jan 8, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/dev/2024/01/08/india/\"> India </a> </h3></li><li> <span class=\"post-meta\">Jan 7, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/2024/01/07/hotel/\"> Hotel </a> </h3></li><li> <span class=\"post-meta\">Jan 6, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/news/tech/2024/01/06/golf/\"> Golf </a> </h3></li><li> <span class=\"post-meta\">Jan 5, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/2024/01/05/foxtrot/\"> Foxtrot </a> </h3></li><li> <span class=\"post-meta\">Jan 5, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/news/2024/01/05/echo/\"> Echo </a> </h3></li><li> <span class=\"post-meta\">Jan 4, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/2024/01/04/delta/\"> Delta </a> </h3></li><li> <span class=\"post-meta\">Jan 3, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/news/2024/01/03/charlie/\"> Charlie </a> </h3></li><li> <span class=\"post-meta\">Jan 2, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/2024/01/02/bravo/\"> Bravo </a> </h3></li><li> <span class=\"post-meta\">Jan 1, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/news/2024/01/01/alpha/\"> Alpha </a> </h3></li></ul> </div> </body></html>"
+    },
+    {
+      "url": "/topics/dev/page2/index.html",
+      "name": ".html",
+      "dir": "/topics/dev/page2/",
+      "path": ".html",
+      "title": "Topic dev - page 2",
+      "data": {
+        "layout": "autopage_category",
+        "permalink": "/topics/dev/page2/index.html",
+        "autogen": "jekyll-paginate-v2",
+        "autopage": {
+          "layout_path": "_layouts/autopage_category.html",
+          "display_name": "Dev"
+        },
+        "autopages": {
+          "layout_path": "_layouts/autopage_category.html",
+          "display_name": "Dev"
+        },
+        "pagination_info": {
+          "curr_page": 2,
+          "total_pages": 2
+        },
+        "pagination": {
+          "category": "dev",
+          "collection": "posts"
+        }
+      },
+      "paginator": {
+        "per_page": 1,
+        "posts": [
+          "/dev/not%C3%ADcias/2024/01/09/juliet/"
+        ],
+        "total_posts": 2,
+        "total_pages": 2,
+        "page": 2,
+        "page_path": "/topics/dev/page2/index.html",
+        "previous_page": 1,
+        "previous_page_path": "/topics/dev/",
+        "next_page": null,
+        "next_page_path": null,
+        "first_page": 1,
+        "first_page_path": "/topics/dev/",
+        "last_page": 2,
+        "last_page_path": "/topics/dev/page2/",
+        "page_trail": null
+      },
+      "output": "<html><head><title>Topic dev - page 2</title></head><body><h1>Dev (dev)</h1> <ol id=\"items\"><li>/dev/not%C3%ADcias/2024/01/09/juliet/</li></ol> <nav id=\"mm\"> <nav class=\"pagination\" aria-label=\"Pagination\"> <ul> <li><a href=\"/sub/topics/dev/\">Previous</a></li> <li><a href=\"/sub/topics/dev/\">1</a></li> <li><a href=\"#\" class=\"disabled current\">2</a></li> <li><a href=\"#\" class=\"disabled\"><span aria-hidden=\"true\">Next</span></a></li> </ul> </nav> </nav> <nav id=\"chirpy\"> <!-- The paginator for post list on HomePage. --> <nav aria-label=\"Page Navigation\"> <ul class=\"pagination align-items-center mt-4 mb-0\"> <!-- left arrow --> <li class=\"page-item \"> <a class=\"page-link\" href=\"/sub/topics/dev/\" aria-label=\"previous-page\"> <i class=\"fas fa-angle-left\"></i> </a> </li> <!-- page numbers --> <!-- show number --> <li class=\"page-item \"> <a class=\"page-link\" href=\"/sub/\" >1</a> </li> <!-- show number --> <li class=\"page-item active\"> <a class=\"page-link\" href=\"/sub/page2\" >2</a> </li> <!-- mobile pagination --> <li class=\"page-index align-middle\"> <span>2</span> <span class=\"text-muted\">/ 2</span> </li> <!-- right arrow --> <li class=\"page-item disabled\"> <a class=\"page-link\" href=\"#\" aria-label=\"next-page\"> <i class=\"fas fa-angle-right\"></i> </a> </li> </ul> </nav> <!-- .pagination --> </nav> <nav id=\"bj\"> <ul class=\"pagination main-pager\"> <li class=\"page-item previous\"> <a class=\"page-link\" href=\"https://example.com/sub/topics/dev/\"> <i class=\"fas fa-arrow-left\" alt=\"Newer Posts\"></i> <span class=\"d-none d-sm-inline-block\">Newer Posts</span> </a> </li> </ul> </nav> <div id=\"minima\"> <ul class=\"post-list\"><li> <span class=\"post-meta\">Jan 11, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/hidden-only/2024/01/11/lima/\"> Lima </a> </h3></li><li> <span class=\"post-meta\">Jan 10, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/r&d%20lab/2024/01/10/kilo/\"> Kilo </a> </h3></li><li> <span class=\"post-meta\">Jan 9, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/dev/not%C3%ADcias/2024/01/09/juliet/\"> Juliet </a> </h3></li><li> <span class=\"post-meta\">Jan 8, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/dev/2024/01/08/india/\"> India </a> </h3></li><li> <span class=\"post-meta\">Jan 7, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/2024/01/07/hotel/\"> Hotel </a> </h3></li><li> <span class=\"post-meta\">Jan 6, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/news/tech/2024/01/06/golf/\"> Golf </a> </h3></li><li> <span class=\"post-meta\">Jan 5, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/2024/01/05/foxtrot/\"> Foxtrot </a> </h3></li><li> <span class=\"post-meta\">Jan 5, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/news/2024/01/05/echo/\"> Echo </a> </h3></li><li> <span class=\"post-meta\">Jan 4, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/2024/01/04/delta/\"> Delta </a> </h3></li><li> <span class=\"post-meta\">Jan 3, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/news/2024/01/03/charlie/\"> Charlie </a> </h3></li><li> <span class=\"post-meta\">Jan 2, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/2024/01/02/bravo/\"> Bravo </a> </h3></li><li> <span class=\"post-meta\">Jan 1, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/news/2024/01/01/alpha/\"> Alpha </a> </h3></li></ul> </div> </body></html>"
+    },
+    {
+      "url": "/topics/notícias/index.html",
+      "name": ".html",
+      "dir": "/topics/notícias/",
+      "path": ".html",
+      "title": "Topic notícias",
+      "data": {
+        "layout": "autopage_category",
+        "permalink": "/topics/notícias/index.html",
+        "autogen": null,
+        "autopage": {
+          "layout_path": "_layouts/autopage_category.html",
+          "display_name": "Notícias"
+        },
+        "autopages": {
+          "layout_path": "_layouts/autopage_category.html",
+          "display_name": "Notícias"
+        },
+        "pagination_info": {
+          "curr_page": 1,
+          "total_pages": 1
+        },
+        "pagination": {
+          "category": "notícias",
+          "collection": "posts"
+        }
+      },
+      "paginator": {
+        "per_page": 1,
+        "posts": [
+          "/dev/not%C3%ADcias/2024/01/09/juliet/"
+        ],
+        "total_posts": 1,
+        "total_pages": 1,
+        "page": 1,
+        "page_path": "/topics/notícias/index.html",
+        "previous_page": null,
+        "previous_page_path": null,
+        "next_page": null,
+        "next_page_path": null,
+        "first_page": 1,
+        "first_page_path": "/topics/notícias/",
+        "last_page": 1,
+        "last_page_path": "/topics/notícias/page1/",
+        "page_trail": null
+      },
+      "output": "<html><head><title>Topic notícias</title></head><body><h1>Notícias (notícias)</h1> <ol id=\"items\"><li>/dev/not%C3%ADcias/2024/01/09/juliet/</li></ol> <nav id=\"mm\"> </nav> <nav id=\"chirpy\"> <!-- The paginator for post list on HomePage. --> <nav aria-label=\"Page Navigation\"> <ul class=\"pagination align-items-center mt-4 mb-0\"> <!-- left arrow --> <li class=\"page-item disabled\"> <a class=\"page-link\" href=\"#\" aria-label=\"previous-page\"> <i class=\"fas fa-angle-left\"></i> </a> </li> <!-- page numbers --> <!-- show number --> <li class=\"page-item active\"> <a class=\"page-link\" href=\"/sub/\" >1</a> </li> <!-- mobile pagination --> <li class=\"page-index align-middle\"> <span>1</span> <span class=\"text-muted\">/ 1</span> </li> <!-- right arrow --> <li class=\"page-item disabled\"> <a class=\"page-link\" href=\"#\" aria-label=\"next-page\"> <i class=\"fas fa-angle-right\"></i> </a> </li> </ul> </nav> <!-- .pagination --> </nav> <nav id=\"bj\"> </nav> <div id=\"minima\"> <ul class=\"post-list\"><li> <span class=\"post-meta\">Jan 11, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/hidden-only/2024/01/11/lima/\"> Lima </a> </h3></li><li> <span class=\"post-meta\">Jan 10, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/r&d%20lab/2024/01/10/kilo/\"> Kilo </a> </h3></li><li> <span class=\"post-meta\">Jan 9, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/dev/not%C3%ADcias/2024/01/09/juliet/\"> Juliet </a> </h3></li><li> <span class=\"post-meta\">Jan 8, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/dev/2024/01/08/india/\"> India </a> </h3></li><li> <span class=\"post-meta\">Jan 7, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/2024/01/07/hotel/\"> Hotel </a> </h3></li><li> <span class=\"post-meta\">Jan 6, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/news/tech/2024/01/06/golf/\"> Golf </a> </h3></li><li> <span class=\"post-meta\">Jan 5, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/2024/01/05/foxtrot/\"> Foxtrot </a> </h3></li><li> <span class=\"post-meta\">Jan 5, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/news/2024/01/05/echo/\"> Echo </a> </h3></li><li> <span class=\"post-meta\">Jan 4, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/2024/01/04/delta/\"> Delta </a> </h3></li><li> <span class=\"post-meta\">Jan 3, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/news/2024/01/03/charlie/\"> Charlie </a> </h3></li><li> <span class=\"post-meta\">Jan 2, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/2024/01/02/bravo/\"> Bravo </a> </h3></li><li> <span class=\"post-meta\">Jan 1, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/news/2024/01/01/alpha/\"> Alpha </a> </h3></li></ul> </div> </body></html>"
+    },
+    {
+      "url": "/topics/r-d-lab/index.html",
+      "name": ".html",
+      "dir": "/topics/r-d-lab/",
+      "path": ".html",
+      "title": "Topic r-d-lab",
+      "data": {
+        "layout": "autopage_category",
+        "permalink": "/topics/r-d-lab/index.html",
+        "autogen": null,
+        "autopage": {
+          "layout_path": "_layouts/autopage_category.html",
+          "display_name": "R&D Lab"
+        },
+        "autopages": {
+          "layout_path": "_layouts/autopage_category.html",
+          "display_name": "R&D Lab"
+        },
+        "pagination_info": {
+          "curr_page": 1,
+          "total_pages": 1
+        },
+        "pagination": {
+          "category": "r&d lab",
+          "collection": "posts"
+        }
+      },
+      "paginator": {
+        "per_page": 1,
+        "posts": [
+          "/r&d%20lab/2024/01/10/kilo/"
+        ],
+        "total_posts": 1,
+        "total_pages": 1,
+        "page": 1,
+        "page_path": "/topics/r-d-lab/index.html",
+        "previous_page": null,
+        "previous_page_path": null,
+        "next_page": null,
+        "next_page_path": null,
+        "first_page": 1,
+        "first_page_path": "/topics/r-d-lab/",
+        "last_page": 1,
+        "last_page_path": "/topics/r-d-lab/page1/",
+        "page_trail": null
+      },
+      "output": "<html><head><title>Topic r-d-lab</title></head><body><h1>R&D Lab (r&d lab)</h1> <ol id=\"items\"><li>/r&d%20lab/2024/01/10/kilo/</li></ol> <nav id=\"mm\"> </nav> <nav id=\"chirpy\"> <!-- The paginator for post list on HomePage. --> <nav aria-label=\"Page Navigation\"> <ul class=\"pagination align-items-center mt-4 mb-0\"> <!-- left arrow --> <li class=\"page-item disabled\"> <a class=\"page-link\" href=\"#\" aria-label=\"previous-page\"> <i class=\"fas fa-angle-left\"></i> </a> </li> <!-- page numbers --> <!-- show number --> <li class=\"page-item active\"> <a class=\"page-link\" href=\"/sub/\" >1</a> </li> <!-- mobile pagination --> <li class=\"page-index align-middle\"> <span>1</span> <span class=\"text-muted\">/ 1</span> </li> <!-- right arrow --> <li class=\"page-item disabled\"> <a class=\"page-link\" href=\"#\" aria-label=\"next-page\"> <i class=\"fas fa-angle-right\"></i> </a> </li> </ul> </nav> <!-- .pagination --> </nav> <nav id=\"bj\"> </nav> <div id=\"minima\"> <ul class=\"post-list\"><li> <span class=\"post-meta\">Jan 11, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/hidden-only/2024/01/11/lima/\"> Lima </a> </h3></li><li> <span class=\"post-meta\">Jan 10, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/r&d%20lab/2024/01/10/kilo/\"> Kilo </a> </h3></li><li> <span class=\"post-meta\">Jan 9, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/dev/not%C3%ADcias/2024/01/09/juliet/\"> Juliet </a> </h3></li><li> <span class=\"post-meta\">Jan 8, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/dev/2024/01/08/india/\"> India </a> </h3></li><li> <span class=\"post-meta\">Jan 7, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/2024/01/07/hotel/\"> Hotel </a> </h3></li><li> <span class=\"post-meta\">Jan 6, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/news/tech/2024/01/06/golf/\"> Golf </a> </h3></li><li> <span class=\"post-meta\">Jan 5, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/2024/01/05/foxtrot/\"> Foxtrot </a> </h3></li><li> <span class=\"post-meta\">Jan 5, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/news/2024/01/05/echo/\"> Echo </a> </h3></li><li> <span class=\"post-meta\">Jan 4, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/2024/01/04/delta/\"> Delta </a> </h3></li><li> <span class=\"post-meta\">Jan 3, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/news/2024/01/03/charlie/\"> Charlie </a> </h3></li><li> <span class=\"post-meta\">Jan 2, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/2024/01/02/bravo/\"> Bravo </a> </h3></li><li> <span class=\"post-meta\">Jan 1, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/news/2024/01/01/alpha/\"> Alpha </a> </h3></li></ul> </div> </body></html>"
+    },
+    {
+      "url": "/topics/hidden-only/index.html",
+      "name": ".html",
+      "dir": "/topics/hidden-only/",
+      "path": ".html",
+      "title": "Topic hidden-only",
+      "data": {
+        "layout": "autopage_category",
+        "permalink": "/topics/hidden-only/index.html",
+        "autogen": null,
+        "autopage": {
+          "layout_path": "_layouts/autopage_category.html",
+          "display_name": "hidden-only"
+        },
+        "autopages": {
+          "layout_path": "_layouts/autopage_category.html",
+          "display_name": "hidden-only"
+        },
+        "pagination_info": {
+          "curr_page": 1,
+          "total_pages": 1
+        },
+        "pagination": {
+          "category": "hidden-only",
+          "collection": "posts"
+        }
+      },
+      "paginator": {
+        "per_page": 1,
+        "posts": [],
+        "total_posts": 0,
+        "total_pages": 1,
+        "page": 1,
+        "page_path": "/topics/hidden-only/index.html",
+        "previous_page": null,
+        "previous_page_path": null,
+        "next_page": null,
+        "next_page_path": null,
+        "first_page": 1,
+        "first_page_path": "/topics/hidden-only/",
+        "last_page": 1,
+        "last_page_path": "/topics/hidden-only/page1/",
+        "page_trail": null
+      },
+      "output": "<html><head><title>Topic hidden-only</title></head><body><h1>hidden-only (hidden-only)</h1> <ol id=\"items\"></ol> <nav id=\"mm\"> </nav> <nav id=\"chirpy\"> <!-- The paginator for post list on HomePage. --> <nav aria-label=\"Page Navigation\"> <ul class=\"pagination align-items-center mt-4 mb-0\"> <!-- left arrow --> <li class=\"page-item disabled\"> <a class=\"page-link\" href=\"#\" aria-label=\"previous-page\"> <i class=\"fas fa-angle-left\"></i> </a> </li> <!-- page numbers --> <!-- show number --> <li class=\"page-item active\"> <a class=\"page-link\" href=\"/sub/\" >1</a> </li> <!-- mobile pagination --> <li class=\"page-index align-middle\"> <span>1</span> <span class=\"text-muted\">/ 1</span> </li> <!-- right arrow --> <li class=\"page-item disabled\"> <a class=\"page-link\" href=\"#\" aria-label=\"next-page\"> <i class=\"fas fa-angle-right\"></i> </a> </li> </ul> </nav> <!-- .pagination --> </nav> <nav id=\"bj\"> </nav> <div id=\"minima\"> <ul class=\"post-list\"><li> <span class=\"post-meta\">Jan 11, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/hidden-only/2024/01/11/lima/\"> Lima </a> </h3></li><li> <span class=\"post-meta\">Jan 10, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/r&d%20lab/2024/01/10/kilo/\"> Kilo </a> </h3></li><li> <span class=\"post-meta\">Jan 9, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/dev/not%C3%ADcias/2024/01/09/juliet/\"> Juliet </a> </h3></li><li> <span class=\"post-meta\">Jan 8, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/dev/2024/01/08/india/\"> India </a> </h3></li><li> <span class=\"post-meta\">Jan 7, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/2024/01/07/hotel/\"> Hotel </a> </h3></li><li> <span class=\"post-meta\">Jan 6, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/news/tech/2024/01/06/golf/\"> Golf </a> </h3></li><li> <span class=\"post-meta\">Jan 5, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/2024/01/05/foxtrot/\"> Foxtrot </a> </h3></li><li> <span class=\"post-meta\">Jan 5, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/news/2024/01/05/echo/\"> Echo </a> </h3></li><li> <span class=\"post-meta\">Jan 4, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/2024/01/04/delta/\"> Delta </a> </h3></li><li> <span class=\"post-meta\">Jan 3, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/news/2024/01/03/charlie/\"> Charlie </a> </h3></li><li> <span class=\"post-meta\">Jan 2, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/2024/01/02/bravo/\"> Bravo </a> </h3></li><li> <span class=\"post-meta\">Jan 1, 2024</span> <h3> <a class=\"post-link\" href=\"/sub/news/2024/01/01/alpha/\"> Alpha </a> </h3></li></ul> </div> </body></html>"
+    },
+    {
+      "url": "/collection/posts/index.html",
+      "name": ".html",
+      "dir": "/collection/posts/",
+      "path": ".html",
+      "title": "Posts in collection posts",
+      "data": {
+        "layout": "autopage_collection",
+        "permalink": "/collection/posts/index.html",
+        "autogen": null,
+        "autopage": {
+          "layout_path": "_layouts/autopage_collection.html",
+          "display_name": "posts"
+        },
+        "autopages": {
+          "layout_path": "_layouts/autopage_collection.html",
+          "display_name": "posts"
+        },
+        "pagination_info": {
+          "curr_page": 1,
+          "total_pages": 4
+        },
+        "pagination": {
+          "collection": "posts"
+        }
+      },
+      "paginator": {
+        "per_page": 3,
+        "posts": [
+          "/news/2024/01/01/alpha/",
+          "/2024/01/02/bravo/",
+          "/news/2024/01/03/charlie/"
+        ],
+        "total_posts": 10,
+        "total_pages": 4,
+        "page": 1,
+        "page_path": "/collection/posts/index.html",
+        "previous_page": null,
+        "previous_page_path": null,
+        "next_page": 2,
+        "next_page_path": "/collection/posts/page2/",
+        "first_page": 1,
+        "first_page_path": "/collection/posts/",
+        "last_page": 4,
+        "last_page_path": "/collection/posts/page4/",
+        "page_trail": null
+      },
+      "output": ""
+    },
+    {
+      "url": "/collection/posts/page2/index.html",
+      "name": ".html",
+      "dir": "/collection/posts/page2/",
+      "path": ".html",
+      "title": "Posts in collection posts - page 2",
+      "data": {
+        "layout": "autopage_collection",
+        "permalink": "/collection/posts/page2/index.html",
+        "autogen": "jekyll-paginate-v2",
+        "autopage": {
+          "layout_path": "_layouts/autopage_collection.html",
+          "display_name": "posts"
+        },
+        "autopages": {
+          "layout_path": "_layouts/autopage_collection.html",
+          "display_name": "posts"
+        },
+        "pagination_info": {
+          "curr_page": 2,
+          "total_pages": 4
+        },
+        "pagination": {
+          "collection": "posts"
+        }
+      },
+      "paginator": {
+        "per_page": 3,
+        "posts": [
+          "/news/2024/01/05/echo/",
+          "/2024/01/05/foxtrot/",
+          "/news/tech/2024/01/06/golf/"
+        ],
+        "total_posts": 10,
+        "total_pages": 4,
+        "page": 2,
+        "page_path": "/collection/posts/page2/index.html",
+        "previous_page": 1,
+        "previous_page_path": "/collection/posts/",
+        "next_page": 3,
+        "next_page_path": "/collection/posts/page3/",
+        "first_page": 1,
+        "first_page_path": "/collection/posts/",
+        "last_page": 4,
+        "last_page_path": "/collection/posts/page4/",
+        "page_trail": null
+      },
+      "output": ""
+    },
+    {
+      "url": "/collection/posts/page3/index.html",
+      "name": ".html",
+      "dir": "/collection/posts/page3/",
+      "path": ".html",
+      "title": "Posts in collection posts - page 3",
+      "data": {
+        "layout": "autopage_collection",
+        "permalink": "/collection/posts/page3/index.html",
+        "autogen": "jekyll-paginate-v2",
+        "autopage": {
+          "layout_path": "_layouts/autopage_collection.html",
+          "display_name": "posts"
+        },
+        "autopages": {
+          "layout_path": "_layouts/autopage_collection.html",
+          "display_name": "posts"
+        },
+        "pagination_info": {
+          "curr_page": 3,
+          "total_pages": 4
+        },
+        "pagination": {
+          "collection": "posts"
+        }
+      },
+      "paginator": {
+        "per_page": 3,
+        "posts": [
+          "/2024/01/07/hotel/",
+          "/dev/2024/01/08/india/",
+          "/dev/not%C3%ADcias/2024/01/09/juliet/"
+        ],
+        "total_posts": 10,
+        "total_pages": 4,
+        "page": 3,
+        "page_path": "/collection/posts/page3/index.html",
+        "previous_page": 2,
+        "previous_page_path": "/collection/posts/page2/",
+        "next_page": 4,
+        "next_page_path": "/collection/posts/page4/",
+        "first_page": 1,
+        "first_page_path": "/collection/posts/",
+        "last_page": 4,
+        "last_page_path": "/collection/posts/page4/",
+        "page_trail": null
+      },
+      "output": ""
+    },
+    {
+      "url": "/collection/posts/page4/index.html",
+      "name": ".html",
+      "dir": "/collection/posts/page4/",
+      "path": ".html",
+      "title": "Posts in collection posts - page 4",
+      "data": {
+        "layout": "autopage_collection",
+        "permalink": "/collection/posts/page4/index.html",
+        "autogen": "jekyll-paginate-v2",
+        "autopage": {
+          "layout_path": "_layouts/autopage_collection.html",
+          "display_name": "posts"
+        },
+        "autopages": {
+          "layout_path": "_layouts/autopage_collection.html",
+          "display_name": "posts"
+        },
+        "pagination_info": {
+          "curr_page": 4,
+          "total_pages": 4
+        },
+        "pagination": {
+          "collection": "posts"
+        }
+      },
+      "paginator": {
+        "per_page": 3,
+        "posts": [
+          "/r&d%20lab/2024/01/10/kilo/"
+        ],
+        "total_posts": 10,
+        "total_pages": 4,
+        "page": 4,
+        "page_path": "/collection/posts/page4/index.html",
+        "previous_page": 3,
+        "previous_page_path": "/collection/posts/page3/",
+        "next_page": null,
+        "next_page_path": null,
+        "first_page": 1,
+        "first_page_path": "/collection/posts/",
+        "last_page": 4,
+        "last_page_path": "/collection/posts/page4/",
+        "page_trail": null
+      },
+      "output": ""
+    }
+  ]
+}

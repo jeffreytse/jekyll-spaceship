@@ -1,0 +1,1649 @@
+{
+  "generated_by": {
+    "plugin": "jekyll-paginate-v2 3.0.0",
+    "jekyll": "3.10.0",
+    "ruby": "3.3.4"
+  },
+  "files": [
+    "2/index.html",
+    "2024/01/02/bravo.html",
+    "2024/01/04/delta.html",
+    "2024/01/05/foxtrot.html",
+    "2024/01/07/hotel.html",
+    "3/index.html",
+    "4/index.html",
+    "5/index.html",
+    "category/dev/index.html",
+    "category/hidden-only/index.html",
+    "category/news/2/index.html",
+    "category/news/index.html",
+    "category/notícias/index.html",
+    "category/r&d lab/index.html",
+    "category/tech/index.html",
+    "collection/posts/2/index.html",
+    "collection/posts/3/index.html",
+    "collection/posts/4/index.html",
+    "collection/posts/5/index.html",
+    "collection/posts/index.html",
+    "collection/recipes/index.html",
+    "dev/2024/01/08/india.html",
+    "dev/notícias/2024/01/09/juliet.html",
+    "hidden-only/2024/01/11/lima.html",
+    "index.html",
+    "news/2024/01/01/alpha.html",
+    "news/2024/01/03/charlie.html",
+    "news/2024/01/05/echo.html",
+    "news/tech/2024/01/06/golf.html",
+    "r&d lab/2024/01/10/kilo.html",
+    "recipes/apple.html",
+    "recipes/bread.html",
+    "recipes/cake.html",
+    "tag/c#/index.html",
+    "tag/c++/index.html",
+    "tag/go/index.html",
+    "tag/machine learning/index.html",
+    "tag/paixão/index.html",
+    "tag/r&d/index.html",
+    "tag/ruby/2/index.html",
+    "tag/ruby/3/index.html",
+    "tag/ruby/index.html",
+    "tag/secret/index.html",
+    "tag/中文/index.html"
+  ],
+  "pages": [
+    {
+      "url": "/index.html",
+      "name": ".html",
+      "dir": "/",
+      "path": ".html",
+      "title": "Home",
+      "data": {
+        "layout": "list",
+        "permalink": null,
+        "autogen": null,
+        "autopage": null,
+        "autopages": null,
+        "pagination_info": {
+          "curr_page": 1,
+          "total_pages": 5
+        },
+        "pagination": {
+        }
+      },
+      "paginator": {
+        "per_page": 2,
+        "posts": [
+          "/r&d%20lab/2024/01/10/kilo.html",
+          "/dev/not%C3%ADcias/2024/01/09/juliet.html"
+        ],
+        "total_posts": 10,
+        "total_pages": 5,
+        "page": 1,
+        "page_path": "/index.html",
+        "previous_page": null,
+        "previous_page_path": null,
+        "next_page": 2,
+        "next_page_path": "/2/",
+        "first_page": 1,
+        "first_page_path": "/",
+        "last_page": 5,
+        "last_page_path": "/5/",
+        "page_trail": [
+          {
+            "num": 1,
+            "path": "/index.html",
+            "title": "Home"
+          },
+          {
+            "num": 2,
+            "path": "/2/index.html",
+            "title": "Home | 2 of 5"
+          },
+          {
+            "num": 3,
+            "path": "/3/index.html",
+            "title": "Home | 3 of 5"
+          }
+        ]
+      },
+      "output": "<html><head><title>Home</title></head><body> <ol id=\"items\"><li>/r&d%20lab/2024/01/10/kilo.html</li><li>/dev/not%C3%ADcias/2024/01/09/juliet.html</li></ol> <nav id=\"mm\"> <nav class=\"pagination\" aria-label=\"Pagination\"> <ul> <li><a href=\"#\" class=\"disabled\"><span aria-hidden=\"true\">Previous</span></a></li> <li><a href=\"/\" class=\"disabled current\">1</a></li> <li><a href=\"/2/\">2</a></li> <li><a href=\"/3/\">3</a></li> <li><a href=\"#\" class=\"disabled\">&hellip;</a></li> <li><a href=\"/5/\">5</a></li> <li><a href=\"/2/\">Next</a></li> </ul> </nav> </nav> <nav id=\"chirpy\"> <!-- The paginator for post list on HomePage. --> <nav aria-label=\"Page Navigation\"> <ul class=\"pagination align-items-center mt-4 mb-0\"> <!-- left arrow --> <li class=\"page-item disabled\"> <a class=\"page-link\" href=\"#\" aria-label=\"previous-page\"> <i class=\"fas fa-angle-left\"></i> </a> </li> <!-- page numbers --> <!-- show number --> <li class=\"page-item active\"> <a class=\"page-link\" href=\"/\" >1</a> </li> <!-- show number --> <li class=\"page-item \"> <a class=\"page-link\" href=\"/page2\" >2</a> </li> <!-- show number --> <li class=\"page-item \"> <a class=\"page-link\" href=\"/page3\" >3</a> </li> <!-- hide number --> <li class=\"page-item disabled\"> <span class=\"page-link\">...</span> </li> <!-- show number --> <li class=\"page-item \"> <a class=\"page-link\" href=\"/page5\" >5</a> </li> <!-- mobile pagination --> <li class=\"page-index align-middle\"> <span>1</span> <span class=\"text-muted\">/ 5</span> </li> <!-- right arrow --> <li class=\"page-item \"> <a class=\"page-link\" href=\"/2/\" aria-label=\"next-page\"> <i class=\"fas fa-angle-right\"></i> </a> </li> </ul> </nav> <!-- .pagination --> </nav> <nav id=\"bj\"> <ul class=\"pagination main-pager\"> <li class=\"page-item next\"> <a class=\"page-link\" href=\"https://example.com/2/\"> <span class=\"d-none d-sm-inline-block\">Older Posts</span> <i class=\"fas fa-arrow-right\" alt=\"Older Posts\"></i> </a> </li> </ul> </nav> <div id=\"minima\"> <ul class=\"post-list\"><li> <span class=\"post-meta\">Jan 11, 2024</span> <h3> <a class=\"post-link\" href=\"/hidden-only/2024/01/11/lima.html\"> Lima </a> </h3></li><li> <span class=\"post-meta\">Jan 10, 2024</span> <h3> <a class=\"post-link\" href=\"/r&d%20lab/2024/01/10/kilo.html\"> Kilo </a> </h3></li><li> <span class=\"post-meta\">Jan 9, 2024</span> <h3> <a class=\"post-link\" href=\"/dev/not%C3%ADcias/2024/01/09/juliet.html\"> Juliet </a> </h3></li><li> <span class=\"post-meta\">Jan 8, 2024</span> <h3> <a class=\"post-link\" href=\"/dev/2024/01/08/india.html\"> India </a> </h3></li><li> <span class=\"post-meta\">Jan 7, 2024</span> <h3> <a class=\"post-link\" href=\"/2024/01/07/hotel.html\"> Hotel </a> </h3></li><li> <span class=\"post-meta\">Jan 6, 2024</span> <h3> <a class=\"post-link\" href=\"/news/tech/2024/01/06/golf.html\"> Golf </a> </h3></li><li> <span class=\"post-meta\">Jan 5, 2024</span> <h3> <a class=\"post-link\" href=\"/2024/01/05/foxtrot.html\"> Foxtrot </a> </h3></li><li> <span class=\"post-meta\">Jan 5, 2024</span> <h3> <a class=\"post-link\" href=\"/news/2024/01/05/echo.html\"> Echo </a> </h3></li><li> <span class=\"post-meta\">Jan 4, 2024</span> <h3> <a class=\"post-link\" href=\"/2024/01/04/delta.html\"> Delta </a> </h3></li><li> <span class=\"post-meta\">Jan 3, 2024</span> <h3> <a class=\"post-link\" href=\"/news/2024/01/03/charlie.html\"> Charlie </a> </h3></li><li> <span class=\"post-meta\">Jan 2, 2024</span> <h3> <a class=\"post-link\" href=\"/2024/01/02/bravo.html\"> Bravo </a> </h3></li><li> <span class=\"post-meta\">Jan 1, 2024</span> <h3> <a class=\"post-link\" href=\"/news/2024/01/01/alpha.html\"> Alpha </a> </h3></li></ul> </div> Body. </body></html>"
+    },
+    {
+      "url": "/2/index.html",
+      "name": ".html",
+      "dir": "/2/",
+      "path": ".html",
+      "title": "Home | 2 of 5",
+      "data": {
+        "layout": "list",
+        "permalink": null,
+        "autogen": "jekyll-paginate-v2",
+        "autopage": null,
+        "autopages": null,
+        "pagination_info": {
+          "curr_page": 2,
+          "total_pages": 5
+        },
+        "pagination": {
+        }
+      },
+      "paginator": {
+        "per_page": 2,
+        "posts": [
+          "/dev/2024/01/08/india.html",
+          "/2024/01/07/hotel.html"
+        ],
+        "total_posts": 10,
+        "total_pages": 5,
+        "page": 2,
+        "page_path": "/2/index.html",
+        "previous_page": 1,
+        "previous_page_path": "/",
+        "next_page": 3,
+        "next_page_path": "/3/",
+        "first_page": 1,
+        "first_page_path": "/",
+        "last_page": 5,
+        "last_page_path": "/5/",
+        "page_trail": [
+          {
+            "num": 1,
+            "path": "/index.html",
+            "title": "Home"
+          },
+          {
+            "num": 2,
+            "path": "/2/index.html",
+            "title": "Home | 2 of 5"
+          },
+          {
+            "num": 3,
+            "path": "/3/index.html",
+            "title": "Home | 3 of 5"
+          }
+        ]
+      },
+      "output": "<html><head><title>Home | 2 of 5</title></head><body> <ol id=\"items\"><li>/dev/2024/01/08/india.html</li><li>/2024/01/07/hotel.html</li></ol> <nav id=\"mm\"> <nav class=\"pagination\" aria-label=\"Pagination\"> <ul> <li><a href=\"/\">Previous</a></li> <li><a href=\"/\">1</a></li> <li><a href=\"/2/\" class=\"disabled current\">2</a></li> <li><a href=\"/3/\">3</a></li> <li><a href=\"#\" class=\"disabled\">&hellip;</a></li> <li><a href=\"/5/\">5</a></li> <li><a href=\"/3/\">Next</a></li> </ul> </nav> </nav> <nav id=\"chirpy\"> <!-- The paginator for post list on HomePage. --> <nav aria-label=\"Page Navigation\"> <ul class=\"pagination align-items-center mt-4 mb-0\"> <!-- left arrow --> <li class=\"page-item \"> <a class=\"page-link\" href=\"/\" aria-label=\"previous-page\"> <i class=\"fas fa-angle-left\"></i> </a> </li> <!-- page numbers --> <!-- show number --> <li class=\"page-item \"> <a class=\"page-link\" href=\"/\" >1</a> </li> <!-- show number --> <li class=\"page-item active\"> <a class=\"page-link\" href=\"/page2\" >2</a> </li> <!-- show number --> <li class=\"page-item \"> <a class=\"page-link\" href=\"/page3\" >3</a> </li> <!-- hide number --> <li class=\"page-item disabled\"> <span class=\"page-link\">...</span> </li> <!-- show number --> <li class=\"page-item \"> <a class=\"page-link\" href=\"/page5\" >5</a> </li> <!-- mobile pagination --> <li class=\"page-index align-middle\"> <span>2</span> <span class=\"text-muted\">/ 5</span> </li> <!-- right arrow --> <li class=\"page-item \"> <a class=\"page-link\" href=\"/3/\" aria-label=\"next-page\"> <i class=\"fas fa-angle-right\"></i> </a> </li> </ul> </nav> <!-- .pagination --> </nav> <nav id=\"bj\"> <ul class=\"pagination main-pager\"> <li class=\"page-item previous\"> <a class=\"page-link\" href=\"https://example.com/\"> <i class=\"fas fa-arrow-left\" alt=\"Newer Posts\"></i> <span class=\"d-none d-sm-inline-block\">Newer Posts</span> </a> </li> <li class=\"page-item next\"> <a class=\"page-link\" href=\"https://example.com/3/\"> <span class=\"d-none d-sm-inline-block\">Older Posts</span> <i class=\"fas fa-arrow-right\" alt=\"Older Posts\"></i> </a> </li> </ul> </nav> <div id=\"minima\"> <ul class=\"post-list\"><li> <span class=\"post-meta\">Jan 11, 2024</span> <h3> <a class=\"post-link\" href=\"/hidden-only/2024/01/11/lima.html\"> Lima </a> </h3></li><li> <span class=\"post-meta\">Jan 10, 2024</span> <h3> <a class=\"post-link\" href=\"/r&d%20lab/2024/01/10/kilo.html\"> Kilo </a> </h3></li><li> <span class=\"post-meta\">Jan 9, 2024</span> <h3> <a class=\"post-link\" href=\"/dev/not%C3%ADcias/2024/01/09/juliet.html\"> Juliet </a> </h3></li><li> <span class=\"post-meta\">Jan 8, 2024</span> <h3> <a class=\"post-link\" href=\"/dev/2024/01/08/india.html\"> India </a> </h3></li><li> <span class=\"post-meta\">Jan 7, 2024</span> <h3> <a class=\"post-link\" href=\"/2024/01/07/hotel.html\"> Hotel </a> </h3></li><li> <span class=\"post-meta\">Jan 6, 2024</span> <h3> <a class=\"post-link\" href=\"/news/tech/2024/01/06/golf.html\"> Golf </a> </h3></li><li> <span class=\"post-meta\">Jan 5, 2024</span> <h3> <a class=\"post-link\" href=\"/2024/01/05/foxtrot.html\"> Foxtrot </a> </h3></li><li> <span class=\"post-meta\">Jan 5, 2024</span> <h3> <a class=\"post-link\" href=\"/news/2024/01/05/echo.html\"> Echo </a> </h3></li><li> <span class=\"post-meta\">Jan 4, 2024</span> <h3> <a class=\"post-link\" href=\"/2024/01/04/delta.html\"> Delta </a> </h3></li><li> <span class=\"post-meta\">Jan 3, 2024</span> <h3> <a class=\"post-link\" href=\"/news/2024/01/03/charlie.html\"> Charlie </a> </h3></li><li> <span class=\"post-meta\">Jan 2, 2024</span> <h3> <a class=\"post-link\" href=\"/2024/01/02/bravo.html\"> Bravo </a> </h3></li><li> <span class=\"post-meta\">Jan 1, 2024</span> <h3> <a class=\"post-link\" href=\"/news/2024/01/01/alpha.html\"> Alpha </a> </h3></li></ul> </div> Body. </body></html>"
+    },
+    {
+      "url": "/3/index.html",
+      "name": ".html",
+      "dir": "/3/",
+      "path": ".html",
+      "title": "Home | 3 of 5",
+      "data": {
+        "layout": "list",
+        "permalink": null,
+        "autogen": "jekyll-paginate-v2",
+        "autopage": null,
+        "autopages": null,
+        "pagination_info": {
+          "curr_page": 3,
+          "total_pages": 5
+        },
+        "pagination": {
+        }
+      },
+      "paginator": {
+        "per_page": 2,
+        "posts": [
+          "/news/tech/2024/01/06/golf.html",
+          "/2024/01/05/foxtrot.html"
+        ],
+        "total_posts": 10,
+        "total_pages": 5,
+        "page": 3,
+        "page_path": "/3/index.html",
+        "previous_page": 2,
+        "previous_page_path": "/2/",
+        "next_page": 4,
+        "next_page_path": "/4/",
+        "first_page": 1,
+        "first_page_path": "/",
+        "last_page": 5,
+        "last_page_path": "/5/",
+        "page_trail": [
+          {
+            "num": 2,
+            "path": "/2/index.html",
+            "title": "Home | 2 of 5"
+          },
+          {
+            "num": 3,
+            "path": "/3/index.html",
+            "title": "Home | 3 of 5"
+          },
+          {
+            "num": 4,
+            "path": "/4/index.html",
+            "title": "Home | 4 of 5"
+          }
+        ]
+      },
+      "output": "<html><head><title>Home | 3 of 5</title></head><body> <ol id=\"items\"><li>/news/tech/2024/01/06/golf.html</li><li>/2024/01/05/foxtrot.html</li></ol> <nav id=\"mm\"> <nav class=\"pagination\" aria-label=\"Pagination\"> <ul> <li><a href=\"/2/\">Previous</a></li> <li><a href=\"/\">1</a></li> <li><a href=\"/2/\">2</a></li> <li><a href=\"/3/\" class=\"disabled current\">3</a></li> <li><a href=\"/4/\">4</a></li> <li><a href=\"/5/\">5</a></li> <li><a href=\"/4/\">Next</a></li> </ul> </nav> </nav> <nav id=\"chirpy\"> <!-- The paginator for post list on HomePage. --> <nav aria-label=\"Page Navigation\"> <ul class=\"pagination align-items-center mt-4 mb-0\"> <!-- left arrow --> <li class=\"page-item \"> <a class=\"page-link\" href=\"/2/\" aria-label=\"previous-page\"> <i class=\"fas fa-angle-left\"></i> </a> </li> <!-- page numbers --> <!-- show number --> <li class=\"page-item \"> <a class=\"page-link\" href=\"/\" >1</a> </li> <!-- show number --> <li class=\"page-item \"> <a class=\"page-link\" href=\"/page2\" >2</a> </li> <!-- show number --> <li class=\"page-item active\"> <a class=\"page-link\" href=\"/page3\" >3</a> </li> <!-- show number --> <li class=\"page-item \"> <a class=\"page-link\" href=\"/page4\" >4</a> </li> <!-- show number --> <li class=\"page-item \"> <a class=\"page-link\" href=\"/page5\" >5</a> </li> <!-- mobile pagination --> <li class=\"page-index align-middle\"> <span>3</span> <span class=\"text-muted\">/ 5</span> </li> <!-- right arrow --> <li class=\"page-item \"> <a class=\"page-link\" href=\"/4/\" aria-label=\"next-page\"> <i class=\"fas fa-angle-right\"></i> </a> </li> </ul> </nav> <!-- .pagination --> </nav> <nav id=\"bj\"> <ul class=\"pagination main-pager\"> <li class=\"page-item previous\"> <a class=\"page-link\" href=\"https://example.com/2/\"> <i class=\"fas fa-arrow-left\" alt=\"Newer Posts\"></i> <span class=\"d-none d-sm-inline-block\">Newer Posts</span> </a> </li> <li class=\"page-item next\"> <a class=\"page-link\" href=\"https://example.com/4/\"> <span class=\"d-none d-sm-inline-block\">Older Posts</span> <i class=\"fas fa-arrow-right\" alt=\"Older Posts\"></i> </a> </li> </ul> </nav> <div id=\"minima\"> <ul class=\"post-list\"><li> <span class=\"post-meta\">Jan 11, 2024</span> <h3> <a class=\"post-link\" href=\"/hidden-only/2024/01/11/lima.html\"> Lima </a> </h3></li><li> <span class=\"post-meta\">Jan 10, 2024</span> <h3> <a class=\"post-link\" href=\"/r&d%20lab/2024/01/10/kilo.html\"> Kilo </a> </h3></li><li> <span class=\"post-meta\">Jan 9, 2024</span> <h3> <a class=\"post-link\" href=\"/dev/not%C3%ADcias/2024/01/09/juliet.html\"> Juliet </a> </h3></li><li> <span class=\"post-meta\">Jan 8, 2024</span> <h3> <a class=\"post-link\" href=\"/dev/2024/01/08/india.html\"> India </a> </h3></li><li> <span class=\"post-meta\">Jan 7, 2024</span> <h3> <a class=\"post-link\" href=\"/2024/01/07/hotel.html\"> Hotel </a> </h3></li><li> <span class=\"post-meta\">Jan 6, 2024</span> <h3> <a class=\"post-link\" href=\"/news/tech/2024/01/06/golf.html\"> Golf </a> </h3></li><li> <span class=\"post-meta\">Jan 5, 2024</span> <h3> <a class=\"post-link\" href=\"/2024/01/05/foxtrot.html\"> Foxtrot </a> </h3></li><li> <span class=\"post-meta\">Jan 5, 2024</span> <h3> <a class=\"post-link\" href=\"/news/2024/01/05/echo.html\"> Echo </a> </h3></li><li> <span class=\"post-meta\">Jan 4, 2024</span> <h3> <a class=\"post-link\" href=\"/2024/01/04/delta.html\"> Delta </a> </h3></li><li> <span class=\"post-meta\">Jan 3, 2024</span> <h3> <a class=\"post-link\" href=\"/news/2024/01/03/charlie.html\"> Charlie </a> </h3></li><li> <span class=\"post-meta\">Jan 2, 2024</span> <h3> <a class=\"post-link\" href=\"/2024/01/02/bravo.html\"> Bravo </a> </h3></li><li> <span class=\"post-meta\">Jan 1, 2024</span> <h3> <a class=\"post-link\" href=\"/news/2024/01/01/alpha.html\"> Alpha </a> </h3></li></ul> </div> Body. </body></html>"
+    },
+    {
+      "url": "/4/index.html",
+      "name": ".html",
+      "dir": "/4/",
+      "path": ".html",
+      "title": "Home | 4 of 5",
+      "data": {
+        "layout": "list",
+        "permalink": null,
+        "autogen": "jekyll-paginate-v2",
+        "autopage": null,
+        "autopages": null,
+        "pagination_info": {
+          "curr_page": 4,
+          "total_pages": 5
+        },
+        "pagination": {
+        }
+      },
+      "paginator": {
+        "per_page": 2,
+        "posts": [
+          "/news/2024/01/05/echo.html",
+          "/news/2024/01/03/charlie.html"
+        ],
+        "total_posts": 10,
+        "total_pages": 5,
+        "page": 4,
+        "page_path": "/4/index.html",
+        "previous_page": 3,
+        "previous_page_path": "/3/",
+        "next_page": 5,
+        "next_page_path": "/5/",
+        "first_page": 1,
+        "first_page_path": "/",
+        "last_page": 5,
+        "last_page_path": "/5/",
+        "page_trail": [
+          {
+            "num": 3,
+            "path": "/3/index.html",
+            "title": "Home | 3 of 5"
+          },
+          {
+            "num": 4,
+            "path": "/4/index.html",
+            "title": "Home | 4 of 5"
+          },
+          {
+            "num": 5,
+            "path": "/5/index.html",
+            "title": "Home | 5 of 5"
+          }
+        ]
+      },
+      "output": "<html><head><title>Home | 4 of 5</title></head><body> <ol id=\"items\"><li>/news/2024/01/05/echo.html</li><li>/news/2024/01/03/charlie.html</li></ol> <nav id=\"mm\"> <nav class=\"pagination\" aria-label=\"Pagination\"> <ul> <li><a href=\"/3/\">Previous</a></li> <li><a href=\"/\">1</a></li> <li><a href=\"#\" class=\"disabled\">&hellip;</a></li> <li><a href=\"/3/\">3</a></li> <li><a href=\"/4/\" class=\"disabled current\">4</a></li> <li><a href=\"/5/\">5</a></li> <li><a href=\"/5/\">Next</a></li> </ul> </nav> </nav> <nav id=\"chirpy\"> <!-- The paginator for post list on HomePage. --> <nav aria-label=\"Page Navigation\"> <ul class=\"pagination align-items-center mt-4 mb-0\"> <!-- left arrow --> <li class=\"page-item \"> <a class=\"page-link\" href=\"/3/\" aria-label=\"previous-page\"> <i class=\"fas fa-angle-left\"></i> </a> </li> <!-- page numbers --> <!-- show number --> <li class=\"page-item \"> <a class=\"page-link\" href=\"/\" >1</a> </li> <!-- hide number --> <li class=\"page-item disabled\"> <span class=\"page-link\">...</span> </li> <!-- show number --> <li class=\"page-item \"> <a class=\"page-link\" href=\"/page3\" >3</a> </li> <!-- show number --> <li class=\"page-item active\"> <a class=\"page-link\" href=\"/page4\" >4</a> </li> <!-- show number --> <li class=\"page-item \"> <a class=\"page-link\" href=\"/page5\" >5</a> </li> <!-- mobile pagination --> <li class=\"page-index align-middle\"> <span>4</span> <span class=\"text-muted\">/ 5</span> </li> <!-- right arrow --> <li class=\"page-item \"> <a class=\"page-link\" href=\"/5/\" aria-label=\"next-page\"> <i class=\"fas fa-angle-right\"></i> </a> </li> </ul> </nav> <!-- .pagination --> </nav> <nav id=\"bj\"> <ul class=\"pagination main-pager\"> <li class=\"page-item previous\"> <a class=\"page-link\" href=\"https://example.com/3/\"> <i class=\"fas fa-arrow-left\" alt=\"Newer Posts\"></i> <span class=\"d-none d-sm-inline-block\">Newer Posts</span> </a> </li> <li class=\"page-item next\"> <a class=\"page-link\" href=\"https://example.com/5/\"> <span class=\"d-none d-sm-inline-block\">Older Posts</span> <i class=\"fas fa-arrow-right\" alt=\"Older Posts\"></i> </a> </li> </ul> </nav> <div id=\"minima\"> <ul class=\"post-list\"><li> <span class=\"post-meta\">Jan 11, 2024</span> <h3> <a class=\"post-link\" href=\"/hidden-only/2024/01/11/lima.html\"> Lima </a> </h3></li><li> <span class=\"post-meta\">Jan 10, 2024</span> <h3> <a class=\"post-link\" href=\"/r&d%20lab/2024/01/10/kilo.html\"> Kilo </a> </h3></li><li> <span class=\"post-meta\">Jan 9, 2024</span> <h3> <a class=\"post-link\" href=\"/dev/not%C3%ADcias/2024/01/09/juliet.html\"> Juliet </a> </h3></li><li> <span class=\"post-meta\">Jan 8, 2024</span> <h3> <a class=\"post-link\" href=\"/dev/2024/01/08/india.html\"> India </a> </h3></li><li> <span class=\"post-meta\">Jan 7, 2024</span> <h3> <a class=\"post-link\" href=\"/2024/01/07/hotel.html\"> Hotel </a> </h3></li><li> <span class=\"post-meta\">Jan 6, 2024</span> <h3> <a class=\"post-link\" href=\"/news/tech/2024/01/06/golf.html\"> Golf </a> </h3></li><li> <span class=\"post-meta\">Jan 5, 2024</span> <h3> <a class=\"post-link\" href=\"/2024/01/05/foxtrot.html\"> Foxtrot </a> </h3></li><li> <span class=\"post-meta\">Jan 5, 2024</span> <h3> <a class=\"post-link\" href=\"/news/2024/01/05/echo.html\"> Echo </a> </h3></li><li> <span class=\"post-meta\">Jan 4, 2024</span> <h3> <a class=\"post-link\" href=\"/2024/01/04/delta.html\"> Delta </a> </h3></li><li> <span class=\"post-meta\">Jan 3, 2024</span> <h3> <a class=\"post-link\" href=\"/news/2024/01/03/charlie.html\"> Charlie </a> </h3></li><li> <span class=\"post-meta\">Jan 2, 2024</span> <h3> <a class=\"post-link\" href=\"/2024/01/02/bravo.html\"> Bravo </a> </h3></li><li> <span class=\"post-meta\">Jan 1, 2024</span> <h3> <a class=\"post-link\" href=\"/news/2024/01/01/alpha.html\"> Alpha </a> </h3></li></ul> </div> Body. </body></html>"
+    },
+    {
+      "url": "/5/index.html",
+      "name": ".html",
+      "dir": "/5/",
+      "path": ".html",
+      "title": "Home | 5 of 5",
+      "data": {
+        "layout": "list",
+        "permalink": null,
+        "autogen": "jekyll-paginate-v2",
+        "autopage": null,
+        "autopages": null,
+        "pagination_info": {
+          "curr_page": 5,
+          "total_pages": 5
+        },
+        "pagination": {
+        }
+      },
+      "paginator": {
+        "per_page": 2,
+        "posts": [
+          "/2024/01/02/bravo.html",
+          "/news/2024/01/01/alpha.html"
+        ],
+        "total_posts": 10,
+        "total_pages": 5,
+        "page": 5,
+        "page_path": "/5/index.html",
+        "previous_page": 4,
+        "previous_page_path": "/4/",
+        "next_page": null,
+        "next_page_path": null,
+        "first_page": 1,
+        "first_page_path": "/",
+        "last_page": 5,
+        "last_page_path": "/5/",
+        "page_trail": [
+          {
+            "num": 3,
+            "path": "/3/index.html",
+            "title": "Home | 3 of 5"
+          },
+          {
+            "num": 4,
+            "path": "/4/index.html",
+            "title": "Home | 4 of 5"
+          },
+          {
+            "num": 5,
+            "path": "/5/index.html",
+            "title": "Home | 5 of 5"
+          }
+        ]
+      },
+      "output": "<html><head><title>Home | 5 of 5</title></head><body> <ol id=\"items\"><li>/2024/01/02/bravo.html</li><li>/news/2024/01/01/alpha.html</li></ol> <nav id=\"mm\"> <nav class=\"pagination\" aria-label=\"Pagination\"> <ul> <li><a href=\"/4/\">Previous</a></li> <li><a href=\"/\">1</a></li> <li><a href=\"#\" class=\"disabled\">&hellip;</a></li> <li><a href=\"/3/\">3</a></li> <li><a href=\"/4/\">4</a></li> <li><a href=\"/5/\" class=\"disabled current\">5</a></li> <li><a href=\"#\" class=\"disabled\"><span aria-hidden=\"true\">Next</span></a></li> </ul> </nav> </nav> <nav id=\"chirpy\"> <!-- The paginator for post list on HomePage. --> <nav aria-label=\"Page Navigation\"> <ul class=\"pagination align-items-center mt-4 mb-0\"> <!-- left arrow --> <li class=\"page-item \"> <a class=\"page-link\" href=\"/4/\" aria-label=\"previous-page\"> <i class=\"fas fa-angle-left\"></i> </a> </li> <!-- page numbers --> <!-- show number --> <li class=\"page-item \"> <a class=\"page-link\" href=\"/\" >1</a> </li> <!-- hide number --> <li class=\"page-item disabled\"> <span class=\"page-link\">...</span> </li> <!-- show number --> <li class=\"page-item \"> <a class=\"page-link\" href=\"/page3\" >3</a> </li> <!-- show number --> <li class=\"page-item \"> <a class=\"page-link\" href=\"/page4\" >4</a> </li> <!-- show number --> <li class=\"page-item active\"> <a class=\"page-link\" href=\"/page5\" >5</a> </li> <!-- mobile pagination --> <li class=\"page-index align-middle\"> <span>5</span> <span class=\"text-muted\">/ 5</span> </li> <!-- right arrow --> <li class=\"page-item disabled\"> <a class=\"page-link\" href=\"#\" aria-label=\"next-page\"> <i class=\"fas fa-angle-right\"></i> </a> </li> </ul> </nav> <!-- .pagination --> </nav> <nav id=\"bj\"> <ul class=\"pagination main-pager\"> <li class=\"page-item previous\"> <a class=\"page-link\" href=\"https://example.com/4/\"> <i class=\"fas fa-arrow-left\" alt=\"Newer Posts\"></i> <span class=\"d-none d-sm-inline-block\">Newer Posts</span> </a> </li> </ul> </nav> <div id=\"minima\"> <ul class=\"post-list\"><li> <span class=\"post-meta\">Jan 11, 2024</span> <h3> <a class=\"post-link\" href=\"/hidden-only/2024/01/11/lima.html\"> Lima </a> </h3></li><li> <span class=\"post-meta\">Jan 10, 2024</span> <h3> <a class=\"post-link\" href=\"/r&d%20lab/2024/01/10/kilo.html\"> Kilo </a> </h3></li><li> <span class=\"post-meta\">Jan 9, 2024</span> <h3> <a class=\"post-link\" href=\"/dev/not%C3%ADcias/2024/01/09/juliet.html\"> Juliet </a> </h3></li><li> <span class=\"post-meta\">Jan 8, 2024</span> <h3> <a class=\"post-link\" href=\"/dev/2024/01/08/india.html\"> India </a> </h3></li><li> <span class=\"post-meta\">Jan 7, 2024</span> <h3> <a class=\"post-link\" href=\"/2024/01/07/hotel.html\"> Hotel </a> </h3></li><li> <span class=\"post-meta\">Jan 6, 2024</span> <h3> <a class=\"post-link\" href=\"/news/tech/2024/01/06/golf.html\"> Golf </a> </h3></li><li> <span class=\"post-meta\">Jan 5, 2024</span> <h3> <a class=\"post-link\" href=\"/2024/01/05/foxtrot.html\"> Foxtrot </a> </h3></li><li> <span class=\"post-meta\">Jan 5, 2024</span> <h3> <a class=\"post-link\" href=\"/news/2024/01/05/echo.html\"> Echo </a> </h3></li><li> <span class=\"post-meta\">Jan 4, 2024</span> <h3> <a class=\"post-link\" href=\"/2024/01/04/delta.html\"> Delta </a> </h3></li><li> <span class=\"post-meta\">Jan 3, 2024</span> <h3> <a class=\"post-link\" href=\"/news/2024/01/03/charlie.html\"> Charlie </a> </h3></li><li> <span class=\"post-meta\">Jan 2, 2024</span> <h3> <a class=\"post-link\" href=\"/2024/01/02/bravo.html\"> Bravo </a> </h3></li><li> <span class=\"post-meta\">Jan 1, 2024</span> <h3> <a class=\"post-link\" href=\"/news/2024/01/01/alpha.html\"> Alpha </a> </h3></li></ul> </div> Body. </body></html>"
+    },
+    {
+      "url": "/tag/ruby/index.html",
+      "name": ".html",
+      "dir": "/tag/ruby/",
+      "path": ".html",
+      "title": "Posts tagged with ruby",
+      "data": {
+        "layout": "autopage_tags",
+        "permalink": "/tag/ruby/index.html",
+        "autogen": null,
+        "autopage": {
+          "layout_path": "_layouts/autopage_tags.html",
+          "display_name": "ruby"
+        },
+        "autopages": {
+          "layout_path": "_layouts/autopage_tags.html",
+          "display_name": "ruby"
+        },
+        "pagination_info": {
+          "curr_page": 1,
+          "total_pages": 3
+        },
+        "pagination": {
+          "tag": "ruby",
+          "collection": "posts"
+        }
+      },
+      "paginator": {
+        "per_page": 2,
+        "posts": [
+          "/dev/not%C3%ADcias/2024/01/09/juliet.html",
+          "/2024/01/07/hotel.html"
+        ],
+        "total_posts": 5,
+        "total_pages": 3,
+        "page": 1,
+        "page_path": "/tag/ruby/index.html",
+        "previous_page": null,
+        "previous_page_path": null,
+        "next_page": 2,
+        "next_page_path": "/tag/ruby/2/",
+        "first_page": 1,
+        "first_page_path": "/tag/ruby/",
+        "last_page": 3,
+        "last_page_path": "/tag/ruby/3/",
+        "page_trail": [
+          {
+            "num": 1,
+            "path": "/tag/ruby/index.html",
+            "title": "Posts tagged with ruby"
+          },
+          {
+            "num": 2,
+            "path": "/tag/ruby/2/index.html",
+            "title": "Posts tagged with ruby | 2 of 3"
+          },
+          {
+            "num": 3,
+            "path": "/tag/ruby/3/index.html",
+            "title": "Posts tagged with ruby | 3 of 3"
+          }
+        ]
+      },
+      "output": "<html><head><title>Posts tagged with ruby</title></head><body><!-- Just some nice to have styles for the pager buttons --> <style> ul.pager { text-align: center; list-style: none; } ul.pager li {display: inline;border: 1px solid black; padding: 10px; margin: 5px;} </style> <div class=\"home\"> <h1 class=\"page-heading\">AutoPage for Tag <b>ruby</b> Page 1 of 3</h1> This page is automagically created and paginated for each tag available in the posts on this site <ul class=\"post-list\"> <!-- Here is the main paginator logic called. All calls to site.posts should be replaced by paginator.posts --> <li> <span class=\"post-meta\">Jan 9, 2024 | posts<br>Tags: RubyPaixão中文</span> <h2> <a class=\"post-link\" href=\"/dev/not%C3%ADcias/2024/01/09/juliet.html\">Juliet</a> </h2> </li> <li> <span class=\"post-meta\">Jan 7, 2024 | posts<br>Tags: ruby</span> <h2> <a class=\"post-link\" href=\"/2024/01/07/hotel.html\">Hotel</a> </h2> </li> </ul> <!-- Showing buttons to move to the next and to the previous list of posts (pager buttons). --> <ul class=\"pager\"> <li class=\"next\"> <a href=\"/tag/ruby/2/\">Older Posts &rarr;</a> </li> </ul> <p class=\"rss-subscribe\">subscribe <a href=\"/feed.xml\">via RSS</a></p> </div></body></html>"
+    },
+    {
+      "url": "/tag/ruby/2/index.html",
+      "name": ".html",
+      "dir": "/tag/ruby/2/",
+      "path": ".html",
+      "title": "Posts tagged with ruby | 2 of 3",
+      "data": {
+        "layout": "autopage_tags",
+        "permalink": "/tag/ruby/2/index.html",
+        "autogen": "jekyll-paginate-v2",
+        "autopage": {
+          "layout_path": "_layouts/autopage_tags.html",
+          "display_name": "ruby"
+        },
+        "autopages": {
+          "layout_path": "_layouts/autopage_tags.html",
+          "display_name": "ruby"
+        },
+        "pagination_info": {
+          "curr_page": 2,
+          "total_pages": 3
+        },
+        "pagination": {
+          "tag": "ruby",
+          "collection": "posts"
+        }
+      },
+      "paginator": {
+        "per_page": 2,
+        "posts": [
+          "/2024/01/05/foxtrot.html",
+          "/news/2024/01/03/charlie.html"
+        ],
+        "total_posts": 5,
+        "total_pages": 3,
+        "page": 2,
+        "page_path": "/tag/ruby/2/index.html",
+        "previous_page": 1,
+        "previous_page_path": "/tag/ruby/",
+        "next_page": 3,
+        "next_page_path": "/tag/ruby/3/",
+        "first_page": 1,
+        "first_page_path": "/tag/ruby/",
+        "last_page": 3,
+        "last_page_path": "/tag/ruby/3/",
+        "page_trail": [
+          {
+            "num": 1,
+            "path": "/tag/ruby/index.html",
+            "title": "Posts tagged with ruby"
+          },
+          {
+            "num": 2,
+            "path": "/tag/ruby/2/index.html",
+            "title": "Posts tagged with ruby | 2 of 3"
+          },
+          {
+            "num": 3,
+            "path": "/tag/ruby/3/index.html",
+            "title": "Posts tagged with ruby | 3 of 3"
+          }
+        ]
+      },
+      "output": "<html><head><title>Posts tagged with ruby | 2 of 3</title></head><body><!-- Just some nice to have styles for the pager buttons --> <style> ul.pager { text-align: center; list-style: none; } ul.pager li {display: inline;border: 1px solid black; padding: 10px; margin: 5px;} </style> <div class=\"home\"> <h1 class=\"page-heading\">AutoPage for Tag <b>ruby</b> Page 2 of 3</h1> This page is automagically created and paginated for each tag available in the posts on this site <ul class=\"post-list\"> <!-- Here is the main paginator logic called. All calls to site.posts should be replaced by paginator.posts --> <li> <span class=\"post-meta\">Jan 5, 2024 | posts<br>Tags: ruby</span> <h2> <a class=\"post-link\" href=\"/2024/01/05/foxtrot.html\">Foxtrot</a> </h2> </li> <li> <span class=\"post-meta\">Jan 3, 2024 | posts<br>Tags: rubygo</span> <h2> <a class=\"post-link\" href=\"/news/2024/01/03/charlie.html\">Charlie</a> </h2> </li> </ul> <!-- Showing buttons to move to the next and to the previous list of posts (pager buttons). --> <ul class=\"pager\"> <li class=\"previous\"> <a href=\"/tag/ruby/\">&larr; Newer Posts</a> </li> <li class=\"next\"> <a href=\"/tag/ruby/3/\">Older Posts &rarr;</a> </li> </ul> <p class=\"rss-subscribe\">subscribe <a href=\"/feed.xml\">via RSS</a></p> </div></body></html>"
+    },
+    {
+      "url": "/tag/ruby/3/index.html",
+      "name": ".html",
+      "dir": "/tag/ruby/3/",
+      "path": ".html",
+      "title": "Posts tagged with ruby | 3 of 3",
+      "data": {
+        "layout": "autopage_tags",
+        "permalink": "/tag/ruby/3/index.html",
+        "autogen": "jekyll-paginate-v2",
+        "autopage": {
+          "layout_path": "_layouts/autopage_tags.html",
+          "display_name": "ruby"
+        },
+        "autopages": {
+          "layout_path": "_layouts/autopage_tags.html",
+          "display_name": "ruby"
+        },
+        "pagination_info": {
+          "curr_page": 3,
+          "total_pages": 3
+        },
+        "pagination": {
+          "tag": "ruby",
+          "collection": "posts"
+        }
+      },
+      "paginator": {
+        "per_page": 2,
+        "posts": [
+          "/news/2024/01/01/alpha.html"
+        ],
+        "total_posts": 5,
+        "total_pages": 3,
+        "page": 3,
+        "page_path": "/tag/ruby/3/index.html",
+        "previous_page": 2,
+        "previous_page_path": "/tag/ruby/2/",
+        "next_page": null,
+        "next_page_path": null,
+        "first_page": 1,
+        "first_page_path": "/tag/ruby/",
+        "last_page": 3,
+        "last_page_path": "/tag/ruby/3/",
+        "page_trail": [
+          {
+            "num": 1,
+            "path": "/tag/ruby/index.html",
+            "title": "Posts tagged with ruby"
+          },
+          {
+            "num": 2,
+            "path": "/tag/ruby/2/index.html",
+            "title": "Posts tagged with ruby | 2 of 3"
+          },
+          {
+            "num": 3,
+            "path": "/tag/ruby/3/index.html",
+            "title": "Posts tagged with ruby | 3 of 3"
+          }
+        ]
+      },
+      "output": "<html><head><title>Posts tagged with ruby | 3 of 3</title></head><body><!-- Just some nice to have styles for the pager buttons --> <style> ul.pager { text-align: center; list-style: none; } ul.pager li {display: inline;border: 1px solid black; padding: 10px; margin: 5px;} </style> <div class=\"home\"> <h1 class=\"page-heading\">AutoPage for Tag <b>ruby</b> Page 3 of 3</h1> This page is automagically created and paginated for each tag available in the posts on this site <ul class=\"post-list\"> <!-- Here is the main paginator logic called. All calls to site.posts should be replaced by paginator.posts --> <li> <span class=\"post-meta\">Jan 1, 2024 | posts<br>Tags: ruby</span> <h2> <a class=\"post-link\" href=\"/news/2024/01/01/alpha.html\">Alpha</a> </h2> </li> </ul> <!-- Showing buttons to move to the next and to the previous list of posts (pager buttons). --> <ul class=\"pager\"> <li class=\"previous\"> <a href=\"/tag/ruby/2/\">&larr; Newer Posts</a> </li> </ul> <p class=\"rss-subscribe\">subscribe <a href=\"/feed.xml\">via RSS</a></p> </div></body></html>"
+    },
+    {
+      "url": "/tag/go/index.html",
+      "name": ".html",
+      "dir": "/tag/go/",
+      "path": ".html",
+      "title": "Posts tagged with go",
+      "data": {
+        "layout": "autopage_tags",
+        "permalink": "/tag/go/index.html",
+        "autogen": null,
+        "autopage": {
+          "layout_path": "_layouts/autopage_tags.html",
+          "display_name": "go"
+        },
+        "autopages": {
+          "layout_path": "_layouts/autopage_tags.html",
+          "display_name": "go"
+        },
+        "pagination_info": {
+          "curr_page": 1,
+          "total_pages": 1
+        },
+        "pagination": {
+          "tag": "go",
+          "collection": "posts"
+        }
+      },
+      "paginator": {
+        "per_page": 2,
+        "posts": [
+          "/news/2024/01/03/charlie.html",
+          "/2024/01/02/bravo.html"
+        ],
+        "total_posts": 2,
+        "total_pages": 1,
+        "page": 1,
+        "page_path": "/tag/go/index.html",
+        "previous_page": null,
+        "previous_page_path": null,
+        "next_page": null,
+        "next_page_path": null,
+        "first_page": 1,
+        "first_page_path": "/tag/go/",
+        "last_page": 1,
+        "last_page_path": "/tag/go/1/",
+        "page_trail": null
+      },
+      "output": "<html><head><title>Posts tagged with go</title></head><body><!-- Just some nice to have styles for the pager buttons --> <style> ul.pager { text-align: center; list-style: none; } ul.pager li {display: inline;border: 1px solid black; padding: 10px; margin: 5px;} </style> <div class=\"home\"> <h1 class=\"page-heading\">AutoPage for Tag <b>go</b> Page 1 of 1</h1> This page is automagically created and paginated for each tag available in the posts on this site <ul class=\"post-list\"> <!-- Here is the main paginator logic called. All calls to site.posts should be replaced by paginator.posts --> <li> <span class=\"post-meta\">Jan 3, 2024 | posts<br>Tags: rubygo</span> <h2> <a class=\"post-link\" href=\"/news/2024/01/03/charlie.html\">Charlie</a> </h2> </li> <li> <span class=\"post-meta\">Jan 2, 2024 | posts<br>Tags: go</span> <h2> <a class=\"post-link\" href=\"/2024/01/02/bravo.html\">Bravo</a> </h2> </li> </ul> <!-- Showing buttons to move to the next and to the previous list of posts (pager buttons). --> <p class=\"rss-subscribe\">subscribe <a href=\"/feed.xml\">via RSS</a></p> </div></body></html>"
+    },
+    {
+      "url": "/tag/c++/index.html",
+      "name": ".html",
+      "dir": "/tag/c++/",
+      "path": ".html",
+      "title": "Posts tagged with c++",
+      "data": {
+        "layout": "autopage_tags",
+        "permalink": "/tag/c++/index.html",
+        "autogen": null,
+        "autopage": {
+          "layout_path": "_layouts/autopage_tags.html",
+          "display_name": "C++"
+        },
+        "autopages": {
+          "layout_path": "_layouts/autopage_tags.html",
+          "display_name": "C++"
+        },
+        "pagination_info": {
+          "curr_page": 1,
+          "total_pages": 1
+        },
+        "pagination": {
+          "tag": "c++",
+          "collection": "posts"
+        }
+      },
+      "paginator": {
+        "per_page": 2,
+        "posts": [
+          "/r&d%20lab/2024/01/10/kilo.html",
+          "/dev/2024/01/08/india.html"
+        ],
+        "total_posts": 2,
+        "total_pages": 1,
+        "page": 1,
+        "page_path": "/tag/c++/index.html",
+        "previous_page": null,
+        "previous_page_path": null,
+        "next_page": null,
+        "next_page_path": null,
+        "first_page": 1,
+        "first_page_path": "/tag/c++/",
+        "last_page": 1,
+        "last_page_path": "/tag/c++/1/",
+        "page_trail": null
+      },
+      "output": "<html><head><title>Posts tagged with c++</title></head><body><!-- Just some nice to have styles for the pager buttons --> <style> ul.pager { text-align: center; list-style: none; } ul.pager li {display: inline;border: 1px solid black; padding: 10px; margin: 5px;} </style> <div class=\"home\"> <h1 class=\"page-heading\">AutoPage for Tag <b>C++</b> Page 1 of 1</h1> This page is automagically created and paginated for each tag available in the posts on this site <ul class=\"post-list\"> <!-- Here is the main paginator logic called. All calls to site.posts should be replaced by paginator.posts --> <li> <span class=\"post-meta\">Jan 10, 2024 | posts<br>Tags: machine learningC#c++</span> <h2> <a class=\"post-link\" href=\"/r&d%20lab/2024/01/10/kilo.html\">Kilo</a> </h2> </li> <li> <span class=\"post-meta\">Jan 8, 2024 | posts<br>Tags: C++R&D</span> <h2> <a class=\"post-link\" href=\"/dev/2024/01/08/india.html\">India</a> </h2> </li> </ul> <!-- Showing buttons to move to the next and to the previous list of posts (pager buttons). --> <p class=\"rss-subscribe\">subscribe <a href=\"/feed.xml\">via RSS</a></p> </div></body></html>"
+    },
+    {
+      "url": "/tag/r&d/index.html",
+      "name": ".html",
+      "dir": "/tag/r&d/",
+      "path": ".html",
+      "title": "Posts tagged with r&d",
+      "data": {
+        "layout": "autopage_tags",
+        "permalink": "/tag/r&d/index.html",
+        "autogen": null,
+        "autopage": {
+          "layout_path": "_layouts/autopage_tags.html",
+          "display_name": "R&D"
+        },
+        "autopages": {
+          "layout_path": "_layouts/autopage_tags.html",
+          "display_name": "R&D"
+        },
+        "pagination_info": {
+          "curr_page": 1,
+          "total_pages": 1
+        },
+        "pagination": {
+          "tag": "r&d",
+          "collection": "posts"
+        }
+      },
+      "paginator": {
+        "per_page": 2,
+        "posts": [
+          "/dev/2024/01/08/india.html"
+        ],
+        "total_posts": 1,
+        "total_pages": 1,
+        "page": 1,
+        "page_path": "/tag/r&d/index.html",
+        "previous_page": null,
+        "previous_page_path": null,
+        "next_page": null,
+        "next_page_path": null,
+        "first_page": 1,
+        "first_page_path": "/tag/r&d/",
+        "last_page": 1,
+        "last_page_path": "/tag/r&d/1/",
+        "page_trail": null
+      },
+      "output": "<html><head><title>Posts tagged with r&d</title></head><body><!-- Just some nice to have styles for the pager buttons --> <style> ul.pager { text-align: center; list-style: none; } ul.pager li {display: inline;border: 1px solid black; padding: 10px; margin: 5px;} </style> <div class=\"home\"> <h1 class=\"page-heading\">AutoPage for Tag <b>R&D</b> Page 1 of 1</h1> This page is automagically created and paginated for each tag available in the posts on this site <ul class=\"post-list\"> <!-- Here is the main paginator logic called. All calls to site.posts should be replaced by paginator.posts --> <li> <span class=\"post-meta\">Jan 8, 2024 | posts<br>Tags: C++R&D</span> <h2> <a class=\"post-link\" href=\"/dev/2024/01/08/india.html\">India</a> </h2> </li> </ul> <!-- Showing buttons to move to the next and to the previous list of posts (pager buttons). --> <p class=\"rss-subscribe\">subscribe <a href=\"/feed.xml\">via RSS</a></p> </div></body></html>"
+    },
+    {
+      "url": "/tag/paixão/index.html",
+      "name": ".html",
+      "dir": "/tag/paixão/",
+      "path": ".html",
+      "title": "Posts tagged with paixão",
+      "data": {
+        "layout": "autopage_tags",
+        "permalink": "/tag/paixão/index.html",
+        "autogen": null,
+        "autopage": {
+          "layout_path": "_layouts/autopage_tags.html",
+          "display_name": "Paixão"
+        },
+        "autopages": {
+          "layout_path": "_layouts/autopage_tags.html",
+          "display_name": "Paixão"
+        },
+        "pagination_info": {
+          "curr_page": 1,
+          "total_pages": 1
+        },
+        "pagination": {
+          "tag": "paixão",
+          "collection": "posts"
+        }
+      },
+      "paginator": {
+        "per_page": 2,
+        "posts": [
+          "/dev/not%C3%ADcias/2024/01/09/juliet.html"
+        ],
+        "total_posts": 1,
+        "total_pages": 1,
+        "page": 1,
+        "page_path": "/tag/paixão/index.html",
+        "previous_page": null,
+        "previous_page_path": null,
+        "next_page": null,
+        "next_page_path": null,
+        "first_page": 1,
+        "first_page_path": "/tag/paixão/",
+        "last_page": 1,
+        "last_page_path": "/tag/paixão/1/",
+        "page_trail": null
+      },
+      "output": "<html><head><title>Posts tagged with paixão</title></head><body><!-- Just some nice to have styles for the pager buttons --> <style> ul.pager { text-align: center; list-style: none; } ul.pager li {display: inline;border: 1px solid black; padding: 10px; margin: 5px;} </style> <div class=\"home\"> <h1 class=\"page-heading\">AutoPage for Tag <b>Paixão</b> Page 1 of 1</h1> This page is automagically created and paginated for each tag available in the posts on this site <ul class=\"post-list\"> <!-- Here is the main paginator logic called. All calls to site.posts should be replaced by paginator.posts --> <li> <span class=\"post-meta\">Jan 9, 2024 | posts<br>Tags: RubyPaixão中文</span> <h2> <a class=\"post-link\" href=\"/dev/not%C3%ADcias/2024/01/09/juliet.html\">Juliet</a> </h2> </li> </ul> <!-- Showing buttons to move to the next and to the previous list of posts (pager buttons). --> <p class=\"rss-subscribe\">subscribe <a href=\"/feed.xml\">via RSS</a></p> </div></body></html>"
+    },
+    {
+      "url": "/tag/中文/index.html",
+      "name": ".html",
+      "dir": "/tag/中文/",
+      "path": ".html",
+      "title": "Posts tagged with 中文",
+      "data": {
+        "layout": "autopage_tags",
+        "permalink": "/tag/中文/index.html",
+        "autogen": null,
+        "autopage": {
+          "layout_path": "_layouts/autopage_tags.html",
+          "display_name": "中文"
+        },
+        "autopages": {
+          "layout_path": "_layouts/autopage_tags.html",
+          "display_name": "中文"
+        },
+        "pagination_info": {
+          "curr_page": 1,
+          "total_pages": 1
+        },
+        "pagination": {
+          "tag": "中文",
+          "collection": "posts"
+        }
+      },
+      "paginator": {
+        "per_page": 2,
+        "posts": [
+          "/dev/not%C3%ADcias/2024/01/09/juliet.html"
+        ],
+        "total_posts": 1,
+        "total_pages": 1,
+        "page": 1,
+        "page_path": "/tag/中文/index.html",
+        "previous_page": null,
+        "previous_page_path": null,
+        "next_page": null,
+        "next_page_path": null,
+        "first_page": 1,
+        "first_page_path": "/tag/中文/",
+        "last_page": 1,
+        "last_page_path": "/tag/中文/1/",
+        "page_trail": null
+      },
+      "output": "<html><head><title>Posts tagged with 中文</title></head><body><!-- Just some nice to have styles for the pager buttons --> <style> ul.pager { text-align: center; list-style: none; } ul.pager li {display: inline;border: 1px solid black; padding: 10px; margin: 5px;} </style> <div class=\"home\"> <h1 class=\"page-heading\">AutoPage for Tag <b>中文</b> Page 1 of 1</h1> This page is automagically created and paginated for each tag available in the posts on this site <ul class=\"post-list\"> <!-- Here is the main paginator logic called. All calls to site.posts should be replaced by paginator.posts --> <li> <span class=\"post-meta\">Jan 9, 2024 | posts<br>Tags: RubyPaixão中文</span> <h2> <a class=\"post-link\" href=\"/dev/not%C3%ADcias/2024/01/09/juliet.html\">Juliet</a> </h2> </li> </ul> <!-- Showing buttons to move to the next and to the previous list of posts (pager buttons). --> <p class=\"rss-subscribe\">subscribe <a href=\"/feed.xml\">via RSS</a></p> </div></body></html>"
+    },
+    {
+      "url": "/tag/machine learning/index.html",
+      "name": ".html",
+      "dir": "/tag/machine learning/",
+      "path": ".html",
+      "title": "Posts tagged with machine learning",
+      "data": {
+        "layout": "autopage_tags",
+        "permalink": "/tag/machine learning/index.html",
+        "autogen": null,
+        "autopage": {
+          "layout_path": "_layouts/autopage_tags.html",
+          "display_name": "machine learning"
+        },
+        "autopages": {
+          "layout_path": "_layouts/autopage_tags.html",
+          "display_name": "machine learning"
+        },
+        "pagination_info": {
+          "curr_page": 1,
+          "total_pages": 1
+        },
+        "pagination": {
+          "tag": "machine learning",
+          "collection": "posts"
+        }
+      },
+      "paginator": {
+        "per_page": 2,
+        "posts": [
+          "/r&d%20lab/2024/01/10/kilo.html"
+        ],
+        "total_posts": 1,
+        "total_pages": 1,
+        "page": 1,
+        "page_path": "/tag/machine learning/index.html",
+        "previous_page": null,
+        "previous_page_path": null,
+        "next_page": null,
+        "next_page_path": null,
+        "first_page": 1,
+        "first_page_path": "/tag/machine learning/",
+        "last_page": 1,
+        "last_page_path": "/tag/machine learning/1/",
+        "page_trail": null
+      },
+      "output": "<html><head><title>Posts tagged with machine learning</title></head><body><!-- Just some nice to have styles for the pager buttons --> <style> ul.pager { text-align: center; list-style: none; } ul.pager li {display: inline;border: 1px solid black; padding: 10px; margin: 5px;} </style> <div class=\"home\"> <h1 class=\"page-heading\">AutoPage for Tag <b>machine learning</b> Page 1 of 1</h1> This page is automagically created and paginated for each tag available in the posts on this site <ul class=\"post-list\"> <!-- Here is the main paginator logic called. All calls to site.posts should be replaced by paginator.posts --> <li> <span class=\"post-meta\">Jan 10, 2024 | posts<br>Tags: machine learningC#c++</span> <h2> <a class=\"post-link\" href=\"/r&d%20lab/2024/01/10/kilo.html\">Kilo</a> </h2> </li> </ul> <!-- Showing buttons to move to the next and to the previous list of posts (pager buttons). --> <p class=\"rss-subscribe\">subscribe <a href=\"/feed.xml\">via RSS</a></p> </div></body></html>"
+    },
+    {
+      "url": "/tag/c#/index.html",
+      "name": ".html",
+      "dir": "/tag/c#/",
+      "path": ".html",
+      "title": "Posts tagged with c#",
+      "data": {
+        "layout": "autopage_tags",
+        "permalink": "/tag/c#/index.html",
+        "autogen": null,
+        "autopage": {
+          "layout_path": "_layouts/autopage_tags.html",
+          "display_name": "C#"
+        },
+        "autopages": {
+          "layout_path": "_layouts/autopage_tags.html",
+          "display_name": "C#"
+        },
+        "pagination_info": {
+          "curr_page": 1,
+          "total_pages": 1
+        },
+        "pagination": {
+          "tag": "c#",
+          "collection": "posts"
+        }
+      },
+      "paginator": {
+        "per_page": 2,
+        "posts": [
+          "/r&d%20lab/2024/01/10/kilo.html"
+        ],
+        "total_posts": 1,
+        "total_pages": 1,
+        "page": 1,
+        "page_path": "/tag/c#/index.html",
+        "previous_page": null,
+        "previous_page_path": null,
+        "next_page": null,
+        "next_page_path": null,
+        "first_page": 1,
+        "first_page_path": "/tag/c#/",
+        "last_page": 1,
+        "last_page_path": "/tag/c#/1/",
+        "page_trail": null
+      },
+      "output": "<html><head><title>Posts tagged with c#</title></head><body><!-- Just some nice to have styles for the pager buttons --> <style> ul.pager { text-align: center; list-style: none; } ul.pager li {display: inline;border: 1px solid black; padding: 10px; margin: 5px;} </style> <div class=\"home\"> <h1 class=\"page-heading\">AutoPage for Tag <b>C#</b> Page 1 of 1</h1> This page is automagically created and paginated for each tag available in the posts on this site <ul class=\"post-list\"> <!-- Here is the main paginator logic called. All calls to site.posts should be replaced by paginator.posts --> <li> <span class=\"post-meta\">Jan 10, 2024 | posts<br>Tags: machine learningC#c++</span> <h2> <a class=\"post-link\" href=\"/r&d%20lab/2024/01/10/kilo.html\">Kilo</a> </h2> </li> </ul> <!-- Showing buttons to move to the next and to the previous list of posts (pager buttons). --> <p class=\"rss-subscribe\">subscribe <a href=\"/feed.xml\">via RSS</a></p> </div></body></html>"
+    },
+    {
+      "url": "/tag/secret/index.html",
+      "name": ".html",
+      "dir": "/tag/secret/",
+      "path": ".html",
+      "title": "Posts tagged with secret",
+      "data": {
+        "layout": "autopage_tags",
+        "permalink": "/tag/secret/index.html",
+        "autogen": null,
+        "autopage": {
+          "layout_path": "_layouts/autopage_tags.html",
+          "display_name": "secret"
+        },
+        "autopages": {
+          "layout_path": "_layouts/autopage_tags.html",
+          "display_name": "secret"
+        },
+        "pagination_info": {
+          "curr_page": 1,
+          "total_pages": 1
+        },
+        "pagination": {
+          "tag": "secret",
+          "collection": "posts"
+        }
+      },
+      "paginator": {
+        "per_page": 2,
+        "posts": [
+
+        ],
+        "total_posts": 0,
+        "total_pages": 1,
+        "page": 1,
+        "page_path": "/tag/secret/index.html",
+        "previous_page": null,
+        "previous_page_path": null,
+        "next_page": null,
+        "next_page_path": null,
+        "first_page": 1,
+        "first_page_path": "/tag/secret/",
+        "last_page": 1,
+        "last_page_path": "/tag/secret/1/",
+        "page_trail": null
+      },
+      "output": "<html><head><title>Posts tagged with secret</title></head><body><!-- Just some nice to have styles for the pager buttons --> <style> ul.pager { text-align: center; list-style: none; } ul.pager li {display: inline;border: 1px solid black; padding: 10px; margin: 5px;} </style> <div class=\"home\"> <h1 class=\"page-heading\">AutoPage for Tag <b>secret</b> Page 1 of 1</h1> This page is automagically created and paginated for each tag available in the posts on this site <ul class=\"post-list\"> <!-- Here is the main paginator logic called. All calls to site.posts should be replaced by paginator.posts --> </ul> <!-- Showing buttons to move to the next and to the previous list of posts (pager buttons). --> <p class=\"rss-subscribe\">subscribe <a href=\"/feed.xml\">via RSS</a></p> </div></body></html>"
+    },
+    {
+      "url": "/category/news/index.html",
+      "name": ".html",
+      "dir": "/category/news/",
+      "path": ".html",
+      "title": "Posts in category news",
+      "data": {
+        "layout": "autopage_cat",
+        "permalink": "/category/news/index.html",
+        "autogen": null,
+        "autopage": {
+          "layout_path": "_layouts/autopage_cat.html",
+          "display_name": "news"
+        },
+        "autopages": {
+          "layout_path": "_layouts/autopage_cat.html",
+          "display_name": "news"
+        },
+        "pagination_info": {
+          "curr_page": 1,
+          "total_pages": 2
+        },
+        "pagination": {
+          "category": "news",
+          "collection": "posts"
+        }
+      },
+      "paginator": {
+        "per_page": 2,
+        "posts": [
+          "/news/tech/2024/01/06/golf.html",
+          "/news/2024/01/05/echo.html"
+        ],
+        "total_posts": 4,
+        "total_pages": 2,
+        "page": 1,
+        "page_path": "/category/news/index.html",
+        "previous_page": null,
+        "previous_page_path": null,
+        "next_page": 2,
+        "next_page_path": "/category/news/2/",
+        "first_page": 1,
+        "first_page_path": "/category/news/",
+        "last_page": 2,
+        "last_page_path": "/category/news/2/",
+        "page_trail": [
+          {
+            "num": 1,
+            "path": "/category/news/index.html",
+            "title": "Posts in category news"
+          },
+          {
+            "num": 2,
+            "path": "/category/news/2/index.html",
+            "title": "Posts in category news | 2 of 2"
+          }
+        ]
+      },
+      "output": "<html><head><title>Posts in category news</title></head><body><!-- Just some nice to have styles for the pager buttons --> <style> ul.pager { text-align: center; list-style: none; } ul.pager li {display: inline;border: 1px solid black; padding: 10px; margin: 5px;} </style> <div class=\"home\"> <h1 class=\"page-heading\">AutoPage Category <b>news</b> Page 1 of 2</h1> Omg! all the categories in one paginated place <ul class=\"post-list\"> <!-- Here is the main paginator logic called. All calls to site.posts should be replaced by paginator.posts --> <li> <span class=\"post-meta\">Jan 6, 2024 | posts<br>Tags: </span> <h2> <a class=\"post-link\" href=\"/news/tech/2024/01/06/golf.html\">Golf</a> </h2> </li> <li> <span class=\"post-meta\">Jan 5, 2024 | posts<br>Tags: </span> <h2> <a class=\"post-link\" href=\"/news/2024/01/05/echo.html\">Echo</a> </h2> </li> </ul> <!-- Showing buttons to move to the next and to the previous list of posts (pager buttons). --> <ul class=\"pager\"> <li class=\"next\"> <a href=\"/category/news/2/\">Older Posts &rarr;</a> </li> </ul> <p class=\"rss-subscribe\">subscribe <a href=\"/feed.xml\">via RSS</a></p> </div></body></html>"
+    },
+    {
+      "url": "/category/news/2/index.html",
+      "name": ".html",
+      "dir": "/category/news/2/",
+      "path": ".html",
+      "title": "Posts in category news | 2 of 2",
+      "data": {
+        "layout": "autopage_cat",
+        "permalink": "/category/news/2/index.html",
+        "autogen": "jekyll-paginate-v2",
+        "autopage": {
+          "layout_path": "_layouts/autopage_cat.html",
+          "display_name": "news"
+        },
+        "autopages": {
+          "layout_path": "_layouts/autopage_cat.html",
+          "display_name": "news"
+        },
+        "pagination_info": {
+          "curr_page": 2,
+          "total_pages": 2
+        },
+        "pagination": {
+          "category": "news",
+          "collection": "posts"
+        }
+      },
+      "paginator": {
+        "per_page": 2,
+        "posts": [
+          "/news/2024/01/03/charlie.html",
+          "/news/2024/01/01/alpha.html"
+        ],
+        "total_posts": 4,
+        "total_pages": 2,
+        "page": 2,
+        "page_path": "/category/news/2/index.html",
+        "previous_page": 1,
+        "previous_page_path": "/category/news/",
+        "next_page": null,
+        "next_page_path": null,
+        "first_page": 1,
+        "first_page_path": "/category/news/",
+        "last_page": 2,
+        "last_page_path": "/category/news/2/",
+        "page_trail": [
+          {
+            "num": 1,
+            "path": "/category/news/index.html",
+            "title": "Posts in category news"
+          },
+          {
+            "num": 2,
+            "path": "/category/news/2/index.html",
+            "title": "Posts in category news | 2 of 2"
+          }
+        ]
+      },
+      "output": "<html><head><title>Posts in category news | 2 of 2</title></head><body><!-- Just some nice to have styles for the pager buttons --> <style> ul.pager { text-align: center; list-style: none; } ul.pager li {display: inline;border: 1px solid black; padding: 10px; margin: 5px;} </style> <div class=\"home\"> <h1 class=\"page-heading\">AutoPage Category <b>news</b> Page 2 of 2</h1> Omg! all the categories in one paginated place <ul class=\"post-list\"> <!-- Here is the main paginator logic called. All calls to site.posts should be replaced by paginator.posts --> <li> <span class=\"post-meta\">Jan 3, 2024 | posts<br>Tags: rubygo</span> <h2> <a class=\"post-link\" href=\"/news/2024/01/03/charlie.html\">Charlie</a> </h2> </li> <li> <span class=\"post-meta\">Jan 1, 2024 | posts<br>Tags: ruby</span> <h2> <a class=\"post-link\" href=\"/news/2024/01/01/alpha.html\">Alpha</a> </h2> </li> </ul> <!-- Showing buttons to move to the next and to the previous list of posts (pager buttons). --> <ul class=\"pager\"> <li class=\"previous\"> <a href=\"/category/news/\">&larr; Newer Posts</a> </li> </ul> <p class=\"rss-subscribe\">subscribe <a href=\"/feed.xml\">via RSS</a></p> </div></body></html>"
+    },
+    {
+      "url": "/category/tech/index.html",
+      "name": ".html",
+      "dir": "/category/tech/",
+      "path": ".html",
+      "title": "Posts in category tech",
+      "data": {
+        "layout": "autopage_cat",
+        "permalink": "/category/tech/index.html",
+        "autogen": null,
+        "autopage": {
+          "layout_path": "_layouts/autopage_cat.html",
+          "display_name": "tech"
+        },
+        "autopages": {
+          "layout_path": "_layouts/autopage_cat.html",
+          "display_name": "tech"
+        },
+        "pagination_info": {
+          "curr_page": 1,
+          "total_pages": 1
+        },
+        "pagination": {
+          "category": "tech",
+          "collection": "posts"
+        }
+      },
+      "paginator": {
+        "per_page": 2,
+        "posts": [
+          "/news/tech/2024/01/06/golf.html"
+        ],
+        "total_posts": 1,
+        "total_pages": 1,
+        "page": 1,
+        "page_path": "/category/tech/index.html",
+        "previous_page": null,
+        "previous_page_path": null,
+        "next_page": null,
+        "next_page_path": null,
+        "first_page": 1,
+        "first_page_path": "/category/tech/",
+        "last_page": 1,
+        "last_page_path": "/category/tech/1/",
+        "page_trail": null
+      },
+      "output": "<html><head><title>Posts in category tech</title></head><body><!-- Just some nice to have styles for the pager buttons --> <style> ul.pager { text-align: center; list-style: none; } ul.pager li {display: inline;border: 1px solid black; padding: 10px; margin: 5px;} </style> <div class=\"home\"> <h1 class=\"page-heading\">AutoPage Category <b>tech</b> Page 1 of 1</h1> Omg! all the categories in one paginated place <ul class=\"post-list\"> <!-- Here is the main paginator logic called. All calls to site.posts should be replaced by paginator.posts --> <li> <span class=\"post-meta\">Jan 6, 2024 | posts<br>Tags: </span> <h2> <a class=\"post-link\" href=\"/news/tech/2024/01/06/golf.html\">Golf</a> </h2> </li> </ul> <!-- Showing buttons to move to the next and to the previous list of posts (pager buttons). --> <p class=\"rss-subscribe\">subscribe <a href=\"/feed.xml\">via RSS</a></p> </div></body></html>"
+    },
+    {
+      "url": "/category/dev/index.html",
+      "name": ".html",
+      "dir": "/category/dev/",
+      "path": ".html",
+      "title": "Posts in category dev",
+      "data": {
+        "layout": "autopage_cat",
+        "permalink": "/category/dev/index.html",
+        "autogen": null,
+        "autopage": {
+          "layout_path": "_layouts/autopage_cat.html",
+          "display_name": "Dev"
+        },
+        "autopages": {
+          "layout_path": "_layouts/autopage_cat.html",
+          "display_name": "Dev"
+        },
+        "pagination_info": {
+          "curr_page": 1,
+          "total_pages": 1
+        },
+        "pagination": {
+          "category": "dev",
+          "collection": "posts"
+        }
+      },
+      "paginator": {
+        "per_page": 2,
+        "posts": [
+          "/dev/not%C3%ADcias/2024/01/09/juliet.html",
+          "/dev/2024/01/08/india.html"
+        ],
+        "total_posts": 2,
+        "total_pages": 1,
+        "page": 1,
+        "page_path": "/category/dev/index.html",
+        "previous_page": null,
+        "previous_page_path": null,
+        "next_page": null,
+        "next_page_path": null,
+        "first_page": 1,
+        "first_page_path": "/category/dev/",
+        "last_page": 1,
+        "last_page_path": "/category/dev/1/",
+        "page_trail": null
+      },
+      "output": "<html><head><title>Posts in category dev</title></head><body><!-- Just some nice to have styles for the pager buttons --> <style> ul.pager { text-align: center; list-style: none; } ul.pager li {display: inline;border: 1px solid black; padding: 10px; margin: 5px;} </style> <div class=\"home\"> <h1 class=\"page-heading\">AutoPage Category <b>Dev</b> Page 1 of 1</h1> Omg! all the categories in one paginated place <ul class=\"post-list\"> <!-- Here is the main paginator logic called. All calls to site.posts should be replaced by paginator.posts --> <li> <span class=\"post-meta\">Jan 9, 2024 | posts<br>Tags: RubyPaixão中文</span> <h2> <a class=\"post-link\" href=\"/dev/not%C3%ADcias/2024/01/09/juliet.html\">Juliet</a> </h2> </li> <li> <span class=\"post-meta\">Jan 8, 2024 | posts<br>Tags: C++R&D</span> <h2> <a class=\"post-link\" href=\"/dev/2024/01/08/india.html\">India</a> </h2> </li> </ul> <!-- Showing buttons to move to the next and to the previous list of posts (pager buttons). --> <p class=\"rss-subscribe\">subscribe <a href=\"/feed.xml\">via RSS</a></p> </div></body></html>"
+    },
+    {
+      "url": "/category/notícias/index.html",
+      "name": ".html",
+      "dir": "/category/notícias/",
+      "path": ".html",
+      "title": "Posts in category notícias",
+      "data": {
+        "layout": "autopage_cat",
+        "permalink": "/category/notícias/index.html",
+        "autogen": null,
+        "autopage": {
+          "layout_path": "_layouts/autopage_cat.html",
+          "display_name": "Notícias"
+        },
+        "autopages": {
+          "layout_path": "_layouts/autopage_cat.html",
+          "display_name": "Notícias"
+        },
+        "pagination_info": {
+          "curr_page": 1,
+          "total_pages": 1
+        },
+        "pagination": {
+          "category": "notícias",
+          "collection": "posts"
+        }
+      },
+      "paginator": {
+        "per_page": 2,
+        "posts": [
+          "/dev/not%C3%ADcias/2024/01/09/juliet.html"
+        ],
+        "total_posts": 1,
+        "total_pages": 1,
+        "page": 1,
+        "page_path": "/category/notícias/index.html",
+        "previous_page": null,
+        "previous_page_path": null,
+        "next_page": null,
+        "next_page_path": null,
+        "first_page": 1,
+        "first_page_path": "/category/notícias/",
+        "last_page": 1,
+        "last_page_path": "/category/notícias/1/",
+        "page_trail": null
+      },
+      "output": "<html><head><title>Posts in category notícias</title></head><body><!-- Just some nice to have styles for the pager buttons --> <style> ul.pager { text-align: center; list-style: none; } ul.pager li {display: inline;border: 1px solid black; padding: 10px; margin: 5px;} </style> <div class=\"home\"> <h1 class=\"page-heading\">AutoPage Category <b>Notícias</b> Page 1 of 1</h1> Omg! all the categories in one paginated place <ul class=\"post-list\"> <!-- Here is the main paginator logic called. All calls to site.posts should be replaced by paginator.posts --> <li> <span class=\"post-meta\">Jan 9, 2024 | posts<br>Tags: RubyPaixão中文</span> <h2> <a class=\"post-link\" href=\"/dev/not%C3%ADcias/2024/01/09/juliet.html\">Juliet</a> </h2> </li> </ul> <!-- Showing buttons to move to the next and to the previous list of posts (pager buttons). --> <p class=\"rss-subscribe\">subscribe <a href=\"/feed.xml\">via RSS</a></p> </div></body></html>"
+    },
+    {
+      "url": "/category/r&d lab/index.html",
+      "name": ".html",
+      "dir": "/category/r&d lab/",
+      "path": ".html",
+      "title": "Posts in category r&d lab",
+      "data": {
+        "layout": "autopage_cat",
+        "permalink": "/category/r&d lab/index.html",
+        "autogen": null,
+        "autopage": {
+          "layout_path": "_layouts/autopage_cat.html",
+          "display_name": "R&D Lab"
+        },
+        "autopages": {
+          "layout_path": "_layouts/autopage_cat.html",
+          "display_name": "R&D Lab"
+        },
+        "pagination_info": {
+          "curr_page": 1,
+          "total_pages": 1
+        },
+        "pagination": {
+          "category": "r&d lab",
+          "collection": "posts"
+        }
+      },
+      "paginator": {
+        "per_page": 2,
+        "posts": [
+          "/r&d%20lab/2024/01/10/kilo.html"
+        ],
+        "total_posts": 1,
+        "total_pages": 1,
+        "page": 1,
+        "page_path": "/category/r&d lab/index.html",
+        "previous_page": null,
+        "previous_page_path": null,
+        "next_page": null,
+        "next_page_path": null,
+        "first_page": 1,
+        "first_page_path": "/category/r&d lab/",
+        "last_page": 1,
+        "last_page_path": "/category/r&d lab/1/",
+        "page_trail": null
+      },
+      "output": "<html><head><title>Posts in category r&d lab</title></head><body><!-- Just some nice to have styles for the pager buttons --> <style> ul.pager { text-align: center; list-style: none; } ul.pager li {display: inline;border: 1px solid black; padding: 10px; margin: 5px;} </style> <div class=\"home\"> <h1 class=\"page-heading\">AutoPage Category <b>R&D Lab</b> Page 1 of 1</h1> Omg! all the categories in one paginated place <ul class=\"post-list\"> <!-- Here is the main paginator logic called. All calls to site.posts should be replaced by paginator.posts --> <li> <span class=\"post-meta\">Jan 10, 2024 | posts<br>Tags: machine learningC#c++</span> <h2> <a class=\"post-link\" href=\"/r&d%20lab/2024/01/10/kilo.html\">Kilo</a> </h2> </li> </ul> <!-- Showing buttons to move to the next and to the previous list of posts (pager buttons). --> <p class=\"rss-subscribe\">subscribe <a href=\"/feed.xml\">via RSS</a></p> </div></body></html>"
+    },
+    {
+      "url": "/category/hidden-only/index.html",
+      "name": ".html",
+      "dir": "/category/hidden-only/",
+      "path": ".html",
+      "title": "Posts in category hidden-only",
+      "data": {
+        "layout": "autopage_cat",
+        "permalink": "/category/hidden-only/index.html",
+        "autogen": null,
+        "autopage": {
+          "layout_path": "_layouts/autopage_cat.html",
+          "display_name": "hidden-only"
+        },
+        "autopages": {
+          "layout_path": "_layouts/autopage_cat.html",
+          "display_name": "hidden-only"
+        },
+        "pagination_info": {
+          "curr_page": 1,
+          "total_pages": 1
+        },
+        "pagination": {
+          "category": "hidden-only",
+          "collection": "posts"
+        }
+      },
+      "paginator": {
+        "per_page": 2,
+        "posts": [
+
+        ],
+        "total_posts": 0,
+        "total_pages": 1,
+        "page": 1,
+        "page_path": "/category/hidden-only/index.html",
+        "previous_page": null,
+        "previous_page_path": null,
+        "next_page": null,
+        "next_page_path": null,
+        "first_page": 1,
+        "first_page_path": "/category/hidden-only/",
+        "last_page": 1,
+        "last_page_path": "/category/hidden-only/1/",
+        "page_trail": null
+      },
+      "output": "<html><head><title>Posts in category hidden-only</title></head><body><!-- Just some nice to have styles for the pager buttons --> <style> ul.pager { text-align: center; list-style: none; } ul.pager li {display: inline;border: 1px solid black; padding: 10px; margin: 5px;} </style> <div class=\"home\"> <h1 class=\"page-heading\">AutoPage Category <b>hidden-only</b> Page 1 of 1</h1> Omg! all the categories in one paginated place <ul class=\"post-list\"> <!-- Here is the main paginator logic called. All calls to site.posts should be replaced by paginator.posts --> </ul> <!-- Showing buttons to move to the next and to the previous list of posts (pager buttons). --> <p class=\"rss-subscribe\">subscribe <a href=\"/feed.xml\">via RSS</a></p> </div></body></html>"
+    },
+    {
+      "url": "/collection/posts/index.html",
+      "name": ".html",
+      "dir": "/collection/posts/",
+      "path": ".html",
+      "title": "Posts in collection posts",
+      "data": {
+        "layout": "autopage_collection",
+        "permalink": "/collection/posts/index.html",
+        "autogen": null,
+        "autopage": {
+          "layout_path": "_layouts/autopage_collection.html",
+          "display_name": "posts"
+        },
+        "autopages": {
+          "layout_path": "_layouts/autopage_collection.html",
+          "display_name": "posts"
+        },
+        "pagination_info": {
+          "curr_page": 1,
+          "total_pages": 5
+        },
+        "pagination": {
+          "collection": "posts"
+        }
+      },
+      "paginator": {
+        "per_page": 2,
+        "posts": [
+          "/r&d%20lab/2024/01/10/kilo.html",
+          "/dev/not%C3%ADcias/2024/01/09/juliet.html"
+        ],
+        "total_posts": 10,
+        "total_pages": 5,
+        "page": 1,
+        "page_path": "/collection/posts/index.html",
+        "previous_page": null,
+        "previous_page_path": null,
+        "next_page": 2,
+        "next_page_path": "/collection/posts/2/",
+        "first_page": 1,
+        "first_page_path": "/collection/posts/",
+        "last_page": 5,
+        "last_page_path": "/collection/posts/5/",
+        "page_trail": [
+          {
+            "num": 1,
+            "path": "/collection/posts/index.html",
+            "title": "Posts in collection posts"
+          },
+          {
+            "num": 2,
+            "path": "/collection/posts/2/index.html",
+            "title": "Posts in collection posts | 2 of 5"
+          },
+          {
+            "num": 3,
+            "path": "/collection/posts/3/index.html",
+            "title": "Posts in collection posts | 3 of 5"
+          }
+        ]
+      },
+      "output": "<html><head><title>Posts in collection posts</title></head><body><!-- Just some nice to have styles for the pager buttons --> <style> ul.pager { text-align: center; list-style: none; } ul.pager li {display: inline;border: 1px solid black; padding: 10px; margin: 5px;} </style> <div class=\"home\"> <h1 class=\"page-heading\">AutoPage Collection <b>posts</b> Page 1 of 5</h1> AUTO CREATED FOR ALL COLLECTIONS IN THE SITE <ul class=\"post-list\"> <!-- Here is the main paginator logic called. All calls to site.posts should be replaced by paginator.posts --> <li> <span class=\"post-meta\">Jan 10, 2024 | posts<br>Tags: machine learningC#c++</span> <h2> <a class=\"post-link\" href=\"/r&d%20lab/2024/01/10/kilo.html\">Kilo</a> </h2> </li> <li> <span class=\"post-meta\">Jan 9, 2024 | posts<br>Tags: RubyPaixão中文</span> <h2> <a class=\"post-link\" href=\"/dev/not%C3%ADcias/2024/01/09/juliet.html\">Juliet</a> </h2> </li> </ul> <!-- Showing buttons to move to the next and to the previous list of posts (pager buttons). --> <ul class=\"pager\"> <li class=\"next\"> <a href=\"/collection/posts/2/\">Older Posts &rarr;</a> </li> </ul> <p class=\"rss-subscribe\">subscribe <a href=\"/feed.xml\">via RSS</a></p> </div></body></html>"
+    },
+    {
+      "url": "/collection/posts/2/index.html",
+      "name": ".html",
+      "dir": "/collection/posts/2/",
+      "path": ".html",
+      "title": "Posts in collection posts | 2 of 5",
+      "data": {
+        "layout": "autopage_collection",
+        "permalink": "/collection/posts/2/index.html",
+        "autogen": "jekyll-paginate-v2",
+        "autopage": {
+          "layout_path": "_layouts/autopage_collection.html",
+          "display_name": "posts"
+        },
+        "autopages": {
+          "layout_path": "_layouts/autopage_collection.html",
+          "display_name": "posts"
+        },
+        "pagination_info": {
+          "curr_page": 2,
+          "total_pages": 5
+        },
+        "pagination": {
+          "collection": "posts"
+        }
+      },
+      "paginator": {
+        "per_page": 2,
+        "posts": [
+          "/dev/2024/01/08/india.html",
+          "/2024/01/07/hotel.html"
+        ],
+        "total_posts": 10,
+        "total_pages": 5,
+        "page": 2,
+        "page_path": "/collection/posts/2/index.html",
+        "previous_page": 1,
+        "previous_page_path": "/collection/posts/",
+        "next_page": 3,
+        "next_page_path": "/collection/posts/3/",
+        "first_page": 1,
+        "first_page_path": "/collection/posts/",
+        "last_page": 5,
+        "last_page_path": "/collection/posts/5/",
+        "page_trail": [
+          {
+            "num": 1,
+            "path": "/collection/posts/index.html",
+            "title": "Posts in collection posts"
+          },
+          {
+            "num": 2,
+            "path": "/collection/posts/2/index.html",
+            "title": "Posts in collection posts | 2 of 5"
+          },
+          {
+            "num": 3,
+            "path": "/collection/posts/3/index.html",
+            "title": "Posts in collection posts | 3 of 5"
+          }
+        ]
+      },
+      "output": "<html><head><title>Posts in collection posts | 2 of 5</title></head><body><!-- Just some nice to have styles for the pager buttons --> <style> ul.pager { text-align: center; list-style: none; } ul.pager li {display: inline;border: 1px solid black; padding: 10px; margin: 5px;} </style> <div class=\"home\"> <h1 class=\"page-heading\">AutoPage Collection <b>posts</b> Page 2 of 5</h1> AUTO CREATED FOR ALL COLLECTIONS IN THE SITE <ul class=\"post-list\"> <!-- Here is the main paginator logic called. All calls to site.posts should be replaced by paginator.posts --> <li> <span class=\"post-meta\">Jan 8, 2024 | posts<br>Tags: C++R&D</span> <h2> <a class=\"post-link\" href=\"/dev/2024/01/08/india.html\">India</a> </h2> </li> <li> <span class=\"post-meta\">Jan 7, 2024 | posts<br>Tags: ruby</span> <h2> <a class=\"post-link\" href=\"/2024/01/07/hotel.html\">Hotel</a> </h2> </li> </ul> <!-- Showing buttons to move to the next and to the previous list of posts (pager buttons). --> <ul class=\"pager\"> <li class=\"previous\"> <a href=\"/collection/posts/\">&larr; Newer Posts</a> </li> <li class=\"next\"> <a href=\"/collection/posts/3/\">Older Posts &rarr;</a> </li> </ul> <p class=\"rss-subscribe\">subscribe <a href=\"/feed.xml\">via RSS</a></p> </div></body></html>"
+    },
+    {
+      "url": "/collection/posts/3/index.html",
+      "name": ".html",
+      "dir": "/collection/posts/3/",
+      "path": ".html",
+      "title": "Posts in collection posts | 3 of 5",
+      "data": {
+        "layout": "autopage_collection",
+        "permalink": "/collection/posts/3/index.html",
+        "autogen": "jekyll-paginate-v2",
+        "autopage": {
+          "layout_path": "_layouts/autopage_collection.html",
+          "display_name": "posts"
+        },
+        "autopages": {
+          "layout_path": "_layouts/autopage_collection.html",
+          "display_name": "posts"
+        },
+        "pagination_info": {
+          "curr_page": 3,
+          "total_pages": 5
+        },
+        "pagination": {
+          "collection": "posts"
+        }
+      },
+      "paginator": {
+        "per_page": 2,
+        "posts": [
+          "/news/tech/2024/01/06/golf.html",
+          "/2024/01/05/foxtrot.html"
+        ],
+        "total_posts": 10,
+        "total_pages": 5,
+        "page": 3,
+        "page_path": "/collection/posts/3/index.html",
+        "previous_page": 2,
+        "previous_page_path": "/collection/posts/2/",
+        "next_page": 4,
+        "next_page_path": "/collection/posts/4/",
+        "first_page": 1,
+        "first_page_path": "/collection/posts/",
+        "last_page": 5,
+        "last_page_path": "/collection/posts/5/",
+        "page_trail": [
+          {
+            "num": 2,
+            "path": "/collection/posts/2/index.html",
+            "title": "Posts in collection posts | 2 of 5"
+          },
+          {
+            "num": 3,
+            "path": "/collection/posts/3/index.html",
+            "title": "Posts in collection posts | 3 of 5"
+          },
+          {
+            "num": 4,
+            "path": "/collection/posts/4/index.html",
+            "title": "Posts in collection posts | 4 of 5"
+          }
+        ]
+      },
+      "output": "<html><head><title>Posts in collection posts | 3 of 5</title></head><body><!-- Just some nice to have styles for the pager buttons --> <style> ul.pager { text-align: center; list-style: none; } ul.pager li {display: inline;border: 1px solid black; padding: 10px; margin: 5px;} </style> <div class=\"home\"> <h1 class=\"page-heading\">AutoPage Collection <b>posts</b> Page 3 of 5</h1> AUTO CREATED FOR ALL COLLECTIONS IN THE SITE <ul class=\"post-list\"> <!-- Here is the main paginator logic called. All calls to site.posts should be replaced by paginator.posts --> <li> <span class=\"post-meta\">Jan 6, 2024 | posts<br>Tags: </span> <h2> <a class=\"post-link\" href=\"/news/tech/2024/01/06/golf.html\">Golf</a> </h2> </li> <li> <span class=\"post-meta\">Jan 5, 2024 | posts<br>Tags: ruby</span> <h2> <a class=\"post-link\" href=\"/2024/01/05/foxtrot.html\">Foxtrot</a> </h2> </li> </ul> <!-- Showing buttons to move to the next and to the previous list of posts (pager buttons). --> <ul class=\"pager\"> <li class=\"previous\"> <a href=\"/collection/posts/2/\">&larr; Newer Posts</a> </li> <li class=\"next\"> <a href=\"/collection/posts/4/\">Older Posts &rarr;</a> </li> </ul> <p class=\"rss-subscribe\">subscribe <a href=\"/feed.xml\">via RSS</a></p> </div></body></html>"
+    },
+    {
+      "url": "/collection/posts/4/index.html",
+      "name": ".html",
+      "dir": "/collection/posts/4/",
+      "path": ".html",
+      "title": "Posts in collection posts | 4 of 5",
+      "data": {
+        "layout": "autopage_collection",
+        "permalink": "/collection/posts/4/index.html",
+        "autogen": "jekyll-paginate-v2",
+        "autopage": {
+          "layout_path": "_layouts/autopage_collection.html",
+          "display_name": "posts"
+        },
+        "autopages": {
+          "layout_path": "_layouts/autopage_collection.html",
+          "display_name": "posts"
+        },
+        "pagination_info": {
+          "curr_page": 4,
+          "total_pages": 5
+        },
+        "pagination": {
+          "collection": "posts"
+        }
+      },
+      "paginator": {
+        "per_page": 2,
+        "posts": [
+          "/news/2024/01/05/echo.html",
+          "/news/2024/01/03/charlie.html"
+        ],
+        "total_posts": 10,
+        "total_pages": 5,
+        "page": 4,
+        "page_path": "/collection/posts/4/index.html",
+        "previous_page": 3,
+        "previous_page_path": "/collection/posts/3/",
+        "next_page": 5,
+        "next_page_path": "/collection/posts/5/",
+        "first_page": 1,
+        "first_page_path": "/collection/posts/",
+        "last_page": 5,
+        "last_page_path": "/collection/posts/5/",
+        "page_trail": [
+          {
+            "num": 3,
+            "path": "/collection/posts/3/index.html",
+            "title": "Posts in collection posts | 3 of 5"
+          },
+          {
+            "num": 4,
+            "path": "/collection/posts/4/index.html",
+            "title": "Posts in collection posts | 4 of 5"
+          },
+          {
+            "num": 5,
+            "path": "/collection/posts/5/index.html",
+            "title": "Posts in collection posts | 5 of 5"
+          }
+        ]
+      },
+      "output": "<html><head><title>Posts in collection posts | 4 of 5</title></head><body><!-- Just some nice to have styles for the pager buttons --> <style> ul.pager { text-align: center; list-style: none; } ul.pager li {display: inline;border: 1px solid black; padding: 10px; margin: 5px;} </style> <div class=\"home\"> <h1 class=\"page-heading\">AutoPage Collection <b>posts</b> Page 4 of 5</h1> AUTO CREATED FOR ALL COLLECTIONS IN THE SITE <ul class=\"post-list\"> <!-- Here is the main paginator logic called. All calls to site.posts should be replaced by paginator.posts --> <li> <span class=\"post-meta\">Jan 5, 2024 | posts<br>Tags: </span> <h2> <a class=\"post-link\" href=\"/news/2024/01/05/echo.html\">Echo</a> </h2> </li> <li> <span class=\"post-meta\">Jan 3, 2024 | posts<br>Tags: rubygo</span> <h2> <a class=\"post-link\" href=\"/news/2024/01/03/charlie.html\">Charlie</a> </h2> </li> </ul> <!-- Showing buttons to move to the next and to the previous list of posts (pager buttons). --> <ul class=\"pager\"> <li class=\"previous\"> <a href=\"/collection/posts/3/\">&larr; Newer Posts</a> </li> <li class=\"next\"> <a href=\"/collection/posts/5/\">Older Posts &rarr;</a> </li> </ul> <p class=\"rss-subscribe\">subscribe <a href=\"/feed.xml\">via RSS</a></p> </div></body></html>"
+    },
+    {
+      "url": "/collection/posts/5/index.html",
+      "name": ".html",
+      "dir": "/collection/posts/5/",
+      "path": ".html",
+      "title": "Posts in collection posts | 5 of 5",
+      "data": {
+        "layout": "autopage_collection",
+        "permalink": "/collection/posts/5/index.html",
+        "autogen": "jekyll-paginate-v2",
+        "autopage": {
+          "layout_path": "_layouts/autopage_collection.html",
+          "display_name": "posts"
+        },
+        "autopages": {
+          "layout_path": "_layouts/autopage_collection.html",
+          "display_name": "posts"
+        },
+        "pagination_info": {
+          "curr_page": 5,
+          "total_pages": 5
+        },
+        "pagination": {
+          "collection": "posts"
+        }
+      },
+      "paginator": {
+        "per_page": 2,
+        "posts": [
+          "/2024/01/02/bravo.html",
+          "/news/2024/01/01/alpha.html"
+        ],
+        "total_posts": 10,
+        "total_pages": 5,
+        "page": 5,
+        "page_path": "/collection/posts/5/index.html",
+        "previous_page": 4,
+        "previous_page_path": "/collection/posts/4/",
+        "next_page": null,
+        "next_page_path": null,
+        "first_page": 1,
+        "first_page_path": "/collection/posts/",
+        "last_page": 5,
+        "last_page_path": "/collection/posts/5/",
+        "page_trail": [
+          {
+            "num": 3,
+            "path": "/collection/posts/3/index.html",
+            "title": "Posts in collection posts | 3 of 5"
+          },
+          {
+            "num": 4,
+            "path": "/collection/posts/4/index.html",
+            "title": "Posts in collection posts | 4 of 5"
+          },
+          {
+            "num": 5,
+            "path": "/collection/posts/5/index.html",
+            "title": "Posts in collection posts | 5 of 5"
+          }
+        ]
+      },
+      "output": "<html><head><title>Posts in collection posts | 5 of 5</title></head><body><!-- Just some nice to have styles for the pager buttons --> <style> ul.pager { text-align: center; list-style: none; } ul.pager li {display: inline;border: 1px solid black; padding: 10px; margin: 5px;} </style> <div class=\"home\"> <h1 class=\"page-heading\">AutoPage Collection <b>posts</b> Page 5 of 5</h1> AUTO CREATED FOR ALL COLLECTIONS IN THE SITE <ul class=\"post-list\"> <!-- Here is the main paginator logic called. All calls to site.posts should be replaced by paginator.posts --> <li> <span class=\"post-meta\">Jan 2, 2024 | posts<br>Tags: go</span> <h2> <a class=\"post-link\" href=\"/2024/01/02/bravo.html\">Bravo</a> </h2> </li> <li> <span class=\"post-meta\">Jan 1, 2024 | posts<br>Tags: ruby</span> <h2> <a class=\"post-link\" href=\"/news/2024/01/01/alpha.html\">Alpha</a> </h2> </li> </ul> <!-- Showing buttons to move to the next and to the previous list of posts (pager buttons). --> <ul class=\"pager\"> <li class=\"previous\"> <a href=\"/collection/posts/4/\">&larr; Newer Posts</a> </li> </ul> <p class=\"rss-subscribe\">subscribe <a href=\"/feed.xml\">via RSS</a></p> </div></body></html>"
+    },
+    {
+      "url": "/collection/recipes/index.html",
+      "name": ".html",
+      "dir": "/collection/recipes/",
+      "path": ".html",
+      "title": "Posts in collection recipes",
+      "data": {
+        "layout": "autopage_collection",
+        "permalink": "/collection/recipes/index.html",
+        "autogen": null,
+        "autopage": {
+          "layout_path": "_layouts/autopage_collection.html",
+          "display_name": "recipes"
+        },
+        "autopages": {
+          "layout_path": "_layouts/autopage_collection.html",
+          "display_name": "recipes"
+        },
+        "pagination_info": {
+          "curr_page": 1,
+          "total_pages": 1
+        },
+        "pagination": {
+          "collection": "recipes"
+        }
+      },
+      "paginator": {
+        "per_page": 2,
+        "posts": [
+          "/recipes/apple.html",
+          "/recipes/bread.html"
+        ],
+        "total_posts": 2,
+        "total_pages": 1,
+        "page": 1,
+        "page_path": "/collection/recipes/index.html",
+        "previous_page": null,
+        "previous_page_path": null,
+        "next_page": null,
+        "next_page_path": null,
+        "first_page": 1,
+        "first_page_path": "/collection/recipes/",
+        "last_page": 1,
+        "last_page_path": "/collection/recipes/1/",
+        "page_trail": null
+      },
+      "output": "<html><head><title>Posts in collection recipes</title></head><body><!-- Just some nice to have styles for the pager buttons --> <style> ul.pager { text-align: center; list-style: none; } ul.pager li {display: inline;border: 1px solid black; padding: 10px; margin: 5px;} </style> <div class=\"home\"> <h1 class=\"page-heading\">AutoPage Collection <b>recipes</b> Page 1 of 1</h1> AUTO CREATED FOR ALL COLLECTIONS IN THE SITE <ul class=\"post-list\"> <!-- Here is the main paginator logic called. All calls to site.posts should be replaced by paginator.posts --> <li> <span class=\"post-meta\">Mar 1, 2023 | recipes<br>Tags: Ruby</span> <h2> <a class=\"post-link\" href=\"/recipes/apple.html\">Apple pie</a> </h2> </li> <li> <span class=\"post-meta\">Feb 1, 2023 | recipes<br>Tags: </span> <h2> <a class=\"post-link\" href=\"/recipes/bread.html\">Bread</a> </h2> </li> </ul> <!-- Showing buttons to move to the next and to the previous list of posts (pager buttons). --> <p class=\"rss-subscribe\">subscribe <a href=\"/feed.xml\">via RSS</a></p> </div></body></html>"
+    }
+  ]
+}

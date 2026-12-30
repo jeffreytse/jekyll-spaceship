@@ -2586,6 +2586,8 @@ differs:
   #263). The pages' own URLs are unchanged; `canonical_urls` changes them.
 - The first page of a page without a title stays without one; it used to get
   the site's title (jekyll-paginate-v2 #251).
+- With a single page, `paginator.last_page_path` is that page; it used to
+  point to a later page that is never written.
 - Without `sort_reverse`, items are listed newest first; set
   `sort_reverse: false` for the old order (jekyll-paginate-v2 #230).
 - `offset` skips the first items of the list as shown; with
