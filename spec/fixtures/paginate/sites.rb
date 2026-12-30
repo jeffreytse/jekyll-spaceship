@@ -108,6 +108,74 @@ module PaginateGolden
     '_recipes/eclair.md' => "---\ntitle: Eclair\n---\nE.\n"
   }.freeze
 
+  # --- jekyll-paginate-v2's autopages ----------------------------------
+
+  # Tags and categories with special characters, names that differ only
+  # in case, and a tag and a category only hidden items have.
+  AUTOPAGE_POSTS = [
+    post('2024-01-08', 'india', 'categories' => '[Dev]', 'tags' => '[C++, R&D]'),
+    post('2024-01-09', 'juliet', 'categories' => '[dev, Notícias]', 'tags' => '[Ruby, Paixão, 中文]'),
+    post('2024-01-10', 'kilo', 'categories' => '[R&D Lab]', 'tags' => '[machine learning, C#, c++]'),
+    post('2024-01-11', 'lima', 'hidden' => true, 'categories' => '[hidden-only]', 'tags' => '[secret]')
+  ].to_h.freeze
+
+  AUTOPAGE_RECIPES = {
+    '_recipes/apple.md' => "---\ntitle: Apple pie\ndate: 2023-03-01\ntags: [Ruby]\n---\nA.\n",
+    '_recipes/bread.md' => "---\ntitle: Bread\ndate: 2023-02-01\n---\nB.\n",
+    '_recipes/cake.md' => "---\ntitle: Cake\ndate: 2023-01-01\nhidden: true\n---\nC.\n"
+  }.freeze
+
+  AUTOPAGE_DEFAULT_LAYOUT = "<html><head><title>{{ page.title }}</title></head><body>{{ content }}</body></html>\n"
+
+  # A layout with its own pagination and autopages front matter, and the
+  # theme navigations of LIST_LAYOUT
+  AUTOPAGE_CATEGORY_LAYOUT = <<~HTML
+    ---
+    layout: default
+    pagination:
+      per_page: 1
+      sort_field: title
+      sort_reverse: false
+    autopages:
+      title: 'Topic :cat'
+    ---
+    <h1>{{ page.autopages.display_name }} ({{ page.pagination.category }})</h1>
+    <ol id="items">{% for post in paginator.posts %}<li>{{ post.url }}</li>{% endfor %}</ol>
+    <nav id="mm">{% include paginator.html %}</nav>
+    <nav id="chirpy">{% include chirpy-post-paginator.html %}</nav>
+    <nav id="bj">{% include beautiful-jekyll-pager.html %}</nav>
+    <div id="minima">{% include minima-home-posts.html %}</div>
+  HTML
+
+  AUTOPAGES = {
+    # jekyll-paginate-v2's example site (examples/03-tags): its layouts,
+    # every kind, a trail, a collection and a paginated home page
+    'autopages-v2-example' => v2(
+      { 'per_page' => 2, 'permalink' => '/:num/', 'title' => ':title | :num of :max', 'sort_reverse' => true,
+        'trail' => { 'before' => 1, 'after' => 1 } },
+      { 'index.html' => { 'title' => 'Home' } },
+      'collections' => { 'recipes' => { 'output' => true } },
+      'autopages' => {
+        'enabled' => true,
+        'tags' => { 'layouts' => ['autopage_tags.html'], 'enabled' => true },
+        'categories' => { 'layouts' => ['autopage_cat.html'], 'enabled' => true },
+        'collections' => { 'layouts' => ['autopage_collection.html'], 'enabled' => true,
+                           'slugify' => { 'mode' => 'ascii', 'cased' => true } }
+      }
+    ).merge('files' => AUTOPAGE_RECIPES, 'vendored_layouts' => true),
+    # only categories configured, with a custom layout, title, permalink and
+    # slug mode; baseurl and pretty permalinks
+    'autopages-categories' => v2(
+      { 'per_page' => 3 },
+      {},
+      'baseurl' => '/sub', 'permalink' => 'pretty',
+      'autopages' => {
+        'enabled' => true,
+        'categories' => { 'permalink' => '/topics/:cat', 'slugify' => { 'mode' => 'default' }, 'silent' => true }
+      }
+    ).merge('files' => { '_layouts/autopage_category.html' => AUTOPAGE_CATEGORY_LAYOUT })
+  }.freeze
+
   def self.yaml(value, indent = 0)
     pad = ' ' * indent
     value.map do |k, v|
@@ -130,7 +198,19 @@ module PaginateGolden
       files.merge!(RECIPES) if site['config'].key?('collections')
       sites[name] = { 'plugin' => 'jekyll-paginate-v2', 'config' => site['config'], 'files' => files }
     end
+    AUTOPAGES.each { |name, site| sites[name] = autopages_site(site) }
     sites
+  end
+
+  def self.autopages_site(site)
+    files = site['front'].to_h do |path, front|
+      [path, page({ 'title' => front['title'], 'pagination' => '{ enabled: true }' }.compact)]
+    end
+    files.merge!(AUTOPAGE_POSTS).merge!('_layouts/default.html' => AUTOPAGE_DEFAULT_LAYOUT).merge!(site['files'])
+    if site['vendored_layouts']
+      files.merge!(Dir.glob('_layouts/*', base: THEMES).to_h { |f| [f, File.read(File.join(THEMES, f))] })
+    end
+    { 'plugin' => 'jekyll-paginate-v2', 'config' => site['config'], 'files' => files }
   end
 
   # All files of a site: its own, the posts, the layout and the themes.
@@ -145,17 +225,27 @@ module PaginateGolden
 
   # What the specs compare: the written files, every page in site.pages
   # order, and for paginated pages their paginator and rendered output.
+  # With autopages, also the page data jekyll-paginate-v2 sets on them.
   def self.dump(site)
     dest = site.dest
     files = Dir.glob('**/*', base: dest).select { |f| File.file?(File.join(dest, f)) }.sort
-    { 'files' => files, 'pages' => site.pages.map { |page| page_entry(page) } }
+    autopages = site.config.key?('autopages')
+    { 'files' => files, 'pages' => site.pages.map { |page| page_entry(page, autopages) } }
   end
 
-  def self.page_entry(page)
+  AUTOPAGE_DATA = %w[layout permalink autogen autopage autopages pagination_info].freeze
+
+  def self.page_entry(page, autopages = false)
     entry = {
       'url' => page.url, 'name' => page.name, 'dir' => page.dir,
       'path' => page.path, 'title' => page.data['title']
     }
+    if autopages
+      data = AUTOPAGE_DATA.to_h { |key| [key, plain(page.data[key])] }
+      pagination = page.data['pagination']
+      data['pagination'] = pagination.is_a?(Hash) ? pagination.slice('tag', 'category', 'collection') : nil
+      entry['data'] = data
+    end
     pager = page.respond_to?(:pager) ? page.pager : nil
     return entry unless pager
 
