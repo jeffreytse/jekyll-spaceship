@@ -767,6 +767,18 @@ Code above would be parsed as:
 
 ![PlantUML Diagram](https://user-images.githubusercontent.com/9413601/82813883-9180b300-9ec8-11ea-8778-f450e0056938.png)
 
+#### Links in diagrams
+
+PlantUML links such as `[[https://example.com label]]` can't be clicked in
+the default mode: the diagram is an `<img>`, and an image has no links. Write
+the diagram's `<svg>` into the page instead, and its links work:
+
+```yaml
+jekyll-spaceship:
+  plantuml-processor:
+    mode: pre-fetch    # or pre-build-inline, see below
+```
+
 #### Local PlantUML rendering
 
 By default diagrams are rendered by the PlantUML server, so their source is
@@ -876,6 +888,21 @@ jekyll-spaceship:
 Then the plugin renders ` ```mermaid ` blocks, and no Mermaid script needs to
 be added to your pages. Only that exact name is matched, so ` ```mermaid! `
 blocks are left as code blocks.
+
+#### Diagram size
+
+In the default mode, a diagram from mermaid.ink is an `<img>` whose SVG has
+`width="100%"`, so even a small diagram is stretched to the full width of the
+page. Inline diagrams keep their natural size, capped at the page width:
+
+```yaml
+jekyll-spaceship:
+  mermaid-processor:
+    mode: pre-fetch    # or pre-build-inline, see below
+```
+
+To keep `<img>` diagrams, limit them with CSS instead, e.g.
+`img.mermaid { max-width: 40rem; }`.
 
 #### Font Awesome icons
 
