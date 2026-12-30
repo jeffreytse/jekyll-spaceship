@@ -12,6 +12,7 @@ module Jekyll::Spaceship
         'polyfill-processor',
         'alert-processor',
         'code-processor',
+        'tabs-processor',
         'media-processor',
         'emoji-processor',
         'element-processor'

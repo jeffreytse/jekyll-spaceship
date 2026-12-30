@@ -132,6 +132,7 @@ Spaceship is a minimalistic, powerful and extremely customizable [Jekyll](https:
   - [11. GitHub Alerts Usage](#11-github-alerts-usage)
   - [12. Link Check Usage](#12-link-check-usage)
   - [13. Code Block Titles](#13-code-block-titles)
+  - [14. Content Tabs](#14-content-tabs)
 - [Credits](#credits)
 - [Contributing](#contributing)
 - [License](#license)
@@ -201,6 +202,7 @@ jekyll-spaceship:
     - polyfill-processor
     - alert-processor
     - code-processor
+    - tabs-processor
     - media-processor
     - emoji-processor
     - element-processor
@@ -1689,7 +1691,6 @@ jekyll-spaceship:
       caution: Caution
 ```
 
-
 ### 12. Link Check Usage
 
 Jekyll does not tell you when a link is broken. The link check processor
@@ -1790,6 +1791,66 @@ jekyll-spaceship:
   code-processor:
     css: true          # false to style titles yourself
     class: code-title  # class of the title bar
+```
+
+### 14. Content Tabs
+
+Show the same content for several platforms or languages as tabs. The
+syntax is the one of MkDocs ([pymdownx.tabbed](https://facelessuser.github.io/pymdown-extensions/extensions/tabbed/)),
+so the Markdown stays readable elsewhere and pages can move between both:
+
+````markdown
+=== "macOS"
+
+    ```sh
+    brew install foo
+    ```
+
+=== "Linux"
+
+    ```sh
+    apt install foo
+    ```
+````
+
+- A line `=== "Label"` starts a tab; its content is any Markdown (paragraphs,
+  lists, code blocks, tables, other tabs...) indented four spaces, and ends
+  at the first line that is not indented.
+- Consecutive tabs, with only blank lines between them, form one group.
+  `===! "Label"` starts a new group even right after another one, and
+  `===+ "Label"` marks the tab shown first (else it is the first tab).
+- Labels are plain text: HTML and Markdown in them are shown as written.
+- Tabs can be used inside list items, indented as a whole with the item's
+  content. Lines in code blocks, fenced code and Liquid `highlight` or `raw`
+  blocks are never read as tabs, and text that is not a tab is unchanged.
+
+Each group becomes radio inputs, labels and the tab contents, so tabs switch
+without JavaScript and with the keyboard (arrow keys move between the tabs
+of a group):
+
+```html
+<div class="tabbed" data-tabs="2">
+<input type="radio" name="__tabbed_3f2a1c_1" id="__tabbed_3f2a1c_1_1" checked="checked">
+<input type="radio" name="__tabbed_3f2a1c_1" id="__tabbed_3f2a1c_1_2">
+<div class="tabbed-labels"><label for="__tabbed_3f2a1c_1_1">macOS</label><label for="__tabbed_3f2a1c_1_2">Linux</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">…</div>
+<div class="tabbed-block">…</div>
+</div>
+</div>
+```
+
+The contents are rendered by Kramdown (Jekyll's default Markdown converter),
+through its `markdown="1"` attribute. Pages with tabs get a small stylesheet,
+for light and dark mode, before your own stylesheets, so your CSS overrides
+it; the colours are the `--tabbed-accent` and `--tabbed-border` variables.
+Change the class or turn the stylesheet off:
+
+```yaml
+jekyll-spaceship:
+  tabs-processor:
+    css: true    # false to style tabs yourself
+    class: tabbed # class prefix: tabbed-labels, -content, -block
 ```
 
 ## Credits

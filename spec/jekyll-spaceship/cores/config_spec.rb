@@ -48,7 +48,8 @@ RSpec.describe Jekyll::Spaceship::Config do
         'table-processor', 'mathjax-processor', 'plantuml-processor',
         'mermaid-processor', 'polyfill-processor', 'media-processor',
         'emoji-processor', 'element-processor', 'alert-processor',
-        'code-processor'
+        'code-processor',
+        'tabs-processor'
       )
     end
   end
