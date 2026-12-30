@@ -135,6 +135,9 @@ Spaceship is a minimalistic, powerful and extremely customizable [Jekyll](https:
   - [14. Content Tabs](#14-content-tabs)
   - [15. GitHub References](#15-github-references)
   - [16. Heading Anchors](#16-heading-anchors)
+  - [17. Kroki Diagrams](#17-kroki-diagrams)
+  - [18. Image Sizes and Lazy Loading](#18-image-sizes-and-lazy-loading)
+  - [19. Figure Captions](#19-figure-captions)
   - [20. Maps and 3D Models](#20-maps-and-3d-models)
 - [Credits](#credits)
 - [Contributing](#contributing)
@@ -206,6 +209,7 @@ jekyll-spaceship:
     - alert-processor
     - code-processor
     - tabs-processor
+    - figure-processor
     - media-processor
     - emoji-processor
     - element-processor
@@ -1942,6 +1946,179 @@ jekyll-spaceship:
 
 Headings matching a selector in `exclude`, or inside an element matching
 one, get no link.
+
+### 17. Kroki Diagrams
+
+[Kroki](https://kroki.io) renders many diagram languages through one HTTP
+API: Graphviz, D2, BPMN, Excalidraw, Vega and Vega-Lite, WaveDrom, Ditaa,
+Nomnoml, Pikchr, Structurizr and more. The Kroki processor turns fenced code
+blocks of these languages into diagrams. It is not enabled by default: add
+`kroki-processor` to the processors you use.
+
+```yml
+jekyll-spaceship:
+  processors:
+    # ... the processors you use
+    - kroki-processor
+```
+
+Then write a diagram in a code block named after its language:
+
+````
+```graphviz
+digraph G {
+  Hello -> World
+}
+```
+
+```d2
+server -> database: query
+```
+````
+
+A block becomes an image of the diagram on the Kroki server:
+
+```html
+<img class="kroki" src="https://kroki.io/graphviz/svg/eNpLyUwvSizIUHBXqOZSUPBIzcnJV9C1UwjPL8pJ4aoFAJPYCVo=">
+```
+
+The diagram source is compressed with deflate and encoded in URL-safe
+base64, as [Kroki expects](https://docs.kroki.io/kroki/setup/encode-diagram/).
+`dot` blocks are sent as `graphviz`. Other code blocks are left alone;
+PlantUML and Mermaid have their own processors (see above).
+
+The options and their defaults:
+
+```yml
+jekyll-spaceship:
+  kroki-processor:
+    mode: default            # or 'pre-fetch' to inline the SVG
+    src: https://kroki.io    # e.g. your own Kroki server
+    css:
+      class: kroki
+    languages:               # code block languages rendered with Kroki
+      - graphviz
+      - dot                  # sent as graphviz
+      - d2
+      - bpmn
+      - bytefield
+      - ditaa
+      - erd
+      - excalidraw
+      - nomnoml
+      - pikchr
+      - structurizr
+      - svgbob
+      - symbolator
+      - tikz
+      - vega
+      - vegalite
+      - wavedrom
+      - wireviz
+      - blockdiag
+      - seqdiag
+      - actdiag
+      - nwdiag
+      - packetdiag
+      - rackdiag
+      - umlet
+      - dbml
+```
+
+Set `languages` to the ones you write diagrams in, so a `dot` or `vega` code
+block you want shown as code is left alone; a list replaces the default one.
+
+With `mode: pre-fetch` each SVG is fetched while building and put into the
+page as an `<svg>` element, so links in diagrams work and readers don't
+depend on the Kroki server. Fetched diagrams are kept in the build cache. A
+diagram Kroki can't render, or a server that can't be reached, is reported as
+a warning and its code block is kept as it is; the build goes on.
+
+### 18. Image Sizes and Lazy Loading
+
+An image without `width` and `height` takes no space until it has loaded,
+so the page jumps as images arrive (layout shift, part of Core Web Vitals).
+Images far down a page are also loaded before anyone scrolls to them.
+
+The image processor reads the size of your local images (PNG, GIF, JPEG,
+WebP and SVG) at build time and sets `width` and `height` on their `<img>`
+elements. It also adds `loading="lazy"` and `decoding="async"` to every image
+after the first one, which is often at the top of the page. It is not
+enabled by default: add `image-processor` to the processors you use.
+
+```yml
+jekyll-spaceship:
+  processors:
+    # ... the processors you use
+    - image-processor
+  image-processor:
+    sizes: true     # false to leave width and height alone
+    lazy: true      # false to leave loading and decoding alone
+    skip_first: 1   # images at the top of the page that load right away
+    exclude: []     # CSS selectors, e.g. ['.hero', '.no-lazy']
+```
+
+With `width` and `height` set, the browser reserves the space of an image
+from its aspect ratio. If your theme's CSS limits the width of images (e.g.
+`max-width: 100%`) but sets no `height: auto`, a scaled-down image keeps
+its full height and looks squashed. Add this to your stylesheet if images
+look distorted:
+
+```css
+img {
+  max-width: 100%;
+  height: auto;
+}
+```
+
+An image is local when its source is a file of your site: a path such as
+`/assets/photo.png` (with your `baseurl`), a path relative to the page, or a
+full URL on your site's own `url`. Remote images get `loading` and `decoding`
+but no size, since nothing is requested over the network. Files whose format
+is unknown are skipped.
+
+- When only one of `width` and `height` is set, the other is computed from
+  the image's aspect ratio. Sizes and `loading`/`decoding` that are set are
+  never changed.
+- Images in `pre` and `code`, emoji images and images matching a selector of
+  `exclude` (or inside an element matching one) are left alone. Images in a
+  `<picture>` get no size, as its sources can have another aspect ratio.
+- SVG sizes come from the `width` and `height` attributes of the `<svg>`
+  element in pixels, otherwise from its `viewBox`.
+- Sizes are cached by file and modification time. With the build cache,
+  pages are processed again when an image of the site changes.
+
+### 19. Figure Captions
+
+Kramdown has no image captions. An image with a title, alone in its
+paragraph, becomes a figure whose caption is the title:
+
+```markdown
+![A cat asleep on a sofa](cat.png "My cat, Sunday afternoon")
+```
+
+```html
+<figure class="figure">
+<img src="cat.png" alt="A cat asleep on a sofa"><figcaption>My cat, Sunday afternoon</figcaption>
+</figure>
+```
+
+A linked image alone in its paragraph (`[![alt](cat.png "Caption")](big.png)`)
+becomes a figure too, with the link kept around the image. Inline images,
+images without a title and paragraphs with several images are left as they
+are, and so are emoji and media links, which become players. An id or class
+set on the paragraph with `{: #id .class}` moves to the figure, and the
+caption is plain text.
+
+The options and their defaults:
+
+```yaml
+jekyll-spaceship:
+  figure-processor:
+    class: figure     # class of the figures, '' for none
+    keep_title: false # true to keep the title on the image too
+    css: false        # true to add a small stylesheet for figures
+```
 
 ### 20. Maps and 3D Models
 
