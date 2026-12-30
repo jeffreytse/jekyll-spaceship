@@ -28,6 +28,12 @@ module Jekyll::Spaceship
       true
     end
 
+    # files this processor writes after the site is rendered, by their
+    # path under the destination (read by the link check)
+    def written_files(_site)
+      ["/#{config['filename']}"]
+    end
+
     def on_site_post_write(site)
       entries = searchable(site).map { |item| entry(site, item) }.compact
       File.write(File.join(site.dest, config['filename']), JSON.generate(entries))

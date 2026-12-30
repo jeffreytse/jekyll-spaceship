@@ -11,6 +11,8 @@ module Jekyll::Spaceship
         'mermaid-processor',
         'polyfill-processor',
         'alert-processor',
+        'code-processor',
+        'tabs-processor',
         'media-processor',
         'emoji-processor',
         'element-processor'

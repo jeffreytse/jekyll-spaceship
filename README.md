@@ -114,8 +114,14 @@ Spaceship is a minimalistic, powerful and extremely customizable [Jekyll](https:
     - [5.4 Spotify Usage](#spotify-usage)
     - [5.4 Spotify Podcast Usage](#spotify-podcast-usage)
     - [5.5 SoundCloud Usage](#soundcloud-usage)
-    - [5.6 General Video Usage](#general-video-usage)
-    - [5.7 General Audio Usage](#general-audio-usage)
+    - [5.6 GitHub Gist Usage](#github-gist-usage)
+    - [5.7 CodePen Usage](#codepen-usage)
+    - [5.8 CodeSandbox Usage](#codesandbox-usage)
+    - [5.9 Loom Usage](#loom-usage)
+    - [5.10 Bilibili Usage](#bilibili-usage)
+    - [5.11 asciinema Usage](#asciinema-usage)
+    - [5.12 General Video Usage](#general-video-usage)
+    - [5.13 General Audio Usage](#general-audio-usage)
   - [6. Hybrid HTML with Markdown](#6-hybrid-html-with-markdown)
   - [7. Markdown Polyfill](#7-markdown-polyfill)
     - [7.1 Escape Ordered List](#71-escape-ordered-list)
@@ -124,6 +130,9 @@ Spaceship is a minimalistic, powerful and extremely customizable [Jekyll](https:
   - [9. Modifying Element Usage](#9-modifying-element-usage)
   - [10. Search Index Usage](#10-search-index-usage)
   - [11. GitHub Alerts Usage](#11-github-alerts-usage)
+  - [12. Link Check Usage](#12-link-check-usage)
+  - [13. Code Block Titles](#13-code-block-titles)
+  - [14. Content Tabs](#14-content-tabs)
   - [15. GitHub References](#15-github-references)
 - [Credits](#credits)
 - [Contributing](#contributing)
@@ -193,6 +202,8 @@ jekyll-spaceship:
     - mermaid-processor
     - polyfill-processor
     - alert-processor
+    - code-processor
+    - tabs-processor
     - media-processor
     - emoji-processor
     - element-processor
@@ -1116,6 +1127,12 @@ video/audio link inside the image block automatically.
 - DailyMotion
 - Spotify
 - SoundCloud
+- GitHub Gist
+- CodePen
+- CodeSandbox
+- Loom
+- Bilibili
+- asciinema
 - General Video ( mp4 | avi | ogg | ogv | webm | 3gp | flv | mov ... )
 - General Audio ( mp3 | wav | ogg | mid | midi | aac | wma ... )
 
@@ -1200,6 +1217,59 @@ which stores no cookies until the video is played, link to
 ```
 
 <image width="600" src="https://user-images.githubusercontent.com/9413601/89762969-1c666680-db24-11ea-97e3-4340f7fac7ac.png">
+
+#### GitHub Gist Usage
+
+The gist is embedded with its script. Add `file` to show one file only.
+`id`, `class` and `style` apply to the `<div>` around the script.
+
+```markdown
+![](https://gist.github.com/octocat/6cad326836d38bd3a7ae)
+
+![](https://gist.github.com/octocat/6cad326836d38bd3a7ae?file=hello_world.rb)
+```
+
+#### CodePen Usage
+
+The pen opens on its result tab; set `default-tab` (e.g. `html,result`) to
+change that.
+
+```markdown
+![](https://codepen.io/chriscoyier/pen/gfdDu)
+
+![](https://codepen.io/chriscoyier/pen/gfdDu?default-tab=html,result&height=500)
+```
+
+#### CodeSandbox Usage
+
+```markdown
+![](https://codesandbox.io/s/new)
+
+![](https://codesandbox.io/p/sandbox/new?height=500)
+```
+
+#### Loom Usage
+
+```markdown
+![](https://www.loom.com/share/0281766fa2d04bb788eaf19e65135184)
+```
+
+#### Bilibili Usage
+
+```markdown
+![](https://www.bilibili.com/video/BV1GJ411x7h7)
+
+![](https://www.bilibili.com/video/BV1GJ411x7h7?autoplay=0&height=500)
+```
+
+#### asciinema Usage
+
+The recording is embedded with the asciinema player script. `id`, `class`
+and `style` apply to the `<div>` around the script.
+
+```markdown
+![](https://asciinema.org/a/335480)
+```
 
 #### General Video Usage
 
@@ -1620,6 +1690,168 @@ jekyll-spaceship:
       important: Important
       warning: Warning
       caution: Caution
+```
+
+### 12. Link Check Usage
+
+Jekyll does not tell you when a link is broken. The link check processor
+looks at every page once the whole site is rendered and reports each link
+into your site that points nowhere: a page or file that doesn't exist, or a
+`#anchor` that no element on the target page has as its `id` (or as the
+`name` of an `<a>`). It is not enabled by default, since it reads every
+page: add `link-check-processor` to the processors you use.
+
+```yml
+jekyll-spaceship:
+  processors:
+    # ... the processors you use
+    - link-check-processor
+  link-check-processor:
+    fail: false    # true to stop the build after reporting, e.g. in CI
+    exclude: []    # regular expressions; links matching one are skipped
+    anchors: true  # false to skip checking #anchors
+    images: true   # false to skip img, source, video and audio sources
+```
+
+A broken link is reported as a warning with the file it is in:
+
+```
+Jekyll Spaceship: [LinkCheckProcessor] _posts/2024-01-01-hello.md: /docs/setup.html#install — no element with id "install"
+Jekyll Spaceship: [LinkCheckProcessor] about.md: /blog/team.html — no such page or file
+Jekyll Spaceship: [LinkCheckProcessor] index.md: /docs/setup.html — not under baseurl "/blog"
+Jekyll Spaceship: [LinkCheckProcessor] 3 broken links found
+```
+
+What is checked:
+
+- Links of `<a href>` and, unless `images: false`, sources of `<img>`,
+  `<source>`, `<video>` and `<audio>`.
+- Root-relative links (`/docs/`), relative links (`../setup.html`, resolved
+  against the page's url), anchors on the same page (`#install`), and
+  absolute links to your own site's `url` (`https://example.com/docs/`).
+- Paths are found the way `jekyll serve` and GitHub Pages serve them:
+  `/docs/` and `/docs` find `docs/index.html`, `/about` finds `about.html`.
+- With a `baseurl`, links must include it: `/docs/` is reported on a site
+  whose `baseurl` is `/blog`, since it would point outside the site.
+- Encoded links are decoded first, so `/my%20page.html#caf%C3%A9` finds
+  `my page.html` and the id `café`. `#top` is always fine, as browsers
+  scroll to the top for it.
+
+Links to other sites are never requested, and links with another scheme
+(`mailto:`, `tel:`, `javascript:`, `data:`) are skipped. Use `exclude` for
+links to files that something other than Jekyll puts in the site, or to
+anchors that a script adds in the browser:
+
+```yml
+jekyll-spaceship:
+  link-check-processor:
+    exclude:
+      - '^/api/'       # generated after the build
+      - '#comment-'    # added by the comments script
+```
+
+Pages that turn the plugin off in their front matter
+(`jekyll-spaceship: false`) are not checked, though links to them are.
+
+### 13. Code Block Titles
+
+Label a code block with its file name, as MkDocs and Docusaurus do, by adding
+`title="…"` (or `title='…'`) to the fence line, after the language if there is
+one:
+
+````markdown
+```yaml title="_config.yml"
+plugins:
+  - jekyll-spaceship
+```
+````
+
+The block is wrapped with a title bar above it; the code is highlighted as
+before:
+
+```html
+<div class="code-block">
+<div class="code-title">_config.yml</div>
+<div class="language-yaml highlighter-rouge">…</div>
+</div>
+```
+
+It works for backtick and tilde fences, with or without a language, in lists
+and blockquotes. The title is plain text, escaped in the page. Code blocks
+without a title are left exactly as they are, and so are title examples
+inside another fence or in indented code. Titles need Kramdown, Jekyll's
+default Markdown converter, and are not read from Liquid's
+`{% highlight %}` tag.
+
+Pages with titled blocks get a small stylesheet, for light and dark mode. It
+comes before your own stylesheets, so your CSS overrides it. Change the class
+of the title bar or turn the stylesheet off:
+
+```yaml
+jekyll-spaceship:
+  code-processor:
+    css: true          # false to style titles yourself
+    class: code-title  # class of the title bar
+```
+
+### 14. Content Tabs
+
+Show the same content for several platforms or languages as tabs. The
+syntax is the one of MkDocs ([pymdownx.tabbed](https://facelessuser.github.io/pymdown-extensions/extensions/tabbed/)),
+so the Markdown stays readable elsewhere and pages can move between both:
+
+````markdown
+=== "macOS"
+
+    ```sh
+    brew install foo
+    ```
+
+=== "Linux"
+
+    ```sh
+    apt install foo
+    ```
+````
+
+- A line `=== "Label"` starts a tab; its content is any Markdown (paragraphs,
+  lists, code blocks, tables, other tabs...) indented four spaces, and ends
+  at the first line that is not indented.
+- Consecutive tabs, with only blank lines between them, form one group.
+  `===! "Label"` starts a new group even right after another one, and
+  `===+ "Label"` marks the tab shown first (else it is the first tab).
+- Labels are plain text: HTML and Markdown in them are shown as written.
+- Tabs can be used inside list items, indented as a whole with the item's
+  content. Lines in code blocks, fenced code and Liquid `highlight` or `raw`
+  blocks are never read as tabs, and text that is not a tab is unchanged.
+
+Each group becomes radio inputs, labels and the tab contents, so tabs switch
+without JavaScript and with the keyboard (arrow keys move between the tabs
+of a group):
+
+```html
+<div class="tabbed" data-tabs="2">
+<input type="radio" name="__tabbed_3f2a1c_1" id="__tabbed_3f2a1c_1_1" checked="checked">
+<input type="radio" name="__tabbed_3f2a1c_1" id="__tabbed_3f2a1c_1_2">
+<div class="tabbed-labels"><label for="__tabbed_3f2a1c_1_1">macOS</label><label for="__tabbed_3f2a1c_1_2">Linux</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">…</div>
+<div class="tabbed-block">…</div>
+</div>
+</div>
+```
+
+The contents are rendered by Kramdown (Jekyll's default Markdown converter),
+through its `markdown="1"` attribute. Pages with tabs get a small stylesheet,
+for light and dark mode, before your own stylesheets, so your CSS overrides
+it; the colours are the `--tabbed-accent` and `--tabbed-border` variables.
+Change the class or turn the stylesheet off:
+
+```yaml
+jekyll-spaceship:
+  tabs-processor:
+    css: true    # false to style tabs yourself
+    class: tabbed # class prefix: tabbed-labels, -content, -block
 ```
 
 ### 15. GitHub References
