@@ -133,6 +133,7 @@ Spaceship is a minimalistic, powerful and extremely customizable [Jekyll](https:
   - [12. Link Check Usage](#12-link-check-usage)
   - [13. Code Block Titles](#13-code-block-titles)
   - [14. Content Tabs](#14-content-tabs)
+  - [15. GitHub References](#15-github-references)
 - [Credits](#credits)
 - [Contributing](#contributing)
 - [License](#license)
@@ -1852,6 +1853,49 @@ jekyll-spaceship:
     css: true    # false to style tabs yourself
     class: tabbed # class prefix: tabbed-labels, -content, -block
 ```
+
+### 15. GitHub References
+
+On GitHub, `#123`, `owner/repo#45`, `@user` and commit SHAs become links.
+The GitHub processor links them on your site too, for release notes,
+changelogs and project blogs. It is not enabled by default: add
+`github-processor` to the processors you use.
+
+```yml
+repository: owner/repo            # read by the processor, as jekyll-github-metadata does
+jekyll-spaceship:
+  processors:
+    # ... the processors you use
+    - github-processor
+  github-processor:
+    repository: owner/repo        # optional, defaults to the site's `repository`
+    base_url: https://github.com  # e.g. your GitHub Enterprise server
+    issues: true                  # #123 and owner/repo#45
+    mentions: true                # @user
+    commits: true                 # SHAs and owner/repo@sha
+```
+
+| Text | Link |
+| :--- | :--- |
+| `#123` | `https://github.com/owner/repo/issues/123` (GitHub redirects to pull requests) |
+| `jekyll/jekyll#45` | `https://github.com/jekyll/jekyll/issues/45` |
+| `@octocat` | `https://github.com/octocat` |
+| `a1b2c3d4e5…` (7 to 40 characters) | `https://github.com/owner/repo/commit/a1b2c3d4e5…`, shown as `a1b2c3d` |
+| `jekyll/jekyll@a1b2c3d` | `https://github.com/jekyll/jekyll/commit/a1b2c3d` |
+
+Issue and commit links get the class `github-reference`, mentions
+`user-mention`, as on GitHub. Without a repository, `#123` and bare SHAs are
+left as they are; `owner/repo#45`, `owner/repo@sha` and mentions are still
+linked.
+
+Only text is changed: never code, preformatted text, links, `kbd`, `samp`,
+scripts, styles, SVG or math, nor attributes such as headings' ids. A
+reference is not linked inside a word, path or address: `foo#12`, `#section`,
+`#fff`, `me@example.com` and `path/@user` stay as they are. Mentions follow
+GitHub's username rules (letters, digits and single inner hyphens, at most 39
+characters). A bare SHA must be lowercase hexadecimal with at least one digit
+and one letter, so plain numbers (`1234567`, `20240101`) and words written in
+hex letters (`deadbeef`, `effaced`) are not taken for commits.
 
 ## Credits
 
