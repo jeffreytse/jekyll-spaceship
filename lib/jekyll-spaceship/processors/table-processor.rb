@@ -55,7 +55,8 @@ module Jekyll::Spaceship
     # the pipe closing a row whose last cell continues on the next line
     MULTILINE_ROW_END = /(?<!\\)(\|.*\\[^\S\n]*)\|[^\S\n]*\z/
     MARKDOWN_SPECIAL = /(?<!(?<!\\)\\)(\*|\$|\[(?!\^)|\(|\"|_)/
-    REFERENCE_DEFINITION = /\n\s*(\[(.*)\]:\s*(\S+(\s+".*?")?))/
+    # a link definition, not a footnote one ([^1]: text)
+    REFERENCE_DEFINITION = /\n\s*(\[(?!\^)(.*)\]:\s*(\S+(\s+".*?")?))/
 
     # Rewrite each table row in one pass over the page; other lines are
     # left as they are.
