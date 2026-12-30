@@ -317,6 +317,12 @@ RSpec.describe 'pagination groups' do
       @built.cleanup
       expect(styles('dark' => 'auto')).to include('@media (prefers-color-scheme:dark){:root.spaceship-page,.spaceship-list{')
     end
+
+    it "leave the page navigation's colours to its own styles" do
+      css = styles('dark' => true)
+      expect(css).not_to match(/\.spaceship-list a[{:]/)
+      expect(css).to include('.spaceship-list-item-title a,.spaceship-list-group a{color:var(--spaceship-list-link)}')
+    end
   end
 
   describe 'site defaults' do

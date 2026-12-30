@@ -124,7 +124,8 @@ module Jekyll::Spaceship
 
     # The built-in list, and the built-in page (:root.spaceship-page):
     # light unless dark is asked for, then on its own background; links
-    # at least 44px tall
+    # at least 44px tall. Only the list's own links are styled: a
+    # `.spaceship-list a` rule would outrank the navigation's current page.
     def list_css(dark)
       vars = ->(values) { values.map { |name, value| "--spaceship-list-#{name}:#{value};" }.join }
       dark_rule = ":root.spaceship-page,.spaceship-list{#{vars.call(LIST_DARK)}}:root.spaceship-page{color-scheme:dark}" \
@@ -135,8 +136,9 @@ module Jekyll::Spaceship
         ':root.spaceship-page{background:var(--spaceship-list-background);color:var(--spaceship-list-text);' \
         'font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.5}' \
         '.spaceship-page body{max-width:46rem;margin:0 auto;padding:2rem 1rem}' \
-        '.spaceship-list a{color:var(--spaceship-list-link)}' \
-        '.spaceship-list a:focus-visible{outline:2px solid var(--spaceship-list-link);outline-offset:2px}' \
+        '.spaceship-list-item-title a,.spaceship-list-group a{color:var(--spaceship-list-link)}' \
+        '.spaceship-list-item-title a:focus-visible,.spaceship-list-group a:focus-visible' \
+        '{outline:2px solid var(--spaceship-list-link);outline-offset:2px}' \
         '.spaceship-list-items,.spaceship-list-groups{list-style:none;margin:1rem 0;padding:0}' \
         '.spaceship-list-item{padding:.75rem 0;border-bottom:1px solid var(--spaceship-list-border)}' \
         '.spaceship-list-item-title{font-size:1.25em;margin:0}' \
