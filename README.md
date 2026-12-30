@@ -1,9 +1,14 @@
-<h1 align="center">
+<div align="center">
   <a href="https://github.com/jeffreytse/jekyll-spaceship">
     <img alt="spaceship →~ jekyll" src="https://raw.githubusercontent.com/jeffreytse/jekyll-spaceship/master/logos/jekyll-spaceship-logo.png" width="400">
   </a>
-  <br> 🚀 Jekyll Spaceship 🚀 <br>
-</h1>
+  <p> 🪐 A minimalistic, powerful and extremely customizable Jekyll plugin. </p>
+
+  <br> <h1>🚀 Jekyll Spaceship 🚀</h1>
+
+</div>
+
+
 
 <h4 align="center">
   <a href="https://jekyllrb.com" target="_blank"><code>Jekyll</code></a> plugin for Astronauts.
@@ -16,34 +21,40 @@
       alt="Donate (GitHub Sponsor)" />
   </a>
 
-  <a href="https://github.com/jeffreytse/jekyll-spaceship/actions/workflows/test.yml?query=branch%3Adevelop">
-    <img src="https://github.com/jeffreytse/jekyll-spaceship/actions/workflows/test.yml/badge.svg?branch=develop"
-      alt="CI Status" />
-  </a>
-
-  <a href="http://badge.fury.io/rb/jekyll-spaceship">
-    <img src="https://badge.fury.io/rb/jekyll-spaceship.svg"
+  <a href="https://rubygems.org/gems/jekyll-spaceship">
+    <img src="https://img.shields.io/gem/v/jekyll-spaceship?color=brightgreen"
       alt="Gem Version" />
   </a>
 
-  <a href="https://github.com/jeffreytse/jekyll-spaceship/actions/workflows/test.yml">
+  <a href="https://github.com/jeffreytse/jekyll-spaceship/actions/workflows/test.yml?query=branch%3Adevelop">
+    <img src="https://img.shields.io/github/actions/workflow/status/jeffreytse/jekyll-spaceship/test.yml?branch=develop&label=tests"
+      alt="Tests" />
+  </a>
+
+  <a href="https://github.com/jeffreytse/jekyll-spaceship/actions/workflows/test.yml?query=branch%3Adevelop">
     <img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fjeffreytse%2Fjekyll-spaceship%2Fbadges%2Fdevelop%2Fcoverage.json"
       alt="Test Coverage" />
   </a>
 
+  <a href="#-requirements">
+    <img src="https://img.shields.io/badge/jekyll-%E2%89%A5%203.6-brightgreen?logo=jekyll&logoColor=white"
+      alt="Jekyll 3.6 or later" />
+  </a>
+
   <a href="https://github.com/jeffreytse/jekyll-spaceship/blob/master/LICENSE.txt">
     <img src="https://img.shields.io/badge/License-MIT-brightgreen.svg"
-      alt="License" />
+      alt="License: MIT" />
   </a>
 
-  <a href="http://badge.fury.io/rb/jekyll-spaceship">
-    <img src="https://img.shields.io/gem/dt/jekyll-spaceship"
-      alt="Download Data" />
+  <a href="https://rubygems.org/gems/jekyll-spaceship">
+    <img src="https://img.shields.io/gem/dt/jekyll-spaceship?color=brightgreen"
+      alt="Downloads" />
   </a>
 
-</p>
-
-<p align="center">
+  <a href="#-why-spaceship">
+    <img src="https://img.shields.io/badge/made%20for-astronauts-brightgreen?logo=rocket&logoColor=white"
+      alt="Made for Astronauts" />
+  </a>
 
   <a href="https://liberapay.com/jeffreytse">
     <img src="http://img.shields.io/liberapay/goal/jeffreytse.svg?logo=liberapay"
@@ -64,11 +75,12 @@
 
 <div align="center">
   <h4>
-    <a href="#installation">Install</a> |
-    <a href="#configuration">Config</a> |
-    <a href="#usage">Usage</a> |
-    <a href="#credits">Credits</a> |
-    <a href="#license">License</a>
+    <a href="#-features">Features</a> |
+    <a href="#%EF%B8%8F-installation">Install</a> |
+    <a href="#%EF%B8%8F-configuration">Config</a> |
+    <a href="#-usage">Usage</a> |
+    <a href="#-credits">Credits</a> |
+    <a href="#-license">License</a>
   </h4>
 </div>
 
@@ -79,22 +91,69 @@
 </div>
 <br>
 
+> 🧙 **Check out my new project — [Grimoire](https://github.com/jeffreytse/grimoire)**:
+> a free, open-source package manager for best practices — 1000+ skills across 26
+> domains (engineering, law, finance, design, health, and more), each sourced from a
+> real institution or study. Install once, and your AI routes to the right skill
+> automatically. ⭐ Star it if you find it useful!
 
-Spaceship is a minimalistic, powerful and extremely customizable [Jekyll](https://jekyllrb.com/) plugin. It combines everything you may need for convenient work, without unnecessary complications, like a real spaceship.
+<img alt="Jekyll Spaceship Demo" src="https://user-images.githubusercontent.com/9413601/82250463-15451780-997e-11ea-8809-f411586d9508.gif" />
 
-<p align="center">
-    <img alt="Jekyll Spaceship Demo" src="https://user-images.githubusercontent.com/9413601/82250463-15451780-997e-11ea-8809-f411586d9508.gif" />
-</p>
+## 🤔 Why Spaceship?
+<!-- #region why-spaceship -->
 
-**💡 Tip:** I hope you enjoy using this plugin. If you like this project, **a little star** for it is your way make a clear statement: **My work is valued**. I would appreciate your support! _Thank you!_
+Jekyll turns Markdown into HTML, but plain Markdown stops short of what
+many pages need: tables can't span cells, there is no math or diagram
+syntax, a YouTube link stays a link, and much of what GitHub or MkDocs
+renders — alerts, tabs, issue references, key combinations — comes out as
+plain text.
 
+Spaceship fills these gaps in one plugin, with the syntax you already know
+from those tools. Every part is a processor you can turn on or off, per
+site or per page, and none of them needs JavaScript at build time — like a
+real spaceship, everything you need is on board, without unnecessary
+complications.
 
-## Table of Contents
+**💡 Tip:** I hope you enjoy using this plugin. If you like this project,
+**a little star** for it is your way make a clear statement: **My work is
+valued**. I would appreciate your support! _Thank you!_
 
-- [Requirements](#requirements)
-- [Installation](#installation)
-- [Configuration](#configuration)
-- [Usage](#usage)
+<!-- #endregion why-spaceship -->
+
+## ✨ Features
+<!-- #region features -->
+
+- 📊 [Tables](#1-table-usage) with colspan, rowspan, multiline and headerless rows, cell alignment and Markdown in cells.
+- 🧮 [MathJax](#2-mathjax-usage) for LaTeX math, loaded only on pages that use it.
+- 🌱 [PlantUML](#3-plantuml-usage), 🧜 [Mermaid](#4-mermaid-usage) and 🧩 [Kroki](#17-kroki-diagrams) diagrams (Graphviz, D2, BPMN, Vega-Lite and more).
+- 🎬 [Media](#5-media-usage) embeds from a plain link: YouTube, Vimeo, Spotify, SoundCloud, GitHub Gist, CodePen, Loom, Bilibili, asciinema, video and audio files.
+- 🧬 [Markdown inside HTML](#6-hybrid-html-with-markdown) blocks.
+- 🩹 [Markdown polyfills](#7-markdown-polyfill) such as `==highlight==` and escaped ordered lists.
+- 😄 [Emoji](#8-emoji-usage) from `:shortcodes:`.
+- 🛠️ [Modify any element](#9-modifying-element-usage) of the page with CSS selectors.
+- 🔎 [Search index](#10-search-index-usage) of the site's content as JSON.
+- 💡 [GitHub alerts](#11-github-alerts-usage) (`> [!NOTE]`, `> [!WARNING]`, ...).
+- 🔗 [Link check](#12-link-check-usage) of internal links and anchors at build time.
+- 🏷️ [Code block titles](#13-code-block-titles) with `title="…"`.
+- 🗂️ [Content tabs](#14-content-tabs) with MkDocs' `=== "Label"` syntax, without JavaScript.
+- 🐙 [GitHub references](#15-github-references): `#123`, `owner/repo#45`, `@user` and commit SHAs.
+- ⚓ [Heading anchors](#16-heading-anchors) to link to any section.
+- 🖼️ [Image sizes and lazy loading](#18-image-sizes-and-lazy-loading) for faster pages.
+- 📷 [Figure captions](#19-figure-captions) from image titles.
+- 🗺️ [Maps and 3D models](#20-maps-and-3d-models) from GeoJSON, TopoJSON and STL blocks.
+- ⌨️ [Keyboard keys](#21-keyboard-keys) such as `++ctrl+alt+del++`.
+- ⚡ [Build cache and parallel processing](#%EF%B8%8F-configuration) for large sites.
+
+<!-- #endregion features -->
+
+## 🧭 Table of Contents
+
+- [Why Spaceship?](#-why-spaceship)
+- [Features](#-features)
+- [Requirements](#-requirements)
+- [Installation](#%EF%B8%8F-installation)
+- [Configuration](#%EF%B8%8F-configuration)
+- [Usage](#-usage)
   - [1. Table Usage](#1-table-usage)
     - [1.1 Rowspan and Colspan](#rowspan-and-colspan)
     - [1.2 Multiline](#multiline)
@@ -140,11 +199,12 @@ Spaceship is a minimalistic, powerful and extremely customizable [Jekyll](https:
   - [19. Figure Captions](#19-figure-captions)
   - [20. Maps and 3D Models](#20-maps-and-3d-models)
   - [21. Keyboard Keys](#21-keyboard-keys)
-- [Credits](#credits)
-- [Contributing](#contributing)
-- [License](#license)
+- [Credits](#-credits)
+- [Contributing](#-contributing)
+- [License](#-license)
 
-## Requirements
+## 💼 Requirements
+<!-- #region requirements -->
 
 - Ruby >= 2.3.0
 - Jekyll >= 3.6, < 5.0
@@ -162,7 +222,10 @@ Older versions within the requirements above should work, but they are not
 tested. Ruby 4.1 is not supported yet, because Jekyll's `eventmachine`
 dependency does not build on it.
 
-## Installation
+<!-- #endregion requirements -->
+
+## 🛠️ Installation
+<!-- #region installation -->
 
 Add jekyll-spaceship plugin in your site's `Gemfile`, and run `bundle install`.
 
@@ -193,7 +256,10 @@ plugins:
 * Here is a GitHub Action named [jekyll-deploy-action](https://github.com/jeffreytse/jekyll-deploy-action) for Jekyll site deployment conveniently. 👍
 * Here is a [Jekyll site](https://github.com/jeffreytse/jekyll-jeffreytse-blog) using Travis to build and deploy to GitHub Pages for your references.
 
-## Configuration
+<!-- #endregion installation -->
+
+## ⚙️ Configuration
+<!-- #region configuration -->
 
 This plugin runs with the following configuration options by default. Alternative settings for these options can be explicitly specified in the configuration file `_config.yml`.
 
@@ -356,7 +422,10 @@ jekyll-spaceship:
 
 Pages without the key use every enabled processor.
 
-## Usage
+<!-- #endregion configuration -->
+
+## 📚 Usage
+<!-- #region usage -->
 
 ### 1. Table Usage
 
@@ -2231,7 +2300,10 @@ jekyll-spaceship:
     separator: '+'  # text between keys; '' for none
 ```
 
-## Credits
+<!-- #endregion usage -->
+
+## 💎 Credits
+<!-- #region credits -->
 
 - [Jekyll](https://github.com/jekyll/jekyll) - A blog-aware static site generator in Ruby.
 - [Octicons](https://github.com/primer/octicons) - GitHub's icons, used in alerts (MIT License).
@@ -2241,13 +2313,33 @@ jekyll-spaceship:
 - [jekyll-target-blank](https://github.com/keithmifsud/jekyll-target-blank) - Automatically opens external links in a new browser for Jekyll Pages, Posts and Docs.
 - [jekyll-loading-lazy](https://github.com/gildesmarais/jekyll-loading-lazy) - Automatically adds loading="lazy" to img and iframe tags to natively load lazily.
 - [mermaid](https://github.com/mermaid-js/mermaid) - Generation of diagram and flowchart from text in a similar manner as markdown.
+- [Kroki](https://kroki.io) - Creates diagrams from textual descriptions, used by the Kroki processor.
+- [Leaflet](https://leafletjs.com) - An open-source JavaScript library for mobile-friendly interactive maps.
+- [TopoJSON Client](https://github.com/topojson/topojson-client) - Manipulate TopoJSON and convert it to GeoJSON.
+- [three.js](https://threejs.org) - A JavaScript 3D library, used to view STL models.
+- [PyMdown Extensions](https://facelessuser.github.io/pymdown-extensions/) - The keys syntax and key names of the keyboard keys.
+- [Material for MkDocs](https://squidfunk.github.io/mkdocs-material/) - The content tabs syntax.
 
-## Contributing
+<!-- #endregion credits -->
+
+## 🔫 Contributing
 
 Issues and Pull Requests are greatly appreciated. If you've never contributed to an open source project before I'm more than happy to walk you through how to create a pull request.
 
-You can start by [opening an issue](https://github.com/jeffreytse/jekyll-spaceship/issues/new) describing the problem that you're looking to resolve and we'll go from there.
+You can start by [opening an issue](https://github.com/jeffreytse/jekyll-spaceship/issues/new/choose) describing the problem that you're looking to resolve and we'll go from there.
 
-## License
+See [CONTRIBUTING.md](CONTRIBUTING.md) for how to work on the plugin. Please run the tests before sending a change:
 
-This software is licensed under the [MIT license](https://opensource.org/licenses/mit-license.php) © JeffreyTse.
+```sh
+bundle exec rspec
+```
+
+This runs the unit specs, the specs that build real Jekyll sites and the
+snapshot specs of the fixture site. See [CONTRIBUTING.md](CONTRIBUTING.md)
+for running a subset or testing against Jekyll 3.
+
+## 🌈 License
+<!-- #region license -->
+
+This plugin is licensed under the [MIT license](https://opensource.org/licenses/mit-license.php) © Jeffrey Tse.
+<!-- #endregion license -->

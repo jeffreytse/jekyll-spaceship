@@ -7,7 +7,7 @@ require 'yaml'
 RSpec.describe 'Configuration (README)' do
   let(:readme_config) do
     readme = File.read(File.expand_path('../../README.md', __dir__))
-    section = readme[/^## Configuration\n(.*?)^## /m, 1]
+    section = readme[/^## (?:\S+ )?Configuration\n(.*?)^## /m, 1]
     YAML.safe_load(section[/```yml\n(.*?)```/m, 1])['jekyll-spaceship']
   end
 
