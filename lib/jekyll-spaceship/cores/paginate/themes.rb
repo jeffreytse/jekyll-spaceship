@@ -6,7 +6,8 @@ module Jekyll::Spaceship
     # paginated?) and `site.paginate_path` (to link to page n). While a
     # page paginated with `paginate:` front matter renders, they say what
     # jekyll-paginate would: `site.paginate` is the page size unless
-    # `_config.yml` sets it, and `site.paginate_path` is the pattern of
+    # `_config.yml` sets it to a number (as a map, it holds the defaults of
+    # `paginate:` and isn't what themes expect), and `site.paginate_path` is the pattern of
     # the page's later pages (without the baseurl). The site config is
     # put back once the page is rendered.
     module Themes
@@ -20,7 +21,7 @@ module Jekyll::Spaceship
         config = page.site.config
         @site = page.site
         @saved = KEYS.to_h { |key| [key, [config.key?(key), config[key]]] }
-        config['paginate'] = pager['per_page'] if config['paginate'].nil? || config['paginate'] == false
+        config['paginate'] = pager['per_page'] unless config['paginate'].is_a?(Integer)
         config['paginate_path'] = pager.links.pattern
       end
 

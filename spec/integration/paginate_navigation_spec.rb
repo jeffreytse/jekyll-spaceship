@@ -43,6 +43,7 @@ RSpec.describe 'the {% pagination %} tag' do
       ['Next', '/sub/page/7/']
     ])
     expect(nav.css('[aria-current="page"]').map(&:text)).to eq(['6'])
+    expect(nav.css('.pagination-gap span').map { |gap| gap['aria-hidden'] }).to eq(%w[true true])
   end
 
   it 'shows Previous and Next as disabled where they lead nowhere' do

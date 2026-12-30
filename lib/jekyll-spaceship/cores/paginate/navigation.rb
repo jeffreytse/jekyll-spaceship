@@ -57,7 +57,7 @@ module Jekyll::Spaceship
         items << step(p, 'previous', page > 1 ? link.call(page - 1) : nil, 'prev', o)
         numbers(page, total, window, o['ends'] != false).each do |num|
           items << if num == :gap
-                     %(<li class="#{p}-item #{p}-gap"><span>#{h(o['gap'])}</span></li>)
+                     %(<li class="#{p}-item #{p}-gap"><span aria-hidden="true">#{h(o['gap'])}</span></li>)
                    elsif num == page
                      %(<li class="#{p}-item"><a class="#{p}-link #{p}-current" href="#{h(link.call(num))}" aria-current="page">#{num}</a></li>)
                    else

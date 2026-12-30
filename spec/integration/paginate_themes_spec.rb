@@ -9,7 +9,8 @@ RSpec.describe 'theme templates with the paginate: config' do
   include SiteHelpers
 
   THEME_LAYOUT = PaginateGolden::LIST_LAYOUT.sub(
-    '{{ content }}', %(<nav id="mm2">{% include paginator-v2.html %}</nav>\n{{ content }})
+    '{{ content }}',
+    %(<nav id="mm2">{% include paginator-v2.html %}</nav>\n<i id="size">{{ site.paginate | plus: 0 }}</i>\n{{ content }})
   )
 
   THEME_URLS = { 1 => '/', 2 => '/page/2/', 3 => '/page/3/', 4 => '/page/4/' }.freeze
@@ -73,6 +74,10 @@ RSpec.describe 'theme templates with the paginate: config' do
           numbers = @built.html('page/2/index.html').css("##{id} li").map(&:text).map(&:strip).grep(/\A\d+\z/)
           expect(numbers).to eq(%w[1 2 3 4]), id
         end
+      end
+
+      it 'gives themes the page size as site.paginate, a number' do
+        expect(@built.html('page/2/index.html').at('#size').text).to eq('2')
       end
 
       it "lists minima's posts of the page" do
