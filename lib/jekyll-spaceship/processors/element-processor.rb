@@ -97,7 +97,11 @@ module Jekyll::Spaceship
         element.set_attribute(prop, val)
       end
 
-      # processing children
+      handle_children(doc, element, data)
+      wrap_element(doc, element, data['wrap']) if data.has_key?('wrap')
+    end
+
+    def handle_children(doc, element, data)
       return unless data.has_key?('children')
       return element.inner_html = "" if data['children'].nil?
       children = self.create_children({
@@ -110,6 +114,23 @@ module Jekyll::Spaceship
         :element => element,
         :children => children,
       })
+    end
+
+    # Put the element inside a new element, e.g. a table in a scrolling
+    # div; the wrapper is given as html or as a hash like children's
+    def wrap_element(doc, element, data)
+      wrapper = if data.kind_of?(String)
+        Html.fragment_for(element, data).element_children.first
+      elsif data.kind_of?(Hash)
+        self.create_element({ :doc => doc, :data => data })
+      end
+      if wrapper.nil?
+        logger.warn "wrap needs an element, e.g. '<div></div>' or { name: div }: #{data.inspect}"
+        return
+      end
+
+      element.add_previous_sibling(wrapper)
+      wrapper.add_child(element)
     end
 
     def create_element(data)
