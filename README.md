@@ -138,6 +138,7 @@ Spaceship is a minimalistic, powerful and extremely customizable [Jekyll](https:
   - [17. Kroki Diagrams](#17-kroki-diagrams)
   - [18. Image Sizes and Lazy Loading](#18-image-sizes-and-lazy-loading)
   - [19. Figure Captions](#19-figure-captions)
+  - [20. Maps and 3D Models](#20-maps-and-3d-models)
 - [Credits](#credits)
 - [Contributing](#contributing)
 - [License](#license)
@@ -2118,6 +2119,68 @@ jekyll-spaceship:
     keep_title: false # true to keep the title on the image too
     css: false        # true to add a small stylesheet for figures
 ```
+
+### 20. Maps and 3D Models
+
+The geo processor renders fenced `geojson` and `topojson` blocks as
+interactive maps, and `stl` blocks as 3D models, as GitHub does. It is not
+enabled by default: add `geo-processor` to the processors you use.
+
+```yml
+jekyll-spaceship:
+  processors:
+    # ... the processors you use
+    - geo-processor
+```
+
+A block such as:
+
+````text
+```geojson
+{
+  "type": "Feature",
+  "properties": { "name": "Paris" },
+  "geometry": { "type": "Point", "coordinates": [2.35, 48.85] }
+}
+```
+````
+
+becomes a [Leaflet](https://leafletjs.com/) map with OpenStreetMap tiles,
+zoomed to fit the data. Clicking a feature shows its properties.
+`topojson` blocks are drawn the same way, every object of the topology
+converted with [topojson-client](https://github.com/topojson/topojson-client).
+ASCII `stl` blocks (from `solid` to `endsolid`) become a
+[three.js](https://threejs.org/) viewer: drag to rotate, scroll to zoom.
+
+The data is checked when the site is built and stays in the page, in a
+`<script type="application/json">` inside a `div.geo-map` (with
+`data-type="geojson"` or `"topojson"`) or a `div.stl-model`. A block that is
+not valid JSON or ASCII STL is left as code, with a build warning. The code
+block is kept in a `<noscript>`, and is shown in place of the map or model
+when JavaScript is off or the libraries can't be loaded.
+
+The libraries are loaded only on pages with such blocks, once per page:
+Leaflet's stylesheet and script for maps, topojson-client for TopoJSON, and
+an import map for three.js (`three` and `three/addons/`) for models. The
+options and their defaults:
+
+```yml
+jekyll-spaceship:
+  geo-processor:
+    leaflet:
+      css: https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css
+      js: https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js
+    topojson: https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js
+    # base url of the three package: build/ and examples/jsm/ are under it
+    three: https://cdn.jsdelivr.net/npm/three@0.188.0/
+    tiles: https://tile.openstreetmap.org/{z}/{x}/{y}.png
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+    height: 400px            # height of maps and models
+```
+
+Point the URLs at your own copies to host the libraries yourself. Check
+the usage policy of the tile server you use: OpenStreetMap's tiles are meant
+for light use.
 
 ## Credits
 
