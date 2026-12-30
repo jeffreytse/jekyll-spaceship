@@ -30,11 +30,11 @@ RSpec.describe 'the "Load more" style of {% pagination %}' do
   end
 
   def nav(path = 'index.html')
-    @built.html(path).at('nav[data-spaceship="pagination"]')
+    @built.html(path).at('nav[data-paginate-nav]')
   end
 
   def scripts(path = 'index.html')
-    @built.html(path).css('script[data-spaceship="pagination-more"]')
+    @built.html(path).css('script[data-spaceship="pagination"]')
   end
 
   def processor(options)
@@ -48,7 +48,7 @@ RSpec.describe 'the "Load more" style of {% pagination %}' do
     nav = nav('page/2/index.html')
     expect(nav.css('a').map { |a| a['href'] }).to include('/', '/page/3/')
     expect(nav['data-paginate-style']).to eq('more')
-    expect(nav['data-paginate-more']).to eq('Load more')
+    expect(nav['data-paginate-button']).to eq('Load more')
     expect(nav['data-paginate-loading']).to eq('Loading…')
     expect(nav['data-paginate-loaded']).to eq('Loaded :count more, :shown of :total')
     expect(nav['data-paginate-shown']).to eq('4')
@@ -67,6 +67,12 @@ RSpec.describe 'the "Load more" style of {% pagination %}' do
     build(tag: '{% pagination %}')
     expect(nav['data-paginate-style']).to be_nil
     expect(scripts).to be_empty
+  end
+
+  it 'takes the label of the button from button:, and warns of more:' do
+    warnings = logged { build(tag: '{% pagination style: more, button: "Show more", more: "Old" %}') }
+    expect(nav['data-paginate-button']).to eq('Show more')
+    expect(warnings).to match(/\{% pagination %\}: unknown option `more` is ignored/)
   end
 
   it 'adds its script, which never evaluates text or sets HTML, even with css: false' do
@@ -88,12 +94,12 @@ RSpec.describe 'the "Load more" style of {% pagination %}' do
   end
 
   it 'takes the style and its labels from the site defaults and _data/pagination.yml' do
-    labels = "more: Show more\nfr:\n  loading: Chargement…\n  loaded: ':count de plus, :shown sur :total'\n"
+    labels = "button: Show more\nfr:\n  loading: Chargement…\n  loaded: ':count de plus, :shown sur :total'\n"
     build(tag: '{% pagination %}', files: { '_data/pagination.yml' => labels },
           config: processor('navigation' => { 'style' => 'infinite', 'loads' => 2 }).merge('lang' => 'fr'))
     expect(nav['data-paginate-style']).to eq('infinite')
     expect(nav['data-paginate-loads']).to eq('2')
-    expect(nav['data-paginate-more']).to eq('Show more')
+    expect(nav['data-paginate-button']).to eq('Show more')
     expect(nav['data-paginate-loading']).to eq('Chargement…')
     expect(nav['data-paginate-loaded']).to eq(':count de plus, :shown sur :total')
     expect(scripts.size).to eq(1)
@@ -133,6 +139,6 @@ RSpec.describe 'the "Load more" style of {% pagination %}' do
     html = @built.html('archive/index.html')
     expect(html.css('[data-paginate-items] > li').size).to eq(2)
     expect(html.at('nav')['data-paginate-style']).to eq('more')
-    expect(html.css('script[data-spaceship="pagination-more"]').size).to eq(1)
+    expect(html.css('script[data-spaceship="pagination"]').size).to eq(1)
   end
 end

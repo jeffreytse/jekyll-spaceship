@@ -4,7 +4,7 @@ require 'digest'
 
 module Jekyll::Spaceship
   module Paginate
-    # Neighbours within a list: with `neighbours:`, each item of a
+    # Lists and series navigation: with `lists:`, each item of a
     # paginated list, and of each of its groups, gets its place in that
     # list under `lists` in its data (`page.lists` in Liquid), keyed by the
     # list's name:
@@ -12,14 +12,14 @@ module Jekyll::Spaceship
     #   { name, title, url, index, total, previous, next, first, last }
     #
     # `url` is the list's first page, `index` the item's place from 1,
-    # `total` the list's size, and the neighbours are `{ title, url }` (or
-    # nil), in the list's order. An item keeps its own `lists:` front
+    # `total` the list's size, and the items before and after it are
+    # `{ title, url }` (or nil), in the list's order. An item keeps its own `lists:` front
     # matter, with a warning.
     #
     # The places are given before the site renders, so any page can read
     # them, and taken back before the next build (jekyll serve), so an item
     # that leaves a list has no place in it.
-    module Neighbours
+    module Lists
       KEY = 'lists'
 
       # Before each build: take back the places given in the last one
@@ -36,7 +36,7 @@ module Jekyll::Spaceship
         reset if @given.nil?
         if (other = @names[name])
           logger.warn "#{source}: list name `#{name}` is also #{other}'s; that list keeps it, so set another name " \
-                      'with neighbours: <name>'
+                      'with lists: <name>'
           return
         end
         @names[name] = source

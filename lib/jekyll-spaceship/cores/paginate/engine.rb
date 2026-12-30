@@ -7,10 +7,9 @@ module Jekyll::Spaceship
     # A page's items go through one pipeline: collect, filter (Where),
     # sort (Order), skip `offset`, split into groups (Groups), then each
     # listing is split into pages of `per_page` (Paginate.split), and each
-    # page gets its URL (Urls::Nested), its `paginator` (Paginator),
-    # `page.paginated` and, with `formats: [json]`, a JSON file
-    # (Formats). Page 1 is the page itself; later pages are copies of it
-    # (Page).
+    # page gets its URL (Urls::Nested), its `paginator` (Paginator)
+    # and `page.paginated`. Page 1 is the page itself; later pages are
+    # copies of it (Page).
     #
     # A grouped page makes several listings: its own (every item, or its
     # groups with `overview: true`) and one per group, each on a copy of
@@ -63,7 +62,7 @@ module Jekyll::Spaceship
 
         @claimed << template
         warn_conflict(template)
-        found = Items.collect(@site, settings.items, source(template), @logger).select { |item| settings.where.match?(item) }
+        found = Items.collect(@site, settings.collections, source(template), @logger).select { |item| settings.where.match?(item) }
         items = settings.order.sort(found).drop(settings.offset)
         @logger.warn "#{source(template)}: there is nothing to paginate" if items.empty?
         @logger.warn "#{source(template)}: overview needs group; it is ignored" if settings.overview && settings.levels.empty?
@@ -151,11 +150,11 @@ module Jekyll::Spaceship
       end
 
       # A listing (items, or groups) paginated from its first page; list:
-      # [name, title, source] of a list whose items get their neighbours;
+      # [name, title, source] of a list whose items get their places (Lists);
       # stable: numbered pages keep their items (Paginate.stable_split)
       def listing(first, settings, listing, title, group, list: nil, stable: false)
         pages = slices(settings, listing, stable)
-        Neighbours.add(list[0], list[1], first.url, pages.flat_map(&:first), list[2]) if list
+        Lists.add(list[0], list[1], first.url, pages.flat_map(&:first), list[2]) if list
         total = pages.size
         urls, max, sizes = links(first, settings, pages, stable)
         pages.each_with_index do |(slice, number), index|
@@ -166,15 +165,14 @@ module Jekyll::Spaceship
           page.data['paginated'].merge!('number' => number, 'max' => max) if stable
           page.pager = Paginator.new(page: num, total_pages: total, items: slice, per_page: sizes,
                                      total_items: listing.size, links: urls, group: group)
-          add(Formats::JsonPage.new(page, settings.fields)) if settings.formats.include?('json')
         end
       end
 
-      # [name, title, source] of a list of items with `neighbours:`, or nil. The
+      # [name, title, source] of a list of items with `lists:`, or nil. The
       # name is the one given, else the page's slug; a group's is its slugs
       # from the first level (ruby, books/fiction), after the name given.
       def list_of(template, settings, group, title)
-        given = settings.neighbours
+        given = settings.lists
         return nil unless given
 
         given = nil unless given.is_a?(String)

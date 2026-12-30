@@ -13,7 +13,8 @@ module Jekyll::Spaceship
   class PaginateProcessor < Processor
     priority :lowest
 
-    MARK = 'data-spaceship="pagination"'
+    MARK = Paginate::Marks::NAV
+    ASSET_MARK = Paginate::Marks::ASSET
     LIST_MARK = Paginate::Layouts::MARK
     MORE_MARK = Paginate::More::MARK
     LIST_NAV_MARK = Paginate::ListNav::MARK
@@ -80,7 +81,7 @@ module Jekyll::Spaceship
     # <head> depend on the description and the number of pages.
     def cache_dependency(page, _event)
       pager = page.respond_to?(:pager) ? page.pager : nil
-      return Paginate::Neighbours.cache_key(page) unless pager.is_a?(Paginate::Pager)
+      return Paginate::Lists.cache_key(page) unless pager.is_a?(Paginate::Pager)
 
       parts = if pager.respond_to?(:cache_parts)
                 pager.cache_parts
@@ -150,10 +151,10 @@ module Jekyll::Spaceship
 
     # Once, at the end of the body: after the list and its navigation
     def add_script(doc, body)
-      return false if body.at("script[data-spaceship=\"#{Paginate::More::SCRIPT_MARK}\"]")
+      return false if body.at("script[#{ASSET_MARK}]")
 
       script = doc.create_element('script', Paginate::More::SCRIPT)
-      script['data-spaceship'] = Paginate::More::SCRIPT_MARK
+      script['data-spaceship'] = 'pagination'
       body.add_child(script)
       true
     end
@@ -161,7 +162,7 @@ module Jekyll::Spaceship
     # Before the site's own styles, so they can override these
     def add_css(doc, css)
       head = doc.at('head')
-      return false if head.nil? || head.at("style[#{MARK}]")
+      return false if head.nil? || head.at("style[#{ASSET_MARK}]")
 
       style = doc.create_element('style', css)
       style['data-spaceship'] = 'pagination'

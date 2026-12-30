@@ -7,7 +7,7 @@ module Jekyll::Spaceship
     #   paginate: posts                  # a collection name
     #
     #   paginate:
-    #     items: [posts, notes]          # collections
+    #     collections: [posts, notes]    # collection names
     #     per_page: [5, 10]              # 5 on page 1, then 10
     #     where: { category: news }      # see Where
     #     sort: [-pinned, -date]         # see Order
@@ -17,9 +17,7 @@ module Jekyll::Spaceship
     #     group_description: ":name - :description"         # of the first pages of groups (Seo)
     #     group: tags                    # a page set per tag (Groups)
     #     overview: true                 # the page lists the groups
-    #     formats: [html, json]          # also a JSON file per page (Formats)
-    #     fields: [url, title]           # the fields of items in JSON
-    #     neighbours: true               # items get their place in the list (Neighbours)
+    #     lists: true                    # items get their place in the list (Lists)
     #     stable: true                   # numbered pages keep their items (Paginate.stable_split)
     #
     # `defaults:` in the processor config (jekyll-spaceship:
@@ -28,7 +26,7 @@ module Jekyll::Spaceship
     # are named in #errors; bad values use their defaults.
     class Settings
       DEFAULTS = {
-        'items' => 'posts',
+        'collections' => 'posts',
         'per_page' => 10,
         'where' => nil,
         'sort' => '-date',
@@ -40,16 +38,17 @@ module Jekyll::Spaceship
         'limit' => 0,
         'group' => nil,
         'overview' => false,
-        'formats' => ['html'],
-        'fields' => Formats::FIELDS,
-        'neighbours' => false,
+        'lists' => false,
         'stable' => false
       }.freeze
 
       KEYS = DEFAULTS.keys.freeze
 
-      attr_reader :errors, :items, :per_page, :where, :order, :permalink, :title, :description, :group_description, :offset, :limit,
-                  :levels, :overview, :formats, :fields, :neighbours, :stable
+      # Former names, named in the unknown option warning
+      RENAMED = { 'items' => 'collections' }.freeze
+
+      attr_reader :errors, :collections, :per_page, :where, :order, :permalink, :title, :description, :group_description, :offset, :limit,
+                  :levels, :overview, :lists, :stable
 
       # A page's `paginate:` front matter uses the new config: a
       # collection name, a map, or true
@@ -89,15 +88,22 @@ module Jekyll::Spaceship
       def page_config(front)
         case front
         when true then {}
-        when String then { 'items' => front }
+        when String then { 'collections' => front }
         when Hash
-          unknown = Settings.unknown(front)
-          @errors << "unknown paginate options #{unknown.map { |k| "`#{k}`" }.join(', ')} are ignored" unless unknown.empty?
+          unknown_options(Settings.unknown(front))
           front.transform_keys(&:to_s)
         else
           @errors << "paginate must be a collection name or a map of options, not #{front.inspect}"
           nil
         end
+      end
+
+      def unknown_options(unknown)
+        return if unknown.empty?
+
+        hints = unknown.filter_map { |key| "#{RENAMED[key]}: for #{key}:" if RENAMED.key?(key) }
+        @errors << "unknown paginate options #{unknown.map { |k| "`#{k}`" }.join(', ')} are ignored" +
+                   (hints.empty? ? '' : "; use #{hints.join(', ')}")
       end
 
       # A problem with an option the page sets
@@ -106,7 +112,7 @@ module Jekyll::Spaceship
       end
 
       def read(config)
-        @items = items_of(config['items'])
+        @collections = collections_of(config['collections'])
         @per_page = per_page_of(config['per_page'])
         @where = Where.new(config['where'])
         @where.errors.each { |error| problem('where', "where: #{error}") }
@@ -132,10 +138,7 @@ module Jekyll::Spaceship
           @errors << "overview must be true or false, not #{@overview.inspect}"
           @overview = false
         end
-        @formats, errors = Formats.parse(config['formats'])
-        @errors.concat(errors)
-        @fields = fields_of(config['fields'])
-        @neighbours = neighbours_of(config['neighbours'])
+        @lists = lists_of(config['lists'])
         read_stable(config)
       end
 
@@ -151,32 +154,22 @@ module Jekyll::Spaceship
       end
 
       # false, true (lists named after the page and the groups) or a name
-      def neighbours_of(value)
+      def lists_of(value)
         return value if [true, false].include?(value)
         return value.strip if value.is_a?(String) && !value.strip.empty?
 
-        problem "neighbours", "neighbours must be true, false or a list name, not #{value.inspect}"
+        problem 'lists', "lists must be true, false or a list name, not #{value.inspect}"
         false
       end
 
-      def fields_of(value)
-        names = value.is_a?(String) ? value.split(',') : value
-        if names.is_a?(Array) && names.all? { |n| n.is_a?(String) }
-          names = names.map(&:strip).reject(&:empty?)
-          return names unless names.empty?
-        end
-        @errors << "fields must be a field name or a list of them, not #{value.inspect}"
-        Formats::FIELDS
-      end
-
-      def items_of(value)
+      def collections_of(value)
         names = value.is_a?(String) ? value.split(/[,\s]+/) : value
         if names.is_a?(Array) && !names.empty? && names.all? { |n| n.is_a?(String) }
           names = names.map(&:strip).reject(&:empty?)
           return names unless names.empty?
         end
-        problem 'items', "items must be a collection name or a list of them, not #{value.inspect}"
-        [DEFAULTS['items']]
+        problem 'collections', "collections must be a collection name or a list of them, not #{value.inspect}"
+        [DEFAULTS['collections']]
       end
 
       def per_page_of(value)

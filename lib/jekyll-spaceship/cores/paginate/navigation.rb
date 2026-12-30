@@ -27,12 +27,12 @@ module Jekyll::Spaceship
         'loads' => 3,
         # the button, while it loads, and the status after (:count items
         # loaded, :shown so far, of :total)
-        'more' => 'Load more',
+        'button' => 'Load more',
         'loading' => 'Loading…',
         'loaded' => 'Loaded :count more, :shown of :total'
       }.freeze
 
-      LABELS = %w[previous next label gap more loading loaded].freeze
+      LABELS = %w[previous next label gap button loading loaded].freeze
 
       STYLES = %w[pages more infinite].freeze
 
@@ -78,7 +78,7 @@ module Jekyll::Spaceship
                    end
         end
         items << step(p, 'next', page < total ? link.call(page + 1) : nil, 'next', o)
-        %(<nav class="#{p}" aria-label="#{h(o['label'])}" data-spaceship="pagination"#{more(o, counts)}><ul class="#{p}-list">) +
+        %(<nav class="#{p}" aria-label="#{h(o['label'])}" #{Marks::NAV}#{more(o, counts)}><ul class="#{p}-list">) +
           items.compact.join + '</ul></nav>'
       end
 
@@ -96,7 +96,7 @@ module Jekyll::Spaceship
         style = options['style'].to_s
         return '' unless %w[more infinite].include?(style) && counts
 
-        data = { 'style' => style, 'more' => options['more'], 'loading' => options['loading'],
+        data = { 'style' => style, 'button' => options['button'], 'loading' => options['loading'],
                  'loaded' => options['loaded'], 'shown' => counts[:shown], 'total' => counts[:total] }
         data['loads'] = [options['loads'].to_i, 0].max if style == 'infinite'
         data.map { |name, value| %( data-paginate-#{name}="#{h(value)}") }.join

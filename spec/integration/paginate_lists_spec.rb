@@ -1,19 +1,19 @@
 # frozen_string_literal: true
 
-# Neighbours within a list: with `neighbours:`, each item of a paginated
+# Lists and series navigation: with `lists:`, each item of a paginated
 # list (and of each of its groups) gets its place in that list in
 # `page.lists`, and {% list_nav %} renders it.
-RSpec.describe 'pagination neighbours' do
+RSpec.describe 'pagination lists' do
   include SiteHelpers
 
-  NEIGHBOURS_POST_LAYOUT = <<~HTML
+  LISTS_POST_LAYOUT = <<~HTML
     <!DOCTYPE html>
     <html><head><title>{{ page.title }}</title><link rel="stylesheet" href="/style.css"></head>
     <body><p id="place">{% assign l = page.lists[page.show] %}{{ l.index }}/{{ l.total }}|{{ l.previous.title }}|{{ l.next.title }}</p>
     {{ content }}</body></html>
   HTML
 
-  NEIGHBOURS_LIST_LAYOUT = "<ol>{% for item in paginator.items %}<li>{{ item.title }}</li>{% endfor %}</ol>{{ content }}"
+  LISTS_LIST_LAYOUT = "<ol>{% for item in paginator.items %}<li>{{ item.title }}</li>{% endfor %}</ol>{{ content }}"
 
   def post(date, title, front = {})
     yaml = { 'layout' => 'post' }.merge(front).map { |k, v| "#{k}: #{v.is_a?(String) ? v : v.inspect}\n" }.join
@@ -25,7 +25,7 @@ RSpec.describe 'pagination neighbours' do
   end
 
   def build(files, config = {})
-    @built = build_site({ '_layouts/post.html' => NEIGHBOURS_POST_LAYOUT, '_layouts/list.html' => NEIGHBOURS_LIST_LAYOUT }.merge(files),
+    @built = build_site({ '_layouts/post.html' => LISTS_POST_LAYOUT, '_layouts/list.html' => LISTS_LIST_LAYOUT }.merge(files),
                         config: { 'title' => 'Site', 'permalink' => 'pretty' }.merge(config))
   end
 
@@ -54,13 +54,13 @@ RSpec.describe 'pagination neighbours' do
      post('2024-01-04', 'Other')].to_h
   end
 
-  NEIGHBOURS_GUIDE = "where: { series: guide }\nsort: date\nper_page: 2\nneighbours: true\n"
+  LISTS_GUIDE = "where: { series: guide }\nsort: date\nper_page: 2\nlists: true\n"
 
   after { @built&.cleanup }
 
   describe 'a list' do
-    it "gives each item its place, neighbours and the list's first page, named after the page" do
-      build(series.merge('guide.md' => page(NEIGHBOURS_GUIDE, "title: The Guide\n")))
+    it "gives each item its place, the items before and after it and the list's first page, named after the page" do
+      build(series.merge('guide.md' => page(LISTS_GUIDE, "title: The Guide\n")))
       one = { 'title' => 'Part One', 'url' => '/2024/01/01/part-one/' }
       two = { 'title' => 'Part Two', 'url' => '/2024/01/02/part-two/' }
       three = { 'title' => 'Part Three', 'url' => '/2024/01/03/part-three/' }
@@ -75,34 +75,34 @@ RSpec.describe 'pagination neighbours' do
     end
 
     it 'is off by default' do
-      build(series.merge('guide.md' => page(NEIGHBOURS_GUIDE.sub("neighbours: true\n", ''))))
+      build(series.merge('guide.md' => page(LISTS_GUIDE.sub("lists: true\n", ''))))
       expect(lists('Part Two')).to be_nil
     end
 
-    it 'takes its name from neighbours:, and an index page from its folder' do
-      build(series('rails').merge('guides/index.md' => page(NEIGHBOURS_GUIDE.sub('true', 'rails'))))
+    it 'takes its name from lists:, and an index page from its folder' do
+      build(series('rails').merge('guides/index.md' => page(LISTS_GUIDE.sub('true', 'rails'))))
       expect(lists('Part Two').keys).to eq(['rails'])
       expect(lists('Part Two')['rails']['url']).to eq('/guides/')
-      build(series('guides').merge('guides/index.md' => page(NEIGHBOURS_GUIDE)))
+      build(series('guides').merge('guides/index.md' => page(LISTS_GUIDE)))
       expect(lists('Part Two').keys).to eq(['guides'])
     end
 
     it 'follows the items the pages list: after offset, within limit' do
-      build(series.merge('guide.md' => page("#{NEIGHBOURS_GUIDE}offset: 1\nlimit: 1\nper_page: 1\n")))
+      build(series.merge('guide.md' => page("#{LISTS_GUIDE}offset: 1\nlimit: 1\nper_page: 1\n")))
       expect(lists('Part One')).to be_nil
       expect(lists('Part Two')['guide'].values_at('index', 'total', 'next')).to eq([1, 1, nil])
       expect(lists('Part Three')).to be_nil
     end
 
     it 'can be a site default' do
-      config = { 'jekyll-spaceship' => { 'paginate-processor' => { 'defaults' => { 'neighbours' => true } } } }
-      build(series.merge('guide.md' => page(NEIGHBOURS_GUIDE.sub("neighbours: true\n", ''))), config)
+      config = { 'jekyll-spaceship' => { 'paginate-processor' => { 'defaults' => { 'lists' => true } } } }
+      build(series.merge('guide.md' => page(LISTS_GUIDE.sub("lists: true\n", ''))), config)
       expect(lists('Part Two')['guide']['index']).to eq(2)
     end
 
     it 'warns of a bad value and makes no list' do
-      warnings = capture_warnings { build(series.merge('guide.md' => page(NEIGHBOURS_GUIDE.sub('true', '[a, b]')))) }
-      expect(warnings.grep(/neighbours must be true, false or a list name/).size).to eq(1)
+      warnings = capture_warnings { build(series.merge('guide.md' => page(LISTS_GUIDE.sub('true', '[a, b]')))) }
+      expect(warnings.grep(/lists must be true, false or a list name/).size).to eq(1)
       expect(lists('Part Two')).to be_nil
     end
   end
@@ -115,7 +115,7 @@ RSpec.describe 'pagination neighbours' do
     end
 
     it "names each group's list after its slug, and the page's own list after the page" do
-      build(tagged.merge('blog/index.md' => page("group: tags\nneighbours: true\n", "title: Blog\n")))
+      build(tagged.merge('blog/index.md' => page("group: tags\nlists: true\n", "title: Blog\n")))
       expect(lists('A').keys).to contain_exactly('blog', 'ruby', 'go')
       expect(lists('A')['ruby']).to include('name' => 'ruby', 'title' => 'Ruby', 'url' => '/blog/tags/ruby/',
                                             'index' => 2, 'total' => 2, 'previous' => { 'title' => 'B', 'url' => '/2024/01/02/b/' })
@@ -126,19 +126,19 @@ RSpec.describe 'pagination neighbours' do
     it 'prefixes the groups with a given name, and nests the slugs of nested groups' do
       files = [post('2024-01-01', 'A', 'category' => 'Books', 'sub' => 'Fiction'),
                post('2024-01-02', 'B', 'category' => 'Books', 'sub' => 'Fiction')].to_h
-      build(files.merge('index.md' => page("group: [category, sub]\nneighbours: shelf\n")))
+      build(files.merge('index.md' => page("group: [category, sub]\nlists: shelf\n")))
       expect(lists('A').keys).to contain_exactly('shelf', 'shelf/books', 'shelf/books/fiction')
       expect(lists('A')['shelf/books/fiction']['next']).to be_nil
     end
 
     it 'makes no list of an overview, whose items are groups' do
-      build(tagged.merge('blog/index.md' => page("group: tags\noverview: true\nneighbours: true\n")))
+      build(tagged.merge('blog/index.md' => page("group: tags\noverview: true\nlists: true\n")))
       expect(lists('A').keys).to contain_exactly('ruby', 'go')
     end
 
     it 'keeps the first of two lists with the same name, with a warning' do
-      files = tagged.merge('blog/index.md' => page("group: tags\nneighbours: true\n"),
-                           'news/index.md' => page("group: tags\nneighbours: true\nsort: date\n"))
+      files = tagged.merge('blog/index.md' => page("group: tags\nlists: true\n"),
+                           'news/index.md' => page("group: tags\nlists: true\nsort: date\n"))
       warnings = capture_warnings { build(files) }
       expect(warnings.grep(/list name `ruby`/).size).to eq(1)
       expect(warnings.grep(/list name `ruby`/).first).to include('blog/index.md', 'news/index.md')
@@ -149,7 +149,7 @@ RSpec.describe 'pagination neighbours' do
   describe "an item's own `lists:` front matter" do
     it 'is kept, with a warning' do
       files = series.merge(post('2024-01-02', 'Part Two', 'series' => 'guide', 'lists' => 'mine').then { |k, v| { k => v } })
-      warnings = capture_warnings { build(files.merge('guide.md' => page(NEIGHBOURS_GUIDE))) }
+      warnings = capture_warnings { build(files.merge('guide.md' => page(LISTS_GUIDE))) }
       expect(lists('Part Two')).to eq('mine')
       expect(warnings.grep(/Part Two|part-two/).grep(/lists/).size).to eq(1)
       expect(lists('Part Three')['guide']['previous']['title']).to eq('Part Two')
@@ -161,8 +161,8 @@ RSpec.describe 'pagination neighbours' do
 
     after(:all) { Jekyll::Spaceship::Manager.class_variable_set(:@@_processors, []) }
 
-    it 'updates the neighbours around a new item, and their cached output' do
-      build(series.merge('guide.md' => page(NEIGHBOURS_GUIDE)))
+    it 'updates the items around a new item, and their cached output' do
+      build(series.merge('guide.md' => page(LISTS_GUIDE)))
       processor = Jekyll::Spaceship::Manager.processors.find { |p| p.is_a?(Jekyll::Spaceship::PaginateProcessor) }
       before = processor.cache_dependency(doc('Part Three'), :post_render)
       unchanged = processor.cache_dependency(doc('Other'), :post_render)
@@ -179,35 +179,35 @@ RSpec.describe 'pagination neighbours' do
     end
 
     it "keeps nothing from the last build: an item that leaves a list, or a list turned off, has no place" do
-      build(series.merge('guide.md' => page(NEIGHBOURS_GUIDE)))
+      build(series.merge('guide.md' => page(LISTS_GUIDE)))
       File.write(File.join(@built.dir, '_posts/2024-01-01-part-one.md'), "---\ntitle: Part One\nlayout: post\n---\nGone.\n")
       @built.site.process
       expect(lists('Part One')).to be_nil
       expect(lists('Part Two')['guide'].values_at('index', 'previous')).to eq([1, nil])
 
-      File.write(File.join(@built.dir, 'guide.md'), page(NEIGHBOURS_GUIDE.sub("neighbours: true\n", '')))
+      File.write(File.join(@built.dir, 'guide.md'), page(LISTS_GUIDE.sub("lists: true\n", '')))
       @built.site.process
       expect(lists('Part Two')).to be_nil
       expect(@built.html('2024/01/02/part-two/index.html').at('#place').text).to eq('/||')
     end
 
     it 'clears the places it gave when the same items are listed again' do
-      build(series.merge('guide.md' => page(NEIGHBOURS_GUIDE)))
+      build(series.merge('guide.md' => page(LISTS_GUIDE)))
       item = doc('Part Two')
-      Jekyll::Spaceship::Paginate::Neighbours.reset
+      Jekyll::Spaceship::Paginate::Lists.reset
       expect(item.data).not_to have_key('lists')
     end
   end
 
   describe '{% list_nav %}' do
-    NEIGHBOURS_NAV_LAYOUT = <<~HTML
+    LISTS_NAV_LAYOUT = <<~HTML
       <!DOCTYPE html>
       <html><head><title>{{ page.title }}</title><link rel="stylesheet" href="/style.css"></head>
       <body>TAG{{ content }}</body></html>
     HTML
 
     def build_nav(tag, files = {}, config = {})
-      build(series.merge('_layouts/post.html' => NEIGHBOURS_NAV_LAYOUT.sub('TAG', tag), 'guide.md' => page(NEIGHBOURS_GUIDE, "title: The Guide\n"))
+      build(series.merge('_layouts/post.html' => LISTS_NAV_LAYOUT.sub('TAG', tag), 'guide.md' => page(LISTS_GUIDE, "title: The Guide\n"))
                   .merge(files), config)
     end
 
@@ -219,7 +219,8 @@ RSpec.describe 'pagination neighbours' do
       build_nav('{% list_nav guide %}', {}, 'baseurl' => '/sub')
       nav = nav('2024/01/02/part-two/index.html')
       expect(nav['aria-label']).to eq('The Guide')
-      expect(nav['data-spaceship']).to eq('list-nav')
+      expect(nav.key?('data-paginate-list-nav')).to be(true)
+      expect(nav['data-spaceship']).to be_nil
       expect(nav.at('.list-nav-position').text).to eq('Part 2 of 3 in The Guide')
       expect(nav.at('.list-nav-position a')['href']).to eq('/sub/guide/')
       links = nav.css('.list-nav-list a').map { |a| [a['rel'], a['href'], a.at('.list-nav-label').text, a.at('.list-nav-title').text] }
@@ -229,7 +230,7 @@ RSpec.describe 'pagination neighbours' do
     end
 
     it 'escapes titles' do
-      build_nav('{% list_nav guide %}', { 'guide.md' => page(NEIGHBOURS_GUIDE, "title: \"<b>Guide</b>\"\n") })
+      build_nav('{% list_nav guide %}', { 'guide.md' => page(LISTS_GUIDE, "title: \"<b>Guide</b>\"\n") })
       expect(nav('2024/01/02/part-two/index.html').at('.list-nav-position').inner_html).to include('&lt;b&gt;Guide&lt;/b&gt;')
     end
 
@@ -239,7 +240,7 @@ RSpec.describe 'pagination neighbours' do
     end
 
     it 'renders nothing for an item outside the list, or a list of several without a name' do
-      build_nav('{% list_nav guide %}{% list_nav %}', { 'blog.md' => page("neighbours: true\nwhere: { series: guide }\n") })
+      build_nav('{% list_nav guide %}{% list_nav %}', { 'blog.md' => page("lists: true\nwhere: { series: guide }\n") })
       expect(nav('2024/01/04/other/index.html')).to be_nil
       expect(@built.html('2024/01/02/part-two/index.html').css('nav.list-nav').size).to eq(1)
     end

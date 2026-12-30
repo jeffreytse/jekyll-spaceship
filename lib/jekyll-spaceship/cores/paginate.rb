@@ -10,6 +10,19 @@ module Jekyll::Spaceship
   # sorting, URLs and the generated pages are separate parts, for other
   # page generators to use.
   module Paginate
+    # The data attributes of pagination's HTML (README: "Data attributes").
+    # Markup that themes may select, style or script has data-paginate-*;
+    # the <style> and <script> PaginateProcessor adds have
+    # data-spaceship="pagination", as other processors mark theirs.
+    module Marks
+      NAV = 'data-paginate-nav'           # {% pagination %}
+      LIST = 'data-paginate-list'         # the built-in list (Layouts)
+      LIST_NAV = 'data-paginate-list-nav' # {% list_nav %}
+      ITEMS = 'data-paginate-items'       # the items "Load more" adds to
+      STYLE = 'data-paginate-style'       # a nav with a `more` style
+      ASSET = 'data-spaceship="pagination"'
+    end
+
     # The pager of the page at a URL, for {% pagination %}
     def self.pager_at(site, url)
       unless @index_site.equal?(site)
@@ -72,9 +85,8 @@ require_relative 'paginate/sorter'
 require_relative 'paginate/where'
 require_relative 'paginate/order'
 require_relative 'paginate/groups'
-require_relative 'paginate/formats'
 require_relative 'paginate/settings'
-require_relative 'paginate/neighbours'
+require_relative 'paginate/lists'
 require_relative 'paginate/navigation'
 require_relative 'paginate/more'
 require_relative 'paginate/seo'

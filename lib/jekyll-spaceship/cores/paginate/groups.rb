@@ -199,7 +199,7 @@ module Jekyll::Spaceship
         end
 
         # { name, slug, url, count, level }: an overview item, or a
-        # neighbour in group navigation
+        # previous / next group in group navigation
         def entry
           { 'name' => name, 'slug' => slug, 'url' => url, 'count' => count, 'level' => level }
         end

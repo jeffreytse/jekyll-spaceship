@@ -143,7 +143,7 @@ valued**. I would appreciate your support! _Thank you!_
 - 🗺️ [Maps and 3D models](#20-maps-and-3d-models) from GeoJSON, TopoJSON and STL blocks.
 - ⌨️ [Keyboard keys](#21-keyboard-keys) such as `++ctrl+alt+del++`.
 - 📝 [Wiki links](#22-wiki-links) such as `[[Page Name]]` and `![[image.png]]`, as Obsidian writes them.
-- 📄 [Pagination](#23-pagination) of posts and collections on any page with `paginate:`, rich filters and sorting, clean URLs and a `{% pagination %}` navigation tag; [archives](#grouping-and-archives) by tag, category, date, letter or any field with group navigation and overview pages, [neighbours within a list](#neighbours-within-a-list) for series navigation, [stable page numbers](#stable-page-numbers), pages defined in `_config.yml`, a built-in list when there is no layout, JSON output, an accessible [Load more](#load-more-and-infinite-scroll) or infinite scroll, and [search-friendly](#search-friendly-page-metadata) titles, descriptions, canonical and prev / next links for every page; jekyll-paginate's and jekyll-paginate-v2's config keeps working.
+- 📄 [Pagination](#23-pagination) of posts and collections on any page with `paginate:`, rich filters and sorting, clean URLs and a `{% pagination %}` navigation tag; [archives](#grouping-and-archives) by tag, category, date, letter or any field with group navigation and overview pages, [lists and series navigation](#lists-and-series-navigation), [stable page numbers](#stable-page-numbers), pages defined in `_config.yml`, a built-in list when there is no layout, an accessible [Load more](#load-more-and-infinite-scroll) or infinite scroll, and [search-friendly](#search-friendly-page-metadata) titles, descriptions, canonical and prev / next links for every page; jekyll-paginate's and jekyll-paginate-v2's config keeps working.
 - ⚡ [Build cache and parallel processing](#%EF%B8%8F-configuration) for large sites.
 
 <!-- #endregion features -->
@@ -214,13 +214,13 @@ valued**. I would appreciate your support! _Thank you!_
     - [23.6 The `{% pagination %}` Tag](#the--pagination--tag)
     - [23.7 Grouping and Archives](#grouping-and-archives)
     - [23.8 Group Navigation](#group-navigation)
-    - [23.9 Neighbours Within a List](#neighbours-within-a-list)
+    - [23.9 Lists and Series Navigation](#lists-and-series-navigation)
     - [23.10 Stable Page Numbers](#stable-page-numbers)
     - [23.11 Overview Pages](#overview-pages)
     - [23.12 Pages Defined in Config](#pages-defined-in-config)
     - [23.13 Pages Without Layout Files](#pages-without-layout-files)
-    - [23.14 JSON Output](#json-output)
-    - [23.15 Load More and Infinite Scroll](#load-more-and-infinite-scroll)
+    - [23.14 Load More and Infinite Scroll](#load-more-and-infinite-scroll)
+    - [23.15 Data Attributes](#data-attributes)
     - [23.16 Search-Friendly Page Metadata](#search-friendly-page-metadata)
     - [23.17 Migrating from jekyll-paginate or jekyll-paginate-v2](#migrating-from-jekyll-paginate-or-jekyll-paginate-v2)
 - [Credits](#-credits)
@@ -2506,7 +2506,7 @@ That's all: the posts, newest first, 10 per page. Page 1 is the page itself
 
 ```yml
 paginate:
-  items: [posts, notes]          # collection names
+  collections: [posts, notes]    # collection names
   per_page: [5, 10]              # 5 on page 1, then 10 per page
   where: { category: news }      # which items (see below)
   sort: [-pinned, -date]         # their order (see below)
@@ -2517,7 +2517,7 @@ paginate:
 
 | Option | Default | Meaning |
 |:--- |:--- |:--- |
-| `items` | `posts` | Collection(s) to list: a name, a list, or `a, b`. |
+| `collections` | `posts` | Collection(s) to list: a name, a list, or `a, b`. `paginate: notes` is short for `collections: notes`. |
 | `per_page` | `10` | Items per page, or a list of sizes: `[5, 10]` puts 5 items on page 1 and 10 on each later page (the last size repeats). Counts and links take it into account. |
 | `where` | | Only the items matching these conditions ([`where`](#where)). |
 | `sort` | `-date` | The order of the items ([`sort`](#sort)). |
@@ -2529,9 +2529,7 @@ paginate:
 | `limit` | `0` | Most pages to make (0: all). |
 | `group` | | Split the list into groups, each with its own pages ([grouping](#grouping-and-archives)). |
 | `overview` | `false` | With `group`, the page lists its groups instead of its items ([overview pages](#overview-pages)). |
-| `formats` | `[html]` | `[html, json]` also writes a JSON file per page ([JSON output](#json-output)). |
-| `fields` | `[url, title, date, excerpt]` | The item fields in JSON files. |
-| `neighbours` | `false` | `true` or a list name: each item gets its place in the list and its groups' lists ([neighbours](#neighbours-within-a-list)). |
+| `lists` | `false` | `true` or a list name: each item gets its place in the list and its groups' lists ([lists](#lists-and-series-navigation)). |
 | `stable` | `false` | Numbered pages keep their items as new ones arrive ([stable page numbers](#stable-page-numbers)). |
 
 Placeholders are filled in once, all of them: `p/:num/:num` gives `p/2/2`,
@@ -2607,8 +2605,6 @@ where:
   or:                            # any of these groups; also and:
     - { featured: true }
     - { tag: { any: [news] } }
-  include: { pinned: true }      # also items matching any of these
-  exclude: { tag: draft-notes }  # never items matching any of these
 ```
 
 | Condition | Matches |
@@ -2621,8 +2617,14 @@ where:
 | `{ exists: true }`, `{ missing: true }` | A field that is set, or missing; empty values (`""`, `[]`) count as missing. |
 | `{ min: ..., max: ... }` | Numbers, or dates, inclusive. |
 | `and: [...]`, `or: [...]` | All, or any, of the groups (each a map of conditions). |
-| `include: ...` | Items matching any of these conditions are listed too; on its own, only those. |
-| `exclude: ...` | Items matching any of these conditions are left out, whatever the others say. |
+
+To add items whatever the other conditions say, put them in an `or:`
+(`or: [{ category: news }, { pinned: true }]`); to leave items out whatever
+they say, add a `none:` condition (`tag: { none: [draft-notes] }`).
+
+`and` and `or` are the only reserved words. Field names match in any case,
+so a field named `and` or `or` is written in another case: `Or: x` filters
+the field `or`.
 
 **Dates:** a string is read as a date only in a date operation (`min`, `max`,
 or compared with a date such as `date: 2024-05-01`) and only in ISO 8601
@@ -2701,7 +2703,7 @@ nothing on pages that aren't paginated or have one page. On page 2 of 9, with
 `window: 1`:
 
 ```html
-<nav class="pagination" aria-label="Pagination" data-spaceship="pagination">
+<nav class="pagination" aria-label="Pagination" data-paginate-nav>
   <ul class="pagination-list">
     <li class="pagination-item pagination-previous"><a class="pagination-link" href="/blog/" rel="prev">Previous</a></li>
     <li class="pagination-item"><a class="pagination-link" href="/blog/">1</a></li>
@@ -2725,7 +2727,7 @@ On the first page, Previous is
 | `disabled` | `span` | Previous / Next that lead nowhere: a disabled `<span>`, or `hide`. |
 | `class` | `pagination` | Class of the `nav`, and prefix of its parts' classes. |
 | `previous`, `next`, `label`, `gap` | `Previous`, `Next`, `Pagination`, `…` | Labels; `label` is the `aria-label`. |
-| `style`, `loads`, `more`, `loading`, `loaded` | `pages`, ... | A [Load more](#load-more-and-infinite-scroll) button or infinite scroll. |
+| `style`, `loads`, `button`, `loading`, `loaded` | `pages`, ... | A [Load more](#load-more-and-infinite-scroll) button or infinite scroll. |
 
 Options are taken from the tag's arguments (Liquid values such as
 `page.older` work), then labels in `_data/pagination.yml`, then site
@@ -2872,11 +2874,11 @@ current one, for breadcrumbs. Both are `nil` and `[]` elsewhere.
 </nav>
 ```
 
-#### Neighbours within a list
+#### Lists and series navigation
 
 Jekyll's `page.previous` and `page.next` step through every post by date.
 For "next in this series", "next in Ruby" or "Part 2 of 5", give a paginated
-page `neighbours: true`: each of its items then knows its place in the list,
+page `lists: true`: each of its items then knows its place in the list,
 and in the list of each of its groups.
 
 ```yml
@@ -2885,7 +2887,7 @@ title: Rails Guide
 paginate:
   where: { series: rails-guide }
   sort: date                     # part 1 first
-  neighbours: true               # or a name: neighbours: rails
+  lists: true                    # or a name: lists: rails
 ---
 ```
 
@@ -2902,9 +2904,9 @@ Each item gets `page.lists`, a map of its lists by name:
 
 A list is named after the page's last URL part (`rails-guide` for
 `/rails-guide/` or `/rails-guide.html`, `index` for the site's root), or
-`neighbours: <name>`. A group's list is named after its slug, with the slugs
+`lists: <name>`. A group's list is named after its slug, with the slugs
 of the levels above for nested groups (`ruby`, `books/fiction`, `2024/05`),
-after the name given (`neighbours: tag` gives `tag/ruby`). The page's own
+after the name given (`lists: tag` gives `tag/ruby`). The page's own
 list is there too, unless it is an overview. Two lists with the same name
 are a warning: the first keeps it. An item whose front matter has `lists:`
 keeps it, with a warning.
@@ -2925,7 +2927,7 @@ name, quoted or not, or a Liquid value such as `page.series`), or
 outside the list.
 
 ```html
-<nav class="list-nav" aria-label="Rails Guide" data-spaceship="list-nav">
+<nav class="list-nav" aria-label="Rails Guide" data-paginate-list-nav>
   <p class="list-nav-position">Part 2 of 3 in <a href="/rails-guide/">Rails Guide</a></p>
   <ul class="list-nav-list">
     <li class="list-nav-item list-nav-previous"><a class="list-nav-link" href="/2024/01/01/setup/" rel="prev"><span class="list-nav-label">Previous</span> <span class="list-nav-title">Setup</span></a></li>
@@ -3033,8 +3035,7 @@ With the other options:
 - With `group`, every group's pages are stable too; `stable:` on a group
   level overrides the page's. Overview pages, which list groups, are not
   made stable: new groups come in name order.
-- JSON files and [neighbours](#neighbours-within-a-list) follow the same
-  pages and order.
+- [Lists](#lists-and-series-navigation) follow the same pages and order.
 - `:max` in `permalink` (the highest number) moves numbered pages as pages
   are added, and is named in a warning. Themes that build page links from
   `site.paginate_path` and a page number get the wrong URLs: use
@@ -3108,46 +3109,6 @@ or of the groups with their counts on overview pages, then
 `css: { dark: true }`, as the reader's system prefers with
 `css: { dark: auto }`, and none with `css: false`.
 
-#### JSON output
-
-```yml
-paginate:
-  group: tags
-  formats: [html, json]
-  fields: [url, title, date, excerpt, tags]      # the default: url, title, date, excerpt
-```
-
-Every paginated page, group page and overview page then gets a JSON file
-next to it: `index.json` in the page's folder for a URL ending with `/`
-(`/blog/page/2/` → `/blog/page/2/index.json`), else the page's URL with
-`.json` for its extension (`/blog/page/2.html` → `/blog/page/2.json`). For
-your own scripts (search, apps, a custom renderer), follow
-`pagination.next.json`; the built-in [Load more](#load-more-and-infinite-scroll)
-doesn't need it:
-
-```json
-{
-  "items": [
-    { "url": "/2024/05/03/hello/", "title": "Hello", "date": "2024-05-03T10:00:00+02:00", "excerpt": "<p>Hi.</p>" }
-  ],
-  "pagination": {
-    "page": 2, "total_pages": 3, "total_items": 25, "url": "/tags/ruby/page/2/",
-    "previous": { "num": 1, "url": "/tags/ruby/", "json": "/tags/ruby/index.json" },
-    "next": { "num": 3, "url": "/tags/ruby/page/3/", "json": "/tags/ruby/page/3/index.json" }
-  },
-  "group": { "name": "Ruby", "slug": "ruby", "url": "/tags/ruby/", "count": 25, "level": 1, "previous": null, "next": null, "first": null, "last": null },
-  "groups": [
-    { "name": "Ruby", "slug": "ruby", "url": "/tags/ruby/", "count": 25, "level": 1, "previous": null, "next": null, "first": null, "last": null }
-  ]
-}
-```
-
-Keys come in this order; `fields` are front matter fields (dotted for nested
-ones) plus `url` and `excerpt` (HTML); dates are ISO 8601; URLs leave out the
-`baseurl`. `group` and `groups` are there on group pages only, as
-[`paginator.group`](#group-navigation) has them; on overview pages the items
-are the groups (`{ name, slug, url, count }`). JSON is off by default.
-
 #### Load more and infinite scroll
 
 ```liquid
@@ -3170,7 +3131,7 @@ in place:
 
 - it fetches the next page's **HTML** (same origin only), takes the children
   of its `data-paginate-items` element and appends copies of them to this
-  page's, so your theme keeps its own item markup and no JSON is needed;
+  page's, so your theme keeps its own item markup;
 - it's a real `<button>`; the list is `aria-busy` while it loads, and a
   polite live region then says "Loaded 2 more, 4 of 5";
 - focus moves to the first new item (given `tabindex="-1"`);
@@ -3222,13 +3183,30 @@ jekyll-spaceship:
 |:--- |:--- |:--- |
 | `style` | `pages` | `pages`, `more` or `infinite`; a style's name needs no quotes. |
 | `loads` | `3` | With `infinite`, how many pages load by themselves. |
-| `more`, `loading` | `Load more`, `Loading…` | The button's text, and while it loads. |
+| `button`, `loading` | `Load more`, `Loading…` | The button's text, and while it loads. |
 | `loaded` | `Loaded :count more, :shown of :total` | What the live region says. |
 
-Like the other labels, `more`, `loading` and `loaded` can be translated in
+Like the other labels, `button`, `loading` and `loaded` can be translated in
 `_data/pagination.yml`. The button and its status take the navigation's
 `css` styles: at least 44px tall, text contrast 5.2:1 (light) and 6.5:1
 (dark).
+
+#### Data attributes
+
+Pagination's HTML is marked with data attributes, one scheme for all of it.
+Markup that themes may select, style or script has `data-paginate-*`:
+
+| Attribute | On |
+|:--- |:--- |
+| `data-paginate-items` | The element whose children are the items; mark your own list with it for [Load more](#load-more-and-infinite-scroll). The built-in list has it. |
+| `data-paginate-nav` | The `nav` of `{% pagination %}`. |
+| `data-paginate-style`, `-loads`, `-button`, `-loading`, `-loaded`, `-shown`, `-total` | That `nav`, with a `more` or `infinite` style: what the script reads. |
+| `data-paginate-list` | The `section` of the [built-in list](#pages-without-layout-files). |
+| `data-paginate-list-nav` | The `nav` of [`{% list_nav %}`](#lists-and-series-navigation). |
+
+The `<style>` and `<script>` the processor adds have
+`data-spaceship="pagination"`, as other processors mark theirs
+(`data-spaceship="alert"`, ...).
 
 #### Search-friendly page metadata
 
@@ -3301,7 +3279,7 @@ To move to the new config, replace the old options with their equivalents:
 | `paginate: 5` (`_config.yml`) | `paginate: { per_page: 5 }` in the front matter of the page to paginate, or `per_page: 5` in the [site defaults](#config) |
 | `paginate_path: /page:num/` | `permalink: page/:num` (relative to the page) or `/page/:num/` |
 | `pagination: { enabled: true }` | `paginate: posts` |
-| `collection: docs, notes` | `items: [docs, notes]` |
+| `collection: docs, notes` | `collections: [docs, notes]` |
 | `category: news` | `where: { category: news }` |
 | `category: news, tech` / `tag: [a, b]` | `where: { category: { all: [news, tech] } }` / `where: { tag: { all: [a, b] } }` |
 | `locale: fr` | `where: { locale: fr }` |
@@ -3321,7 +3299,7 @@ grouping the items by that field:
 |:--- |:--- |
 | `tags: { enabled: true, layouts: [autopage_tags.html] }` | under `jekyll-spaceship: paginate-processor:`, `pages: [{ permalink: /tag/, paginate: { group: { on: tags, permalink: "/tag/:group/", layout: autopage_tags } } }]` |
 | `categories: { enabled: true }` | `group: { on: categories, permalink: "/category/:group/" }` |
-| `collections: { enabled: true }` | `group: { on: collection, permalink: "/collection/:group/" }` with `items: all` |
+| `collections: { enabled: true }` | `group: { on: collection, permalink: "/collection/:group/" }` with `collections: all` |
 | `permalink: /tag/:tag` (`:cat`, `:coll`) | `permalink: "/tag/:group/"` |
 | `title: 'Posts tagged with :tag'` | `title: "Posts tagged with :name"` (the name as written, not its slug) |
 | `slugify: { mode: ascii, cased: true }` | `slugify: { mode: ascii, cased: true }` |

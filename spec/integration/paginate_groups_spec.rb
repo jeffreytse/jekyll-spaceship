@@ -1,9 +1,7 @@
 # frozen_string_literal: true
 
-require 'json'
-
-# Grouping, group pages, overview pages, pages defined in config, the
-# layout fallback and JSON output (issue #192), one context per problem.
+# Grouping, group pages, overview pages, pages defined in config and the
+# layout fallback (issue #192), one context per problem.
 RSpec.describe 'pagination groups' do
   include SiteHelpers
 
@@ -187,17 +185,17 @@ RSpec.describe 'pagination groups' do
   end
 
   describe 'group navigation' do
-    it 'gives paginator.group and paginator.groups, with neighbours, without the baseurl' do
+    it 'gives paginator.group and paginator.groups, with the groups before and after, without the baseurl' do
       files = [post('2024-01-01', 'A', 'category' => 'Books', 'sub' => 'Fiction'),
                post('2024-01-02', 'B', 'category' => 'Books', 'sub' => 'Poetry'),
                post('2024-01-03', 'C', 'category' => 'Music')].to_h
       build(files.merge('index.md' => page("group: [category, sub]\n")), 'baseurl' => '/sub')
       group = page_at('/category/books/poetry/').pager.to_liquid['group']
-      neighbour = { 'name' => 'Fiction', 'slug' => 'fiction', 'url' => '/category/books/fiction/', 'count' => 1, 'level' => 2 }
+      sibling = { 'name' => 'Fiction', 'slug' => 'fiction', 'url' => '/category/books/fiction/', 'count' => 1, 'level' => 2 }
       expect(group).to eq(
         'name' => 'Poetry', 'slug' => 'poetry', 'url' => '/category/books/poetry/', 'count' => 1, 'level' => 2,
-        'previous' => neighbour, 'next' => nil, 'first' => neighbour,
-        'last' => neighbour.merge('name' => 'Poetry', 'slug' => 'poetry', 'url' => '/category/books/poetry/')
+        'previous' => sibling, 'next' => nil, 'first' => sibling,
+        'last' => sibling.merge('name' => 'Poetry', 'slug' => 'poetry', 'url' => '/category/books/poetry/')
       )
       groups = page_at('/category/books/poetry/').pager.to_liquid['groups']
       expect(groups.map { |g| [g['name'], g['next'] && g['next']['name']] }).to eq([%w[Books Music], ['Poetry', nil]])
@@ -260,7 +258,7 @@ RSpec.describe 'pagination groups' do
       build(tagged, config_page('paginate' => { 'per_page' => 2 }))
       html = @built.html('archive/index.html')
       expect(html.at('title').text).to eq('Archive')
-      section = html.at('section[data-spaceship="paginate-list"]')
+      section = html.at('section[data-paginate-list]')
       expect(section.at('h1').text).to eq('Archive')
       expect(section.css('ol > li h2 a').map { |a| [a.text, a['href']] }).to eq([['Delta', '/2024/01/04/delta/'], ['Charlie', '/2024/01/03/charlie/']])
       expect(section.at('li time')['datetime']).to start_with('2024-01-04T')
@@ -292,7 +290,7 @@ RSpec.describe 'pagination groups' do
       config['jekyll-spaceship']['paginate-processor']['css'] = false
       build(tagged, config)
       html = @built.html('archive/index.html')
-      expect(html.at('section[data-spaceship="paginate-list"]')).not_to be_nil
+      expect(html.at('section[data-paginate-list]')).not_to be_nil
       expect(html.at('style')).to be_nil
     end
   end
@@ -332,26 +330,6 @@ RSpec.describe 'pagination groups' do
       } } }
       build(tagged, config)
       expect(paginated_urls).to include('/tags/page/4/', '/tags/ruby/page/3/', '/tags/go/page/2/')
-    end
-  end
-
-  describe 'JSON output' do
-    it 'writes a JSON file next to each paginated page, with items, navigation and group data' do
-      build(tagged.merge('blog/index.md' => page("group: tags\nper_page: 1\nformats: [html, json]\n")))
-      first = JSON.parse(@built.output('blog/index.json'))
-      expect(first['items']).to eq([{ 'url' => '/2024/01/04/delta/', 'title' => 'Delta',
-                                      'date' => first['items'][0]['date'], 'excerpt' => "<p>Text of Delta.</p>" }])
-      expect(first['items'][0]['date']).to match(/\A2024-01-04T00:00:00[+-]\d\d:\d\d\z/)
-      expect(first['pagination']['next']).to eq('num' => 2, 'url' => '/blog/page/2/', 'json' => '/blog/page/2/index.json')
-      expect(first).not_to have_key('group')
-      ruby = JSON.parse(@built.output('blog/tags/ruby/page/2/index.json'))
-      expect(ruby['group'].values_at('name', 'url', 'count')).to eq(['Ruby', '/blog/tags/ruby/', 3])
-      expect(ruby['pagination'].values_at('page', 'total_pages')).to eq([2, 3])
-    end
-
-    it 'is off by default' do
-      build(tagged.merge('blog/index.md' => page("group: tags\n")))
-      expect(Dir.glob('**/*.json', base: File.join(@built.dir, '_site'))).to eq([])
     end
   end
 
