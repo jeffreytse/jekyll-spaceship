@@ -178,7 +178,9 @@ module Jekyll::Spaceship
       # group and its child groups. `url` is set by the engine.
       class Group
         attr_reader :name, :key, :level, :parent, :items, :children
-        attr_accessor :slug, :url, :seen, :siblings
+        attr_accessor :slug, :url, :seen
+        # the groups of its level under its parent, and its place in them
+        attr_reader :siblings, :index
 
         def initialize(name, key, level, parent)
           @name = name
@@ -191,6 +193,12 @@ module Jekyll::Spaceship
 
         def count
           @items.size
+        end
+
+        # Its siblings (itself among them, at `index`)
+        def place(siblings, index)
+          @siblings = siblings
+          @index = index
         end
 
         # This group and its parents, from the first level
@@ -208,7 +216,7 @@ module Jekyll::Spaceship
         # (entries, or nil)
         def navigation
           list = siblings || [self]
-          index = list.index { |group| group.equal?(self) }
+          index = siblings ? @index : 0
           near = ->(i) { i.nil? || i.negative? || i >= list.size ? nil : list[i].entry }
           entry.merge('previous' => near.call(index - 1), 'next' => near.call(index + 1),
                       'first' => near.call(0), 'last' => near.call(list.size - 1))
@@ -277,7 +285,7 @@ module Jekyll::Spaceship
         list = groups.values.reject { |group| group.items.empty? }
         slug(level, list, warnings)
         list = order(level, list)
-        list.each { |group| group.siblings = list }
+        list.each_with_index { |group, index| group.place(list, index) }
         # below the last level, no children
         return list if list.empty? || levels[depth + 1].nil?
 

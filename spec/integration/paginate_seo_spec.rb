@@ -82,7 +82,20 @@ RSpec.describe 'the page metadata of paginated pages' do
       @built = build_site(posts(3).transform_values { |text| text.sub('title:', "tags: [ruby]\ntitle:") }
                                   .merge('_layouts/list.html' => layout, 'tags.md' => tagged),
                           config: { 'permalink' => 'pretty' })
-      expect(page_at('/tags/ruby/page/2/').data['description']).to eq('By tag (page 2 of 3)')
+      expect(page_at('/tags/ruby/page/2/').data['description']).to eq('ruby - By tag (page 2 of 3)')
+    end
+
+    it 'gives every page of every group its own description' do
+      tagged = "---\nlayout: list\ntitle: Tags\ndescription: By tag\npaginate:\n  per_page: 1\n  group: tags\n---\n"
+      files = posts(4).each_with_index.to_h do |(path, text), index|
+        [path, text.sub('title:', "tags: [ruby#{index.even? ? ', go' : ''}]\ntitle:")]
+      end
+      @built = build_site(files.merge('_layouts/list.html' => layout, 'tags.md' => tagged), config: { 'permalink' => 'pretty' })
+      pages = @built.site.pages.select { |page| page.url.start_with?('/tags/') && page.data['paginated'] }
+      expect(pages.map(&:url)).to include('/tags/ruby/page/2/', '/tags/go/page/2/')
+      descriptions = pages.map { |page| page.data['description'] }
+      expect(descriptions.uniq.size).to eq(pages.size), descriptions.inspect
+      expect(page_at('/tags/go/page/2/').data['description']).to eq('go - By tag (page 2 of 2)')
     end
 
     describe 'of the first pages of groups' do
@@ -97,7 +110,7 @@ RSpec.describe 'the page metadata of paginated pages' do
         build_tags
         expect(page_at('/tags/').data['description']).to eq('By tag')
         expect(page_at('/tags/ruby/').data['description']).to eq('ruby - By tag')
-        expect(page_at('/tags/ruby/page/2/').data['description']).to eq('By tag (page 2 of 3)')
+        expect(page_at('/tags/ruby/page/2/').data['description']).to eq('ruby - By tag (page 2 of 3)')
       end
 
       it 'takes a group_description pattern, or false to keep the description of the page' do
@@ -106,6 +119,8 @@ RSpec.describe 'the page metadata of paginated pages' do
         @built.cleanup
         build_tags("  group_description: false\n")
         expect(page_at('/tags/ruby/').data['description']).to eq('By tag')
+        # later pages build on it: the page's description, numbered
+        expect(page_at('/tags/ruby/page/2/').data['description']).to eq('By tag (page 2 of 3)')
       end
 
       it 'never invents one' do

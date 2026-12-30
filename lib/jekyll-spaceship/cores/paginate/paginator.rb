@@ -22,8 +22,9 @@ module Jekyll::Spaceship
         first_page first_page_path last_page last_page_path page_trail group groups
       ].freeze
 
-      # page: this page's number; per_page: the page sizes (the last one
-      # repeats); links: the URL of any page (Urls); group: the page's
+      # page: this page's number; per_page: the item count of each page
+      # (the last one repeats), which `per_page` and #items_through read;
+      # links: the URL of any page (Urls); group: the page's
       # group (Groups::Group), on group pages
       def initialize(page:, total_pages:, items:, per_page:, total_items:, links:, group: nil)
         super(:spaceship, {

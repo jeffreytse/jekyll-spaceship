@@ -106,9 +106,10 @@ module Jekyll::Spaceship
                    (hints.empty? ? '' : "; use #{hints.join(', ')}")
       end
 
-      # A problem with an option the page sets
-      def problem(key, message)
-        @errors << message if @own.include?(key)
+      # A problem with an option the page sets (any of keys); those of
+      # the site defaults are Settings.check's, named once per build
+      def problem(keys, message)
+        @errors << message if Array(keys).any? { |key| @own.include?(key) }
       end
 
       def read(config)
@@ -131,11 +132,11 @@ module Jekyll::Spaceship
         specs = config['group']
         specs = [specs] unless specs.nil? || specs.is_a?(Array)
         @levels = Array(specs).map { |spec| Groups::Level.new(spec) }
-        @levels.each { |level| level.errors.each { |error| @errors << "group: #{error}" } }
+        @levels.each { |level| level.errors.each { |error| problem('group', "group: #{error}") } }
         @levels = @levels.select(&:valid?)
         @overview = config['overview']
         unless [true, false].include?(@overview)
-          @errors << "overview must be true or false, not #{@overview.inspect}"
+          problem 'overview', "overview must be true or false, not #{@overview.inspect}"
           @overview = false
         end
         @lists = lists_of(config['lists'])
@@ -150,7 +151,8 @@ module Jekyll::Spaceship
         end
         return unless (@stable || @levels.any? { |level| level.stable == true }) && @permalink.include?(':max')
 
-        @errors << 'permalink: with stable: true, :max (the number of pages) moves numbered pages as items are added'
+        problem %w[stable permalink group],
+                'permalink: with stable: true, :max (the number of pages) moves numbered pages as items are added'
       end
 
       # false, true (lists named after the page and the groups) or a name

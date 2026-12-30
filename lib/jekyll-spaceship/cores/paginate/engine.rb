@@ -196,8 +196,9 @@ module Jekyll::Spaceship
         Paginate.split(listing, settings.per_page, settings.limit).each_with_index.map { |slice, i| [slice, i + 1] }
       end
 
-      # [urls, :max, page sizes] of a listing's pages; stable pages hold
-      # the first size at least on page 1, then the last size
+      # [urls, :max, page sizes] of a listing's pages. The sizes are those
+      # of `per_page`, except on stable pages: page 1 holds what is left
+      # over (or more, Paginate.stable_split), so each page's real count
       def links(first, settings, pages, stable)
         permalink = @site.config['permalink']
         unless stable
@@ -205,8 +206,9 @@ module Jekyll::Spaceship
         end
 
         numbers = pages.map(&:last)
+        sizes = pages.map { |slice, _| slice.size }
         [Urls::Stable.new(first.url, settings.permalink, permalink, numbers), numbers.compact.max || 1,
-         [settings.per_page.first, settings.per_page.last]]
+         sizes.sum.zero? ? settings.per_page : sizes]
       end
 
       # A later page, named after the page and its number in the URL, e.g.
@@ -243,9 +245,11 @@ module Jekyll::Spaceship
       end
     end
 
-    # The items of collections that Jekyll publishes
+    # The items of collections that Jekyll publishes, but pagination
+    # templates: those with `paginate:` or `pagination: { enabled: true }`.
+    # legacy: as jekyll-paginate-v2, any item with `pagination:` is left out
     module Items
-      def self.collect(site, names, source, logger)
+      def self.collect(site, names, source, logger, legacy: false)
         docs = names.map { |name| name.to_s.downcase.strip }.reject(&:empty?).uniq.flat_map do |name|
           if name == 'all'
             site.collections.reject { |label, _| label == 'posts' }.values.flat_map(&:docs)
@@ -256,7 +260,11 @@ module Jekyll::Spaceship
             []
           end
         end
-        visible(site, docs.reject { |doc| doc.data.key?('pagination') })
+        visible(site, docs.reject { |doc| legacy ? doc.data.key?('pagination') : template?(doc) })
+      end
+
+      def self.template?(doc)
+        Settings.page?(doc) || Options.enabled?(doc)
       end
 
       # Published (Jekyll's rules: `published`, `future`, drafts) and not

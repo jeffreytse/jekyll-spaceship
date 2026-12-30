@@ -125,6 +125,61 @@ RSpec.describe 'pagination with the paginate: config' do
     end
   end
 
+  describe 'later pages' do
+    it "copy the page's nested front matter, so changing a copy leaves the page as it is" do
+      build(posts(3).merge('index.md' => page("per_page: 1\n", "meta:\n  tags: [a]\n  info: { note: hi }\n")))
+      first, second = pages_of('index.md')
+      second.data['meta']['tags'] << 'b'
+      second.data['meta']['info']['note'] << '!'
+      second.data['meta']['extra'] = true
+      expect(first.data['meta']).to eq('tags' => ['a'], 'info' => { 'note' => 'hi' })
+      expect(pages_of('index.md').last.data['meta']).to eq('tags' => ['a'], 'info' => { 'note' => 'hi' })
+    end
+  end
+
+  describe 'items with pagination front matter' do
+    def tagged_posts
+      posts(2).merge([post('2024-02-01', 'Own key', "pagination: { label: mine }\n"),
+                      post('2024-02-02', 'Legacy template', "pagination: { enabled: true }\n"),
+                      post('2024-02-03', 'New template', "paginate: true\n")].to_h)
+    end
+
+    it 'lists an item whose pagination: is not a template, and leaves out pagination templates' do
+      build(tagged_posts.merge('index.md' => page('posts')))
+      expect(titles(pages_of('index.md').first)).to eq(['Own key', 'Post 2', 'Post 1'])
+    end
+
+    it "leaves out every item with pagination: in jekyll-paginate-v2's config, as it does" do
+      legacy = "---\nlayout: list\npagination:\n  enabled: true\n---\n"
+      build(tagged_posts.merge('index.html' => legacy))
+      expect(titles(pages_of('index.html').first)).to eq(['New template', 'Post 2', 'Post 1'])
+    end
+  end
+
+  describe 'bad group, overview and stable defaults' do
+    def defaults(values)
+      { 'jekyll-spaceship' => { 'paginate-processor' => { 'defaults' => values } } }
+    end
+
+    it 'warns of each once, naming _config.yml, however many pages use them' do
+      warnings = logged do
+        build(posts(3).merge('a.md' => page('posts'), 'b.md' => page("per_page: 1\n")),
+              defaults('group' => { 'on' => 'tags', 'by' => 'week' }, 'overview' => 'yes', 'stable' => true,
+                       'permalink' => 'p/:num-of-:max/'))
+      end
+      expect(warnings.scan(/group: by must be year, month, day or letter/).size).to eq(1)
+      expect(warnings).to match(/_config.yml \(jekyll-spaceship: paginate-processor: defaults\): group: by must be/)
+      expect(warnings.scan(/overview must be true or false/).size).to eq(1)
+      expect(warnings.scan(/:max \(the number of pages\)/).size).to eq(1)
+      expect(warnings).not_to match(/[ab].md: (group|overview|permalink)/)
+    end
+
+    it "still warns of a page's own bad value on that page" do
+      warnings = logged { build(posts(3).merge('a.md' => page("group: { on: tags, by: week }\n"))) }
+      expect(warnings).to match(/a.md: group: by must be year, month, day or letter/)
+    end
+  end
+
   describe 'the new config and the compatible ones on one page' do
     it "warns once and uses paginate: over the page's pagination: front matter" do
       warnings = logged do

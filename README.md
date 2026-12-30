@@ -2524,7 +2524,7 @@ paginate:
 | `permalink` | `page/:num` | URL of later pages, relative to the page, or absolute when it starts with `/`. `:num` is the page number, `:max` the number of pages. |
 | `title` | `:title - page :num` | Title of later pages (`:title`, `:num`, `:max`). Page 1 keeps its title. |
 | `description` | `:description (page :num of :max)` | Description of later pages, or `false` to keep page 1's ([page metadata](#search-friendly-page-metadata)). |
-| `group_description` | `:name - :description` | Description of the first page of each group, with the placeholders of group titles, or `false` to keep the page's ([page metadata](#search-friendly-page-metadata)). |
+| `group_description` | `:name - :description` | Description of the first page of each group, with the placeholders of group titles, or `false` to keep the page's. The group's later pages build on it ([page metadata](#search-friendly-page-metadata)). |
 | `offset` | `0` | Items to skip at the start of the list. |
 | `limit` | `0` | Most pages to make (0: all). |
 | `group` | | Split the list into groups, each with its own pages ([grouping](#grouping-and-archives)). |
@@ -2561,8 +2561,11 @@ with `/` or an extension keeps its own ending. The `baseurl` is added by
 
 **Items** are those Jekyll publishes (drafts, `published: false` and future
 items follow your `future`, `unpublished` and `--drafts` settings), without
-those with `hidden: true`. Filters and `offset` apply before counting, so
-totals are right.
+those with `hidden: true` and pagination templates (items with `paginate:`
+or `pagination: { enabled: true }` front matter). An item with any other
+`pagination:` front matter is listed; jekyll-paginate-v2's config leaves out
+every item with `pagination:`, as that plugin does. Filters and `offset`
+apply before counting, so totals are right.
 
 **Generated pages** are copies of the page (front matter, defaults, layout
 and content). `page.paginated` holds `source` (the URL of page 1), `page`,
@@ -2652,7 +2655,7 @@ them first. `reverse: true` turns every field around.
 |:--- |:--- |
 | `items` | The items of this page. |
 | `page` | This page's number. |
-| `per_page` | The size of this page (with `per_page: [5, 10]`, 5 on page 1 and 10 later). |
+| `per_page` | The size of this page (with `per_page: [5, 10]`, 5 on page 1 and 10 later; on [stable](#stable-page-numbers) pages, the items page 1 holds). |
 | `total_items`, `total_pages` | Items and pages in all. |
 | `url` | This page's URL. |
 | `first`, `previous`, `next`, `last` | `{ num, url }` of that page, or `nil` (no previous page on page 1, no next on the last). |
@@ -3221,7 +3224,13 @@ every page at the page hides their items. So every page made for a
   never gets one invented. The first page of a group takes
   `group_description:`, with the placeholders of group titles (`:name`,
   `:group`, `:name1`, ...) and `:description` and `:title` (the group
-  page's title); later pages take `description:`:
+  page's title); later pages take `description:`. On the later pages of a
+  group, `:description` is the group's first page's, so each group's
+  pages differ from another's (`/tags/ruby/page/2/`: "ruby - Notes on
+  Ruby (page 2 of 3)"). With `group_description: false`, every group
+  keeps the page's description, so later pages of different groups share
+  theirs (`Notes on Ruby (page 2 of 3)` on `/tags/ruby/page/2/` and
+  `/tags/go/page/2/`):
 
   ```yml
   # front matter

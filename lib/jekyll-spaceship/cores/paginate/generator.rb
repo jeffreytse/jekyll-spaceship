@@ -257,7 +257,7 @@ module Jekyll::Spaceship
 
       def collections(names, source)
         names = names.is_a?(String) ? names.split(/[;,\s]/) : Array(names)
-        Items.collect(@site, names, source, @logger)
+        Items.collect(@site, names, source, @logger, legacy: true)
       end
 
       def visible(docs)
