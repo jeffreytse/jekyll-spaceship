@@ -52,8 +52,8 @@
   </a>
 
   <a href="#-why-spaceship">
-    <img src="https://img.shields.io/badge/made%20for-astronauts-brightgreen?logo=rocket&logoColor=white"
-      alt="Made for Astronauts" />
+    <img src="https://img.shields.io/badge/made%20for-jekyllers-brightgreen?logo=jekyll&logoColor=white"
+      alt="Made for Jekyllers" />
   </a>
 
   <a href="https://liberapay.com/jeffreytse">
