@@ -136,6 +136,21 @@ RSpec.describe Jekyll::Spaceship::TableProcessor do
       expect([cell['href'], cell['title'], cell.text]).to eq(['https://x.com', 'T', 'l'])
     end
 
+    # #88: a footnote definition was read as a link reference, so the
+    # footnote marker was followed by its text, e.g. "1(Test)"
+    it 'keeps footnotes inside cells as footnotes' do
+      html = table("| h | h |\n| - | - |\n| a | b[^1] and [^note] |\n\n[^1]: First\n[^note]: Second note\n")
+      cell = html.css('td').last
+      expect(cell.css('sup a').map { |a| a['href'] }).to eq(['#fn:1', '#fn:note'])
+      expect(cell.text).to eq('b1 and 2')
+    end
+
+    it 'still resolves link references next to footnotes' do
+      cell = table("| h |\n|---|\n| [l][r][^1] |\n\n[r]: https://x.com\n[^1]: Note\n").at('td')
+      expect(cell.at('a')['href']).to eq('https://x.com')
+      expect(cell.at('sup a')['href']).to eq('#fn:1')
+    end
+
     it 'keeps inline code inside cells literal' do
       cell = table("| h |\n|---|\n| `a < b *x*` and *y* |\n").at('td')
       expect([cell.at('code').text, cell.at('em').text]).to eq(['a < b *x*', 'y'])
