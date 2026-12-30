@@ -43,15 +43,21 @@ module Jekyll::Spaceship
     # table row; or text whose pipes are not cell separators and must stay
     # as written: code fenced with tildes and display math spanning lines.
     # Code spans, backtick fences and one-line math are already hidden by
-    # pre_exclude. All alternatives start at a line start, so a skipped
-    # block is consumed whole.
-    TABLE_ROW_PATTERN = /
+    # pre_exclude. A <script type="text/markdown"> block is skipped too: it
+    # is rendered on its own later, and its rows must be rewritten once.
+    # All alternatives start at a line start, so a skipped block is
+    # consumed whole.
+    TABLE_ROW_PATTERN = %r{
+      ^[ ]{0,3}<script\b[^>\n]*\btype=["']?text/markdown\b[^>\n]*>[\s\S]*?</script> |
       ^[ ]{0,3}(?<fence>~{3,})[^\n]*\n[\s\S]*?^[ ]{0,3}\k<fence>~*[ \t]*$ |
       ^[ ]{0,3}\$\$[\s\S]*?\$\$[ \t]*$ |
       (?<row>^[^\n]*(?<!\\)\|[^\n]*)
-    /x
+    }xi
     UNESCAPED_PIPE = /(?<!\\)\|/
     MATH_SPAN = /((?<!\\)\${1,2})[^\n]*?\1/
+    # math and escaped colons, kept as they are, then an escaped backslash
+    # or a backslash escaping a character the row escapes below
+    MATH_OR_ESCAPE = /#{MATH_SPAN}|\\+:|\\\\|\\(?=[*$\[("_])/
     # the pipe closing a row whose last cell continues on the next line
     MULTILINE_ROW_END = /(?<!\\)(\|.*\\[^\S\n]*)\|[^\S\n]*\z/
     MARKDOWN_SPECIAL = /(?<!(?<!\\)\\)(\*|\$|\[(?!\^)|\(|\"|_)/
@@ -85,6 +91,10 @@ module Jekyll::Spaceship
       # escape * and _ and $ etc., unless the row's pipes are all in math
       return row unless row.gsub(MATH_SPAN, '').match?(UNESCAPED_PIPE)
 
+      # cells are rendered twice, by kramdown and again on their own, so a
+      # backslash escaping a character outside math gets one more, to stay
+      # an escape in the second rendering: \* stays a *, \\ a \
+      row = row.gsub(MATH_OR_ESCAPE) { |m| m.start_with?('$') || m.end_with?(':') ? m : m * 2 }
       row.gsub(MARKDOWN_SPECIAL, '\\\\\1')
     end
 
@@ -374,6 +384,16 @@ module Jekyll::Spaceship
       content
     end
 
+    # A list, heading or quote marker starting a one-line cell; kramdown
+    # renders cells inline, so the marker is text
+    BLOCK_MARKER = /\A(\s*)(?:([*+-]|#+|>)|(\d+)([.)]))(?=\s)/
+
+    def escape_block_marker(content)
+      return content if content.include?("\n")
+
+      content.sub(BLOCK_MARKER) { "#{$1}#{$2 ? "\\#{$2}" : "#{$3}\\#{$4}"}" }
+    end
+
     def handle_format(data)
       cell = data.cell
       cvter = @markdown_converter
@@ -389,6 +409,7 @@ module Jekyll::Spaceship
       else
         content = prepare_cell_markdown(original)
       end
+      content = escape_block_marker(content)
       # skip the Markdown and HTML round trip when it can't change anything
       if content =~ PLAIN_CELL_PATTERN
         cell.content = content unless original == content
