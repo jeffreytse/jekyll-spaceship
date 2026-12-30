@@ -123,6 +123,7 @@ Spaceship is a minimalistic, powerful and extremely customizable [Jekyll](https:
     - [8.1 Emoji Customizing](#81-emoji-customizing)
   - [9. Modifying Element Usage](#9-modifying-element-usage)
   - [10. Search Index Usage](#10-search-index-usage)
+  - [11. GitHub Alerts Usage](#11-github-alerts-usage)
 - [Credits](#credits)
 - [Contributing](#contributing)
 - [License](#license)
@@ -190,6 +191,7 @@ jekyll-spaceship:
     - plantuml-processor
     - mermaid-processor
     - polyfill-processor
+    - alert-processor
     - media-processor
     - emoji-processor
     - element-processor
@@ -1561,10 +1563,69 @@ page out, add `search: false` to its front matter. With `pages: true`, do
 this for pages that only list other pages, such as a paginated home page
 (its other pages follow it) or `404.html`.
 
+### 11. GitHub Alerts Usage
+
+[GitHub alerts](https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax#alerts)
+are blockquotes whose first line is `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`,
+`[!WARNING]` or `[!CAUTION]`. Markdown written for GitHub, such as a README,
+renders the same on your site:
+
+```markdown
+> [!NOTE]
+> Useful information that users should know, even when skimming content.
+
+> [!TIP]
+> Helpful advice for doing things better or more easily.
+
+> [!IMPORTANT]
+> Key information users need to know to achieve their goal.
+
+> [!WARNING]
+> Urgent info that needs immediate user attention to avoid problems.
+
+> [!CAUTION]
+> Advises about risks or negative outcomes of certain actions.
+```
+
+Each alert gets GitHub's markup, an icon from [Octicons](https://primer.style/octicons/)
+and a title:
+
+```html
+<div class="markdown-alert markdown-alert-warning">
+<p class="markdown-alert-title"><svg class="octicon octicon-alert" …></svg>Warning</p>
+<p>Urgent info that needs immediate user attention to avoid problems.</p>
+</div>
+```
+
+As on GitHub, the marker must be alone on the quote's first line, in any
+case, with content after it; other blockquotes are left as they are. An
+alert can hold any Markdown, and an id or class set on the quote with
+`{: #id .class}` is kept.
+
+Pages with alerts get a small stylesheet with GitHub's colours, for light
+and dark mode. It comes before your own stylesheets, so your CSS overrides
+it; the colour of each type is the `--markdown-alert-color` variable.
+Change the titles (for example to translate them), the class or turn the
+stylesheet off:
+
+```yaml
+jekyll-spaceship:
+  alert-processor:
+    css: true             # false to style alerts yourself
+    class: markdown-alert # class prefix: markdown-alert-note, -title, ...
+    titles:
+      note: Note
+      tip: Tip
+      important: Important
+      warning: Warning
+      caution: Caution
+```
+
 
 ## Credits
 
 - [Jekyll](https://github.com/jekyll/jekyll) - A blog-aware static site generator in Ruby.
+- [Octicons](https://github.com/primer/octicons) - GitHub's icons, used in alerts (MIT License).
 - [MultiMarkdown](https://fletcher.github.io/MultiMarkdown-6) - Lightweight markup processor to produce HTML, LaTeX, and more.
 - [markdown-it-multimd-table](https://github.com/RedBug312/markdown-it-multimd-table) - Multimarkdown table syntax plugin for markdown-it markdown parser.
 - [jmoji](https://github.com/jekyll/jemoji) - GitHub-flavored emoji plugin for Jekyll.
