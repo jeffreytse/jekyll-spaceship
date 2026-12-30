@@ -131,6 +131,7 @@ Spaceship is a minimalistic, powerful and extremely customizable [Jekyll](https:
   - [10. Search Index Usage](#10-search-index-usage)
   - [11. GitHub Alerts Usage](#11-github-alerts-usage)
   - [12. Link Check Usage](#12-link-check-usage)
+  - [13. Code Block Titles](#13-code-block-titles)
 - [Credits](#credits)
 - [Contributing](#contributing)
 - [License](#license)
@@ -199,6 +200,7 @@ jekyll-spaceship:
     - mermaid-processor
     - polyfill-processor
     - alert-processor
+    - code-processor
     - media-processor
     - emoji-processor
     - element-processor
@@ -1748,6 +1750,47 @@ jekyll-spaceship:
 
 Pages that turn the plugin off in their front matter
 (`jekyll-spaceship: false`) are not checked, though links to them are.
+
+### 13. Code Block Titles
+
+Label a code block with its file name, as MkDocs and Docusaurus do, by adding
+`title="…"` (or `title='…'`) to the fence line, after the language if there is
+one:
+
+````markdown
+```yaml title="_config.yml"
+plugins:
+  - jekyll-spaceship
+```
+````
+
+The block is wrapped with a title bar above it; the code is highlighted as
+before:
+
+```html
+<div class="code-block">
+<div class="code-title">_config.yml</div>
+<div class="language-yaml highlighter-rouge">…</div>
+</div>
+```
+
+It works for backtick and tilde fences, with or without a language, in lists
+and blockquotes. The title is plain text, escaped in the page. Code blocks
+without a title are left exactly as they are, and so are title examples
+inside another fence or in indented code. Titles need Kramdown, Jekyll's
+default Markdown converter, and are not read from Liquid's
+`{% highlight %}` tag.
+
+Pages with titled blocks get a small stylesheet, for light and dark mode. It
+comes before your own stylesheets, so your CSS overrides it. Change the class
+of the title bar or turn the stylesheet off:
+
+```yaml
+jekyll-spaceship:
+  code-processor:
+    css: true          # false to style titles yourself
+    class: code-title  # class of the title bar
+```
 
 ## Credits
 
