@@ -39,7 +39,7 @@ def build(plugin)
         'quiet' => true, 'plugins' => [plugin]
       )
       built = Jekyll::Site.new(Jekyll.configuration(config))
-      built.process
+      PaginateGolden.sorted_entries { built.process }
       dump = {
         'generated_by' => {
           'plugin' => "#{plugin} #{Gem.loaded_specs[plugin].version}",
