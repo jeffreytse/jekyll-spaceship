@@ -1282,6 +1282,11 @@ jekyll-spaceship:
                     prop3: "c"
                   children: "<b>Yap!</b>"      # Add children nodes (String Style)
             -                                  # Last empty for adding before the first child node
+      - table:                                 # Wrap all `table` tags in a new element
+          wrap:                                # The wrapper (Hash Style, or HTML String
+            name: div                          #   Style, e.g. '<div class="x"></div>')
+            props:
+              class: table-wrapper
       - a.link: '<a href="//t.com">Link</a>'   # Replace all `a.link` tags (String Style)
       - 'h1#title':                            # Replace `h1#title` tags (Hash Style)
           children: I'm a title!               # Replace inner html to new text
@@ -1336,6 +1341,28 @@ There are three options when using this method to lazy load images. Here are the
 - auto: Default lazy-loading behavior of the browser, which is the same as not including the attribute.
 - lazy: Defer loading of the resource until it reaches a calculated distance from the viewport.
 - eager: Load the resource immediately, regardless of where it’s located on the page.
+
+#### Example 3
+
+Wraps tables in a scrolling container, so wide tables scroll horizontally
+instead of overflowing the page (`overflow-x` has no effect on a `<table>`
+itself).
+
+```yml
+jekyll-spaceship:
+  element-processor:
+    css:
+      - table:                                 # Wrap all `table` tags
+          wrap:                                # in <div class="table-scroll" ...>
+            name: div
+            props:
+              class: table-scroll
+              style:
+                overflow-x: auto
+```
+
+`wrap` is applied after `name`, `props` and `children`, and each matched
+element gets its own wrapper.
 
 ### 10. Search Index Usage
 

@@ -124,6 +124,42 @@ RSpec.describe Jekyll::Spaceship::ElementProcessor do
     end
   end
 
+  describe 'wrap' do
+    let(:table) { '<p>x</p><table><tr><td>1</td></tr></table>' }
+
+    it 'wraps matched elements in a new element' do
+      rule = { 'table' => { 'wrap' => { 'name' => 'div', 'props' => { 'class' => 'scroll', 'style' => { 'overflow-x' => 'auto' } } } } }
+      body = render([rule], table)
+      wrapper = body.at('table').parent
+      expect([wrapper.name, wrapper['class'], wrapper['style']]).to eq(['div', 'scroll', 'overflow-x: auto'])
+      expect(wrapper.children.map(&:name)).to eq(['table'])
+      expect(body.children.map(&:name)).to eq(%w(p div))
+    end
+
+    it 'takes the wrapper as html' do
+      body = render([{ 'table' => { 'wrap' => '<div class="scroll"></div>' } }], table)
+      expect(body.at('div.scroll > table')).not_to be_nil
+    end
+
+    it 'wraps after renaming and setting props' do
+      rule = { 'i' => { 'name' => 'b', 'props' => { 'class' => 'x' }, 'wrap' => { 'name' => 'span' } } }
+      body = render([rule])
+      expect(body.at('p#p').inner_html).to eq('<span><b class="x">1</b></span><span><b class="x">2</b></span>')
+    end
+
+    it 'wraps each matched element on its own' do
+      body = render([{ 'table' => { 'wrap' => { 'name' => 'div' } } }], table + table)
+      expect(body.css('div > table').size).to eq(2)
+      expect(body.css('div').size).to eq(2)
+    end
+
+    it 'leaves elements alone and warns without a wrapper element' do
+      body = nil
+      expect(logged { body = render([{ 'table' => { 'wrap' => 'just text' } }], table) }).to match(/wrap.*element/)
+      expect(body.at('table').parent.name).to eq('body')
+    end
+  end
+
   describe 'without rules' do
     it 'returns the content unchanged' do
       processor = processor_with([])
