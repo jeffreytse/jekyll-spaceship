@@ -654,13 +654,13 @@ Rowspan is 4
 <tr>
 <td align="left">
 <ol>
-<li><img width="100" src="http://latex2png.com/pngs/82b913db54a9f303bed7197d11347d74.png"></img></li>
-<li><img width="150" src="https://jekyllrb.com/img/octojekyll.png" title="An exemplary image"></img></li>
+<li><img width="150" src="https://jekyllrb.com/img/octojekyll.png" alt="example" title="An exemplary image"></li>
+<li><img src="https://latex.codecogs.com/svg.image?I%20%3D%20%5Cint%20%5Crho%20R%5E%7B2%7D%20dV" alt="I = \int \rho R^{2} dV"></li>
 </ol>
 </td>
 </tr>
 <tr>
-<td align="left"><b>It' OK!</b></td>
+<td align="left"><b>It's OK!</b></td>
 </tr>
 </tbody>
 </table>
@@ -1512,11 +1512,16 @@ jekyll-spaceship:
   search-processor:
     filename: elastic-search.json             # written to the site root
     fields: [title, date, categories, tags]   # front matter to publish
+    content_limit: 0                          # characters of content per post, 0 = all
 ```
 
 Each post becomes one entry: its `url` (including `baseurl`), its rendered
 `content` as plain text, and the listed front matter `fields`. Front matter
 that is not listed is never published. Dates are written in ISO 8601.
+
+The index holds the full text of every post, so it grows with your site. To
+keep it small, set `content_limit`: each post's content is cut to at most that
+many characters, at the end of a word.
 
 ```json
 [
