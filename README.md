@@ -143,7 +143,7 @@ valued**. I would appreciate your support! _Thank you!_
 - 🗺️ [Maps and 3D models](#20-maps-and-3d-models) from GeoJSON, TopoJSON and STL blocks.
 - ⌨️ [Keyboard keys](#21-keyboard-keys) such as `++ctrl+alt+del++`.
 - 📝 [Wiki links](#22-wiki-links) such as `[[Page Name]]` and `![[image.png]]`, as Obsidian writes them.
-- 📄 [Pagination](#23-pagination) of posts and collections on any page with `paginate:`, rich filters and sorting, clean URLs and a `{% pagination %}` navigation tag; [archives](#grouping-and-archives) by tag, category, date, letter or any field with group navigation and overview pages, pages defined in `_config.yml`, a built-in list when there is no layout, JSON output, and an accessible [Load more](#load-more-and-infinite-scroll) or infinite scroll; jekyll-paginate's and jekyll-paginate-v2's config keeps working.
+- 📄 [Pagination](#23-pagination) of posts and collections on any page with `paginate:`, rich filters and sorting, clean URLs and a `{% pagination %}` navigation tag; [archives](#grouping-and-archives) by tag, category, date, letter or any field with group navigation and overview pages, pages defined in `_config.yml`, a built-in list when there is no layout, JSON output, an accessible [Load more](#load-more-and-infinite-scroll) or infinite scroll, and [search-friendly](#search-friendly-page-metadata) titles, descriptions, canonical and prev / next links for every page; jekyll-paginate's and jekyll-paginate-v2's config keeps working.
 - ⚡ [Build cache and parallel processing](#%EF%B8%8F-configuration) for large sites.
 
 <!-- #endregion features -->
@@ -219,7 +219,8 @@ valued**. I would appreciate your support! _Thank you!_
     - [23.11 Pages Without Layout Files](#pages-without-layout-files)
     - [23.12 JSON Output](#json-output)
     - [23.13 Load More and Infinite Scroll](#load-more-and-infinite-scroll)
-    - [23.14 Migrating from jekyll-paginate or jekyll-paginate-v2](#migrating-from-jekyll-paginate-or-jekyll-paginate-v2)
+    - [23.14 Search-Friendly Page Metadata](#search-friendly-page-metadata)
+    - [23.15 Migrating from jekyll-paginate or jekyll-paginate-v2](#migrating-from-jekyll-paginate-or-jekyll-paginate-v2)
 - [Credits](#-credits)
 - [Contributing](#-contributing)
 - [License](#-license)
@@ -2509,6 +2510,7 @@ paginate:
   sort: [-pinned, -date]         # their order (see below)
   permalink: page/:num           # later pages
   title: ":title - page :num"    # titles of later pages
+  description: ":description (page :num of :max)"   # descriptions of later pages
 ```
 
 | Option | Default | Meaning |
@@ -2519,6 +2521,7 @@ paginate:
 | `sort` | `-date` | The order of the items ([`sort`](#sort)). |
 | `permalink` | `page/:num` | URL of later pages, relative to the page, or absolute when it starts with `/`. `:num` is the page number, `:max` the number of pages. |
 | `title` | `:title - page :num` | Title of later pages (`:title`, `:num`, `:max`). Page 1 keeps its title. |
+| `description` | `:description (page :num of :max)` | Description of later pages, or `false` to keep page 1's ([page metadata](#search-friendly-page-metadata)). |
 
 Placeholders are filled in once, all of them: `p/:num/:num` gives `p/2/2`,
 and a page titled `Season :num` keeps `:num` in its title.
@@ -3035,6 +3038,51 @@ Like the other labels, `more`, `loading` and `loaded` can be translated in
 `_data/pagination.yml`. The button and its status take the navigation's
 `css` styles: at least 44px tall, text contrast 5.2:1 (light) and 6.5:1
 (dark).
+
+#### Search-friendly page metadata
+
+Later pages that repeat page 1's title and description are flagged by
+search engines as duplicates, and a canonical URL pointing every page at
+page 1 hides their items. So each page of a `paginate:` page gets its own:
+
+- **title**, from `title:` (`Blog - page 2`);
+- **description**, from `description:`, when the page has one; a page
+  without a description never gets one invented:
+
+  ```yml
+  # front matter
+  description: Notes on Ruby       # page 2: "Notes on Ruby (page 2 of 5)"
+  paginate:
+    description: ":description, page :num"   # or false: page 1's on every page
+  ```
+
+- **canonical URL**: each page is its own canonical. A `canonical_url` in
+  the page's front matter stays on page 1 only.
+
+[jekyll-seo-tag](https://github.com/jekyll/jekyll-seo-tag) reads these
+(`page.title`, `page.description`, `page.url`) and also writes
+`<link rel="prev">` and `<link rel="next">` from `paginator`, so
+`{% seo %}` needs nothing more. It puts its own "Page 2 of 5 for " in front
+of the title; set `seo_paginator_message: ""` in `_config.yml` to number
+titles once.
+
+Without an SEO plugin, the processor can add the tags to the `<head>` of
+paginated pages. Each is added only when the page doesn't have it already,
+so nothing is written twice, with or without `{% seo %}`:
+
+```yml
+# _config.yml
+jekyll-spaceship:
+  paginate-processor:
+    seo:
+      head: true        # <link rel="canonical"> and <meta name="description">
+      rel_links: true   # <link rel="prev"> and <link rel="next">
+```
+
+Both are off by default. URLs are absolute when the site has a `url`
+(`https://example.com/blog/page/2/`), else they start with the `baseurl`.
+Pages of jekyll-paginate's and jekyll-paginate-v2's config keep the titles
+and descriptions those plugins give them, and get the tags too.
 
 #### Migrating from jekyll-paginate or jekyll-paginate-v2
 

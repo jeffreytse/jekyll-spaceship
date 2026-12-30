@@ -7,8 +7,9 @@ module Jekyll::Spaceship
   # Paginate::Generator while this processor is in the processors list;
   # it does nothing unless the site has pagination config. In pages, it
   # adds the default styles of {% pagination %} and of the built-in list
-  # (Paginate::Layouts) where they are used, and the script of its `more`
-  # styles (Paginate::More).
+  # (Paginate::Layouts) where they are used, the script of its `more`
+  # styles (Paginate::More) and, if asked, the canonical, description and
+  # prev / next tags of paginated pages that don't have them.
   class PaginateProcessor < Processor
     priority :lowest
 
@@ -42,7 +43,11 @@ module Jekyll::Spaceship
         # defaults of {% pagination %} (Paginate::Navigation::DEFAULTS)
         'navigation' => {},
         # paginated pages without a source file (Paginate::ConfigPage)
-        'pages' => []
+        'pages' => [],
+        # tags in the <head> of paginated pages, unless it has them already:
+        # head: <link rel="canonical"> and <meta name="description">;
+        # rel_links: <link rel="prev"> and <link rel="next">
+        'seo' => { 'head' => false, 'rel_links' => false }
       }
     end
 
@@ -51,18 +56,18 @@ module Jekyll::Spaceship
     end
 
     def html_may_apply?(html)
-      html.include?(MORE_MARK) || (config['css'] != false && (html.include?(MARK) || html.include?(LIST_MARK)))
+      html.include?(MORE_MARK) || seo_page? ||
+        (config['css'] != false && (html.include?(MARK) || html.include?(LIST_MARK)))
     end
 
     def on_handle_html_document(doc)
       body = Html.body(doc) || doc
       navs = body.css("nav[#{MARK}]")
       lists = body.css("[#{LIST_MARK}]")
-      return if navs.empty? && lists.empty?
-
       script = navs.any? { |nav| nav[MORE_MARK] } && add_script(doc, body)
-      styled = config['css'] != false && add_css(doc, styles(navs, lists))
-      self.handled = script || styled
+      styled = config['css'] != false && !(navs.empty? && lists.empty?) && add_css(doc, styles(navs, lists))
+      tagged = seo_page? && add_head_tags(doc)
+      self.handled = script || styled || tagged
     end
 
     # Pages of one paginated page can have the same text: keep their
@@ -80,6 +85,52 @@ module Jekyll::Spaceship
     end
 
     private
+
+    def seo
+      value = config['seo']
+      value.is_a?(Hash) ? value : {}
+    end
+
+    def seo_page?
+      pager = @page.respond_to?(:pager) ? @page.pager : nil
+      pager.is_a?(Paginate::Pager) && (seo['head'] == true || seo['rel_links'] == true)
+    end
+
+    # The tags the head doesn't have yet
+    def add_head_tags(doc)
+      head = doc.at('head')
+      return false if head.nil?
+
+      tags = []
+      if seo['head'] == true
+        tags << link(doc, 'canonical', @page.url.sub(%r{/index\.html\z}, '/')) unless head.at('link[rel~="canonical"]')
+        description = @page.data['description']
+        if description.is_a?(String) && !description.strip.empty? && !head.at('meta[name="description"]')
+          tags << doc.create_element('meta', name: 'description', content: description.strip)
+        end
+      end
+      tags.concat(rel_links(doc, head)) if seo['rel_links'] == true
+      tags.each { |tag| head.add_child(tag) }
+      !tags.empty?
+    end
+
+    def rel_links(doc, head)
+      pager = @page.pager
+      return [] if pager.links.nil?
+
+      num = pager.page
+      [['prev', num > 1 ? num - 1 : nil], ['next', num < pager.total_pages.to_i ? num + 1 : nil]].filter_map do |rel, to|
+        link(doc, rel, pager.link(to)) if to && !head.at("link[rel~=\"#{rel}\"]")
+      end
+    end
+
+    # A link to a page of the site: absolute when the site has a url
+    def link(doc, rel, path)
+      site = @page.site.config
+      href = File.join('/', site['baseurl'].to_s, path)
+      href = site['url'].to_s.chomp('/') + href unless site['url'].to_s.empty?
+      doc.create_element('link', rel: rel, href: href)
+    end
 
     def styles(navs, lists)
       dark = dark_mode
