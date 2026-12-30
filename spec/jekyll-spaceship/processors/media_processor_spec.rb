@@ -140,6 +140,28 @@ RSpec.describe Jekyll::Spaceship::MediaProcessor do
       expect([video.key?('autoplay'), video.key?('loop')]).to eq([true, true])
     end
 
+    it 'shows a poster image from the poster parameter' do
+      video = render('/assets/clip.mp4?poster=/assets/clip.jpg&loop=1').at('video')
+      expect(video['poster']).to eq('/assets/clip.jpg')
+      expect(video.at('source')['src']).to eq('/assets/clip.mp4?loop=1')
+    end
+
+    it 'keeps a query string in the poster url' do
+      video = render('/assets/clip.mp4?poster=' + CGI.escape('/thumb.jpg?v=2')).at('video')
+      expect(video['poster']).to eq('/thumb.jpg?v=2')
+      expect(video.at('source')['src']).to eq('/assets/clip.mp4')
+    end
+
+    it 'has no poster by default' do
+      expect(render('/assets/clip.mp4').at('video').key?('poster')).to be(false)
+    end
+
+    it 'escapes the poster url' do
+      video = render('/clip.mp4?poster=' + CGI.escape('/a.jpg" onerror="x')).at('video')
+      expect(video['poster']).to eq('/a.jpg" onerror="x')
+      expect(video.key?('onerror')).to be(false)
+    end
+
     it 'puts the fallback link inside <video>, not inside <source>' do
       video = render('//x.com/clip.mp4').at('video')
       expect(video.at('source').children).to be_empty

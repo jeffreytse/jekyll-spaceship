@@ -54,6 +54,7 @@ module Jekyll::Spaceship
     # ![video](//www.html5rocks.com/en/tutorials/video/basics/devstories.webm)
     # ![video](//techslides.com/demos/sample-videos/small.ogv?allow=autoplay)
     # ![video](//techslides.com/demos/sample-videos/small.mp4?width=400)
+    # ![video](/assets/clip.mp4?poster=/assets/clip.jpg)
     def handle_normal_video(element)
       handle_media(element, {
         media_type: 'video',
@@ -166,6 +167,9 @@ module Jekyll::Spaceship
         next true if v == id or v == ''
       end
 
+      # the poster is an attribute of the video, not part of its url
+      poster = qs.delete('poster') if media_type == 'video'
+
       cfg = self.config['default'].dup
       cfg['id'] = qs['id'] || cfg['id']
       cfg['class'] = qs['class'] || cfg['class']
@@ -174,7 +178,7 @@ module Jekyll::Spaceship
       cfg['class'] = cfg['class'].gsub('{id}', id)
 
       cfg['src'] = URI(base_url ? "#{base_url}#{id}" : src).tap do |v|
-        v.query = URI.encode_www_form(qs) if qs.size > 0
+        v.query = qs.empty? ? nil : URI.encode_www_form(qs) if qs.size > 0 || poster
       end
 
       case media_type
@@ -186,6 +190,7 @@ module Jekyll::Spaceship
       when 'video'
         cfg['autoplay'] = qs['autoplay'] || data[:autoplay] || cfg['autoplay']
         cfg['loop'] = qs['loop'] || data[:loop] || cfg['loop']
+        cfg['poster'] = poster
         handle_video(element, { cfg: cfg })
       when 'iframe'
         cfg['title'] = title
@@ -224,6 +229,7 @@ module Jekyll::Spaceship
         " style=\"#{h cfg['style']}\""\
         " #{cfg['autoplay'] ? 'autoplay' : ''}"\
         " #{cfg['loop'] ? 'loop' : ''}"\
+        "#{cfg['poster'] ? " poster=\"#{h cfg['poster']}\"" : ''}"\
         " controls>" \
         " <source src=\"#{h cfg['src']}\">" \
         " Your browser doesn't support HTML5 video."\
