@@ -83,6 +83,24 @@ RSpec.describe Jekyll::Spaceship::MermaidProcessor do
       expect(url).to match(%r{\Ahttps://k/[\w-]+\.svg\z})
     end
 
+    context "with GitHub's mermaid fence" do
+      let(:github) { { 'syntax' => { 'code' => 'mermaid' } } }
+
+      it 'renders ```mermaid blocks' do
+        expect(payload(img("```mermaid\ngraph TD; A-->B\n```\n", github)['src'])['code'])
+          .to eq('graph TD; A-->B')
+      end
+
+      it 'leaves fences that only start with the name alone' do
+        markdown = "```mermaid!\nA\n```\n\n```mermaidjs\nB\n```\n"
+        expect(render(markdown, github)).to eq(markdown)
+      end
+    end
+
+    it 'does not take a longer fence name for the configured one' do
+      expect(render("```mermaid!x\nA\n```\n")).to eq("```mermaid!x\nA\n```\n")
+    end
+
     it 'rejects unsupported placeholders' do
       expect { mermaid('src' => 'https://k/{other}').get_url('A') }
         .to raise_error(/No supported src/)

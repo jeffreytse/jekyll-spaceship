@@ -47,6 +47,16 @@ RSpec.describe Jekyll::Spaceship::PlantumlProcessor do
       expect(img("````plantuml!\nA -> B\n````\n")).not_to be_nil
     end
 
+    it 'renders the plain plantuml fence when configured' do
+      img = img("```plantuml\nA -> B\n```\n", 'syntax' => { 'code' => 'plantuml' })
+      expect(decoded(img['src'])).to eq("@startuml\nA -> B\n@enduml")
+    end
+
+    it 'does not take a longer fence name for the configured one' do
+      markdown = "```plantuml!\nA\n```\n"
+      expect(render(markdown, 'syntax' => { 'code' => 'plantuml' })).to eq(markdown)
+    end
+
     it 'leaves other code blocks alone' do
       expect(render("```ruby\nputs 1\n```\n")).to eq("```ruby\nputs 1\n```\n")
     end
