@@ -35,6 +35,12 @@ module Jekyll::Spaceship
         handle_spotify(element)
         handle_spotify_podcast(element)
         handle_soundcloud(element)
+        handle_gist(element)
+        handle_codepen(element)
+        handle_codesandbox(element)
+        handle_loom(element)
+        handle_bilibili(element)
+        handle_asciinema(element)
       end
     end
 
@@ -143,6 +149,85 @@ module Jekyll::Spaceship
       })
     end
 
+    # Examples:
+    # ![gist](https://gist.github.com/octocat/6cad326836d38bd3a7ae)
+    # ![gist](https://gist.github.com/octocat/6cad326836d38bd3a7ae?file=hello_world.rb)
+    def handle_gist(element)
+      user = element.get_attribute('src').to_s[%r{gist\.github\.com/([A-Za-z0-9-]+)/}, 1]
+      handle_media(element, {
+        media_type: 'script',
+        host: '(https?:)?\\/\\/gist\\.github\\.com\\/[A-Za-z0-9-]+\\/',
+        id: '([0-9a-f]{20,})(?=[\\/?#]|\\z)',
+        base_url: "https://gist.github.com/#{user}/",
+        url_suffix: '.js',
+        script_params: %w(file)
+      })
+    end
+
+    # Examples:
+    # ![codepen](https://codepen.io/chriscoyier/pen/gfdDu)
+    # ![codepen](https://codepen.io/chriscoyier/pen/gfdDu?default-tab=html,result)
+    def handle_codepen(element)
+      user = element.get_attribute('src').to_s[%r{codepen\.io/([A-Za-z0-9_-]+)/(?:pen|embed)/}, 1]
+      handle_media(element, {
+        media_type: 'iframe',
+        host: '(https?:)?\\/\\/codepen\\.io\\/[A-Za-z0-9_-]+\\/(?:pen|embed)\\/',
+        id: '([A-Za-z0-9]+)(?=[\\/?#]|\\z)',
+        base_url: "https://codepen.io/#{user}/embed/",
+        params: { 'default-tab' => 'result' }
+      })
+    end
+
+    # Examples:
+    # ![codesandbox](https://codesandbox.io/s/new)
+    # ![codesandbox](https://codesandbox.io/p/sandbox/react-new?width=500)
+    def handle_codesandbox(element)
+      handle_media(element, {
+        media_type: 'iframe',
+        host: '(https?:)?\\/\\/codesandbox\\.io\\/(?:s|p\\/sandbox|embed)\\/',
+        id: '([A-Za-z0-9_-]+)(?=[\\/?#]|\\z)',
+        base_url: 'https://codesandbox.io/embed/'
+      })
+    end
+
+    # Examples:
+    # ![loom](https://www.loom.com/share/0281766fa2d04bb788eaf19e65135184)
+    def handle_loom(element)
+      handle_media(element, {
+        media_type: 'iframe',
+        host: '(https?:)?\\/\\/(?:www\\.)?loom\\.com\\/(?:share|embed)\\/',
+        id: '([A-Za-z0-9]+)(?=[\\/?#]|\\z)',
+        base_url: 'https://www.loom.com/embed/'
+      })
+    end
+
+    # Examples:
+    # ![bilibili](https://www.bilibili.com/video/BV1GJ411x7h7)
+    # ![bilibili](https://www.bilibili.com/video/BV1GJ411x7h7?autoplay=0)
+    def handle_bilibili(element)
+      handle_media(element, {
+        media_type: 'iframe',
+        host: '(https?:)?\\/\\/(?:www\\.|m\\.)?bilibili\\.com\\/video\\/',
+        id: '(BV[A-Za-z0-9]+)(?=[\\/?#]|\\z)',
+        base_url: 'https://player.bilibili.com/player.html',
+        id_param: 'bvid'
+      })
+    end
+
+    # Examples:
+    # ![asciinema](https://asciinema.org/a/335480)
+    def handle_asciinema(element)
+      handle_media(element, {
+        media_type: 'script',
+        host: '(https?:)?\\/\\/asciinema\\.org\\/a\\/',
+        id: '([A-Za-z0-9]+)(?=[\\/?#]|\\z)',
+        base_url: 'https://asciinema.org/a/',
+        url_suffix: '.js',
+        script_id: 'asciicast-{id}',
+        async: true
+      })
+    end
+
     def media_pattern(host, id)
       @media_patterns ||= {}
       @media_patterns[[host, id]] ||= /#{host}#{id}\S*/
@@ -180,8 +265,16 @@ module Jekyll::Spaceship
       cfg['id'] = cfg['id'].gsub('{id}', id)
       cfg['class'] = cfg['class'].gsub('{id}', id)
 
-      cfg['src'] = URI(base_url ? "#{base_url}#{id}" : src).tap do |v|
-        v.query = qs.empty? ? nil : URI.encode_www_form(qs) if qs.size > 0 || poster
+      # scripts only take the parameters they understand; the others
+      # (id, class, style...) belong to the wrapper
+      params = media_type == 'script' ? qs.slice(*data[:script_params].to_a) : qs
+      params = (data[:params] || {}).merge(params)
+      params = { data[:id_param] => id }.merge(params) if data[:id_param]
+      url = base_url \
+        ? "#{base_url}#{data[:id_param] ? '' : id}#{data[:url_suffix]}" \
+        : src
+      cfg['src'] = URI(url).tap do |v|
+        v.query = params.empty? ? nil : URI.encode_www_form(params) if params.size > 0 || poster
       end
 
       case media_type
@@ -202,6 +295,10 @@ module Jekyll::Spaceship
         cfg['frameborder'] = qs['frameborder'] || cfg['frameborder']
         cfg['allow'] = qs['allow'] || cfg['allow']
         handle_iframe(element, { cfg: cfg })
+      when 'script'
+        cfg['script_id'] = data[:script_id]&.gsub('{id}', id)
+        cfg['async'] = data[:async]
+        handle_script(element, { cfg: cfg })
       end
       self.handled = true
     end
@@ -259,6 +356,28 @@ module Jekyll::Spaceship
         "</iframe>"
       return if element.parent.nil?
       element.replace(Html.fragment_for(element, html).children.first)
+    end
+
+    # Script embeds (e.g. GitHub Gist, asciinema) write their content next
+    # to the script, so the wrapper carries the media id, class and style.
+    def handle_script(element, data)
+      cfg = data[:cfg]
+      html = "<div"\
+        " id=\"#{h cfg['id']}\""\
+        " class=\"#{h cfg['class']}\""\
+        " style=\"#{h cfg['style']}\">"\
+        "<script src=\"#{h cfg['src']}\""\
+        "#{cfg['script_id'] ? " id=\"#{h cfg['script_id']}\"" : ''}"\
+        "#{cfg['async'] ? ' async' : ''}>"\
+        "</script>"\
+        "</div>"
+      parent = element.parent
+      return if parent.nil?
+
+      # a <div> can't sit in a <p>: replace a paragraph holding only the link
+      alone = parent.name == 'p' && parent.children.all? { |n| n.equal?(element) || n.text.strip.empty? }
+      target = alone ? parent : element
+      target.replace(Html.fragment_for(target, html).children.first)
     end
 
     def h(value)

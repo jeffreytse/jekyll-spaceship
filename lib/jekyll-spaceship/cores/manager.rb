@@ -187,6 +187,11 @@ module Jekyll::Spaceship
       end
     end
 
+    # The processors in use, highest priority first
+    def self.processors
+      @@_processors
+    end
+
     def self.run_processors(page, container, event)
       html = event.to_s.start_with?('post') && Type.html?(output_ext(page))
       original = page.output if html
