@@ -135,7 +135,7 @@ Spaceship is a minimalistic, powerful and extremely customizable [Jekyll](https:
   - [14. Content Tabs](#14-content-tabs)
   - [15. GitHub References](#15-github-references)
   - [16. Heading Anchors](#16-heading-anchors)
-- [20. Maps and 3D Models](#20-maps-and-3d-models)
+  - [20. Maps and 3D Models](#20-maps-and-3d-models)
 - [Credits](#credits)
 - [Contributing](#contributing)
 - [License](#license)
