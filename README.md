@@ -1177,6 +1177,17 @@ the link as below:
 ![](//techslides.com/demos/sample-videos/small.mp4?width=400)
 ```
 
+To show an image before the video plays, give its URL in the `poster`
+parameter. It becomes the `poster` attribute of the `<video>` and is not
+sent with the video's URL. A poster URL holding `?` or `&` must be
+URL-encoded.
+
+```markdown
+![](/assets/videos/demo.mp4?poster=/assets/images/demo.jpg)
+
+![]({{ "/assets/videos/demo.mp4" | relative_url }}?poster={{ "/assets/images/demo.jpg" | relative_url }})
+```
+
 #### General Audio Usage
 
 ```markdown
