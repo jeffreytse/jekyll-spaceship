@@ -50,7 +50,8 @@ module Jekyll::Spaceship
       custom = syntax['custom'][-2, 2]
 
       patterns = [
-        /((`{3,})\s*#{code_name}((?:.|\n)*?)\2)/,
+        # the fence name ends there: `mermaid` doesn't take `mermaid!`
+        /((`{3,})\s*#{code_name}(?=\s)((?:.|\n)*?)\2)/,
         /((?<!\\)(#{custom[0]})((?:.|\n)*?)(?<!\\)(#{custom[1]}))/
       ]
 

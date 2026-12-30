@@ -862,6 +862,21 @@ Code above would be parsed as:
 
 ![Mermaid Diagram](https://user-images.githubusercontent.com/9413601/85282355-2e317300-b4be-11ea-9c30-8f9d61540d14.png)
 
+GitHub renders ` ```mermaid ` blocks (without `!`) itself. To use the same
+Markdown on GitHub and on your site, e.g. a `README.md` published as the home
+page, make that the fence name:
+
+```yaml
+jekyll-spaceship:
+  mermaid-processor:
+    syntax:
+      code: mermaid
+```
+
+Then the plugin renders ` ```mermaid ` blocks, and no Mermaid script needs to
+be added to your pages. Only that exact name is matched, so ` ```mermaid! `
+blocks are left as code blocks.
+
 #### Local pre-build rendering
 
 Diagrams can be rendered on your machine or CI runner with
