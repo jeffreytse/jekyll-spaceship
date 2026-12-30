@@ -19,10 +19,22 @@ module Jekyll::Spaceship
         'previous' => 'Previous',
         'next' => 'Next',
         'label' => 'Pagination',
-        'gap' => '…'
+        'gap' => '…',
+        # `pages`; `more`: a "Load more" button that appends the next
+        # page's items in place (Paginate::More); `infinite`: the same,
+        # loading as the button scrolls into view, at most `loads` times
+        'style' => 'pages',
+        'loads' => 3,
+        # the button, while it loads, and the status after (:count items
+        # loaded, :shown so far, of :total)
+        'more' => 'Load more',
+        'loading' => 'Loading…',
+        'loaded' => 'Loaded :count more, :shown of :total'
       }.freeze
 
-      LABELS = %w[previous next label gap].freeze
+      LABELS = %w[previous next label gap more loading loaded].freeze
+
+      STYLES = %w[pages more infinite].freeze
 
       # Page numbers to show, with :gap for pages left out; a gap of one
       # page shows that page instead.
@@ -46,8 +58,9 @@ module Jekyll::Spaceship
       end
 
       # link: the URL of a page (with the baseurl), options: DEFAULTS'
-      # keys; empty for a single page
-      def self.render(page, total, link, options)
+      # keys; empty for a single page. counts: { shown:, total: }, the
+      # items through this page and in all, for the `more` styles.
+      def self.render(page, total, link, options, counts = nil)
         return '' if total.to_i <= 1
 
         o = DEFAULTS.merge(options)
@@ -65,7 +78,7 @@ module Jekyll::Spaceship
                    end
         end
         items << step(p, 'next', page < total ? link.call(page + 1) : nil, 'next', o)
-        %(<nav class="#{p}" aria-label="#{h(o['label'])}" data-spaceship="pagination"><ul class="#{p}-list">) +
+        %(<nav class="#{p}" aria-label="#{h(o['label'])}" data-spaceship="pagination"#{more(o, counts)}><ul class="#{p}-list">) +
           items.compact.join + '</ul></nav>'
       end
 
@@ -78,11 +91,22 @@ module Jekyll::Spaceship
         end
       end
 
+      # What the script of the `more` styles reads (Paginate::More)
+      def self.more(options, counts)
+        style = options['style'].to_s
+        return '' unless %w[more infinite].include?(style) && counts
+
+        data = { 'style' => style, 'more' => options['more'], 'loading' => options['loading'],
+                 'loaded' => options['loaded'], 'shown' => counts[:shown], 'total' => counts[:total] }
+        data['loads'] = [options['loads'].to_i, 0].max if style == 'infinite'
+        data.map { |name, value| %( data-paginate-#{name}="#{h(value)}") }.join
+      end
+
       def self.h(value)
         CGI.escapeHTML(value.to_s)
       end
 
-      private_class_method :hole, :step, :h
+      private_class_method :hole, :step, :more, :h
     end
   end
 end

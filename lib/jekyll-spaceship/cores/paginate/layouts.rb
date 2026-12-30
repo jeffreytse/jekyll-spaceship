@@ -14,19 +14,20 @@ module Jekyll::Spaceship
     # The list is accessible markup: a section with a heading, an ordered
     # list of the items (linked title, date, excerpt) or of the groups with
     # their counts, then {% pagination %}. PaginateProcessor adds its
-    # styles.
+    # styles. The list is marked `data-paginate-items`, for the `more`
+    # styles of {% pagination %} (More).
     module Layouts
       NAME = 'spaceship-paginate'
       MARK = 'data-spaceship="paginate-list"'
 
-      ITEMS = '<ol class="spaceship-list-items">{% for item in paginator.items %}<li class="spaceship-list-item">' \
+      ITEMS = '<ol class="spaceship-list-items" data-paginate-items>{% for item in paginator.items %}<li class="spaceship-list-item">' \
               '<article><h2 class="spaceship-list-item-title"><a href="{{ item.url | relative_url }}">' \
               '{{ item.title | default: item.url | escape }}</a></h2>{% if item.date %}' \
               '<time class="spaceship-list-date" datetime="{{ item.date | date_to_xmlschema }}">' \
               '{{ item.date | date: "%Y-%m-%d" }}</time>{% endif %}{% if item.excerpt %}' \
               '<div class="spaceship-list-excerpt">{{ item.excerpt }}</div>{% endif %}</article></li>{% endfor %}</ol>'
 
-      GROUPS = '<ol class="spaceship-list-groups">{% for group in paginator.items %}<li class="spaceship-list-group">' \
+      GROUPS = '<ol class="spaceship-list-groups" data-paginate-items>{% for group in paginator.items %}<li class="spaceship-list-group">' \
                '<a href="{{ group.url | relative_url }}">{{ group.name | escape }}</a> ' \
                '<span class="spaceship-list-count">{{ group.count }}<span class="spaceship-list-sr">' \
                '{% if group.count == 1 %} item{% else %} items{% endif %}</span></span></li>{% endfor %}</ol>'

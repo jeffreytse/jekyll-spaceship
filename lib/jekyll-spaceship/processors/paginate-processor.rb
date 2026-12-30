@@ -7,12 +7,14 @@ module Jekyll::Spaceship
   # Paginate::Generator while this processor is in the processors list;
   # it does nothing unless the site has pagination config. In pages, it
   # adds the default styles of {% pagination %} and of the built-in list
-  # (Paginate::Layouts) where they are used.
+  # (Paginate::Layouts) where they are used, and the script of its `more`
+  # styles (Paginate::More).
   class PaginateProcessor < Processor
     priority :lowest
 
     MARK = 'data-spaceship="pagination"'
     LIST_MARK = Paginate::Layouts::MARK
+    MORE_MARK = Paginate::More::MARK
 
     # Text contrast (WCAG), light on white: links and current page 5.2:1,
     # muted 6.1:1, links on hover 4.9:1; dark on its own background: links
@@ -49,7 +51,7 @@ module Jekyll::Spaceship
     end
 
     def html_may_apply?(html)
-      config['css'] != false && (html.include?(MARK) || html.include?(LIST_MARK))
+      html.include?(MORE_MARK) || (config['css'] != false && (html.include?(MARK) || html.include?(LIST_MARK)))
     end
 
     def on_handle_html_document(doc)
@@ -58,9 +60,9 @@ module Jekyll::Spaceship
       lists = body.css("[#{LIST_MARK}]")
       return if navs.empty? && lists.empty?
 
-      dark = dark_mode
-      css = navs.map { |nav| nav['class'].to_s.split.first }.compact.uniq.map { |prefix| css(prefix, dark) }.join
-      self.handled = add_css(doc, css + (lists.empty? ? '' : list_css(dark)))
+      script = navs.any? { |nav| nav[MORE_MARK] } && add_script(doc, body)
+      styled = config['css'] != false && add_css(doc, styles(navs, lists))
+      self.handled = script || styled
     end
 
     # Pages of one paginated page can have the same text: keep their
@@ -78,6 +80,22 @@ module Jekyll::Spaceship
     end
 
     private
+
+    def styles(navs, lists)
+      dark = dark_mode
+      css = navs.map { |nav| nav['class'].to_s.split.first }.compact.uniq.map { |prefix| css(prefix, dark) }.join
+      css + (lists.empty? ? '' : list_css(dark))
+    end
+
+    # Once, at the end of the body: after the list and its navigation
+    def add_script(doc, body)
+      return false if body.at("script[data-spaceship=\"#{Paginate::More::SCRIPT_MARK}\"]")
+
+      script = doc.create_element('script', Paginate::More::SCRIPT)
+      script['data-spaceship'] = Paginate::More::SCRIPT_MARK
+      body.add_child(script)
+      true
+    end
 
     # Before the site's own styles, so they can override these
     def add_css(doc, css)
@@ -119,7 +137,21 @@ module Jekyll::Spaceship
         ".#{p}-current,a.#{p}-current:hover{background:var(--#{p}-accent);" \
         "border-color:var(--#{p}-accent);color:var(--#{p}-on-accent)}" \
         ".#{p}-disabled{color:var(--#{p}-muted);border-style:dashed}" \
+        "#{more_css(p)}" \
         "@media (forced-colors:active){.#{p}-current{border:2px solid Highlight}.#{p}-gap>span{border-color:Canvas}}"
+    end
+
+    # The button and status of the `more` styles, in the nav; its page
+    # links hidden. Button text 5.2:1 (light), 6.5:1 (dark); no motion.
+    def more_css(p)
+      ".#{p}-list[hidden]{display:none}" \
+        ".#{p}-more{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1rem;margin:1rem 0}" \
+        ".#{p}-more-button{box-sizing:border-box;min-width:2.75em;min-height:2.75em;padding:.5em 1.25em;" \
+        "font:inherit;line-height:1.5;border:1px solid var(--#{p}-accent);border-radius:.375em;" \
+        "background:var(--#{p}-accent);color:var(--#{p}-on-accent);cursor:pointer}" \
+        ".#{p}-more-button:hover{text-decoration:underline}" \
+        ".#{p}-more-button:focus-visible{outline:2px solid var(--#{p}-accent);outline-offset:2px}" \
+        ".#{p}-status{margin:0;color:var(--#{p}-muted)}"
     end
 
     # The built-in list, and the built-in page (:root.spaceship-page):
