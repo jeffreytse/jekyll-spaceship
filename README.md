@@ -143,10 +143,10 @@ valued**. I would appreciate your support! _Thank you!_
 - 🗺️ [Maps and 3D models](#20-maps-and-3d-models) from GeoJSON, TopoJSON and STL blocks.
 - ⌨️ [Keyboard keys](#21-keyboard-keys) such as `++ctrl+alt+del++`.
 - 📝 [Wiki links](#22-wiki-links) such as `[[Page Name]]` and `![[image.png]]`, as Obsidian writes them.
-- 📄 [Pagination](#23-pagination) of posts and collections on any page with `paginate:`, rich filters and sorting, clean URLs and a `{% pagination %}` navigation tag; [archives](#grouping-and-archives) by tag, category, date, letter or any field with group navigation and overview pages, [lists and series navigation](#lists-and-series-navigation), [stable page numbers](#stable-page-numbers), pages defined in `_config.yml`, a built-in list when there is no layout, an accessible [Load more](#load-more-and-infinite-scroll) or infinite scroll, and [search-friendly](#search-friendly-page-metadata) titles, descriptions, canonical and prev / next links for every page; jekyll-paginate's and jekyll-paginate-v2's config, autopages included, keeps working.
-- 🛰️ [Sitemap](#24-sitemap) and `robots.txt`, a drop-in replacement for jekyll-sitemap that leaves out unpublished, `noindex`, redirect and duplicate pages, with extra URLs, git dates, hreflang alternates and a sitemap index for large sites.
-- 📡 [Feeds](#25-feed), a drop-in replacement for jekyll-feed whose entries read well in any feed reader (no scripts or styles, absolute URLs, diagrams, maps, tabs and math that readers can show), with a feed per tag, category or any field, feeds of several collections with filters and sorting, and archives (RFC 5005).
-- 🔍 [SEO](#26-seo) tags, a drop-in replacement for jekyll-seo-tag with the same `{% seo %}`, that also fills the tags of themes without it, falls back to the page's own description and image, writes JSON-LD that fits each page and hreflang links, and shares one canonical URL rule with the sitemap and pagination.
+- 📄 [Pagination](#23-pagination) of posts and collections with clean URLs, [archives](#grouping-and-archives) by tag or any field, and [Load more](#load-more-and-infinite-scroll); replaces jekyll-paginate and jekyll-paginate-v2.
+- 🛰️ [Sitemap](#24-sitemap) and `robots.txt` without unpublished or duplicate pages; replaces jekyll-sitemap.
+- 📡 [Feeds](#25-feed) that read well in any feed reader, with a feed per tag or category; replaces jekyll-feed.
+- 🔍 [SEO](#26-seo) tags, even for themes without `{% seo %}`; replaces jekyll-seo-tag.
 - ⚡ [Build cache and parallel processing](#%EF%B8%8F-configuration) for large sites.
 
 <!-- #endregion features -->
