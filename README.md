@@ -1194,6 +1194,23 @@ Bob -> Alice : hello
 </script>
 ```
 
+To write Markdown inside other HTML blocks, such as a collapsible
+`<details>`, add Kramdown's `markdown="1"` attribute. Without it, Kramdown
+leaves the block's content as raw text:
+
+````markdown
+<details markdown="1">
+<summary>Show</summary>
+
+## Header
+
+```cpp
+int main() { return 0; }
+```
+
+</details>
+````
+
 ### 7. Markdown Polyfill
 
 It allows us to polyfill features for extending markdown syntax.
