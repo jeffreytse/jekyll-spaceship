@@ -156,7 +156,12 @@ module Jekyll::Spaceship
         end
 
         def link(num)
-          num <= 1 ? @url : Urls.format(@pattern, num, @total)
+          num <= 1 ? @url : numbered(num)
+        end
+
+        # The URL of page `num` by the pattern, page 1 included
+        def numbered(num)
+          Urls.format(@pattern, num, @total)
         end
 
         def self.ending(path, permalink)
@@ -175,6 +180,26 @@ module Jekyll::Spaceship
 
             style.end_with?(':output_ext') || File.basename(style).include?('.') ? '.html' : ''
           end
+        end
+      end
+
+      # Stable pages (Paginate.stable_split): page 1 is the page's own URL,
+      # each later page has the number it keeps in its URL, counted from
+      # the oldest page; `:max` is the highest number.
+      class Stable
+        # numbers: the number of each page in order (nil for the first)
+        def initialize(url, pattern, permalink, numbers)
+          @numbers = numbers
+          @nested = Nested.new(url, pattern, permalink, numbers.compact.max || 1)
+        end
+
+        def pattern
+          @nested.pattern
+        end
+
+        def link(num)
+          number = @numbers[num - 1]
+          number.nil? ? @nested.link(1) : @nested.numbered(number)
         end
       end
 

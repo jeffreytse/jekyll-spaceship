@@ -143,7 +143,7 @@ valued**. I would appreciate your support! _Thank you!_
 - 🗺️ [Maps and 3D models](#20-maps-and-3d-models) from GeoJSON, TopoJSON and STL blocks.
 - ⌨️ [Keyboard keys](#21-keyboard-keys) such as `++ctrl+alt+del++`.
 - 📝 [Wiki links](#22-wiki-links) such as `[[Page Name]]` and `![[image.png]]`, as Obsidian writes them.
-- 📄 [Pagination](#23-pagination) of posts and collections on any page with `paginate:`, rich filters and sorting, clean URLs and a `{% pagination %}` navigation tag; [archives](#grouping-and-archives) by tag, category, date, letter or any field with group navigation and overview pages, [neighbours within a list](#neighbours-within-a-list) for series navigation, pages defined in `_config.yml`, a built-in list when there is no layout, and JSON output; jekyll-paginate's and jekyll-paginate-v2's config keeps working.
+- 📄 [Pagination](#23-pagination) of posts and collections on any page with `paginate:`, rich filters and sorting, clean URLs and a `{% pagination %}` navigation tag; [archives](#grouping-and-archives) by tag, category, date, letter or any field with group navigation and overview pages, [neighbours within a list](#neighbours-within-a-list) for series navigation, [stable page numbers](#stable-page-numbers), pages defined in `_config.yml`, a built-in list when there is no layout, and JSON output; jekyll-paginate's and jekyll-paginate-v2's config keeps working.
 - ⚡ [Build cache and parallel processing](#%EF%B8%8F-configuration) for large sites.
 
 <!-- #endregion features -->
@@ -215,11 +215,12 @@ valued**. I would appreciate your support! _Thank you!_
     - [23.7 Grouping and Archives](#grouping-and-archives)
     - [23.8 Group Navigation](#group-navigation)
     - [23.9 Neighbours Within a List](#neighbours-within-a-list)
-    - [23.10 Overview Pages](#overview-pages)
-    - [23.11 Pages Defined in Config](#pages-defined-in-config)
-    - [23.12 Pages Without Layout Files](#pages-without-layout-files)
-    - [23.13 JSON Output](#json-output)
-    - [23.14 Migrating from jekyll-paginate or jekyll-paginate-v2](#migrating-from-jekyll-paginate-or-jekyll-paginate-v2)
+    - [23.10 Stable Page Numbers](#stable-page-numbers)
+    - [23.11 Overview Pages](#overview-pages)
+    - [23.12 Pages Defined in Config](#pages-defined-in-config)
+    - [23.13 Pages Without Layout Files](#pages-without-layout-files)
+    - [23.14 JSON Output](#json-output)
+    - [23.15 Migrating from jekyll-paginate or jekyll-paginate-v2](#migrating-from-jekyll-paginate-or-jekyll-paginate-v2)
 - [Credits](#-credits)
 - [Contributing](#-contributing)
 - [License](#-license)
@@ -2529,6 +2530,7 @@ and a page titled `Season :num` keeps `:num` in its title.
 | `formats` | `[html]` | `[html, json]` also writes a JSON file per page ([JSON output](#json-output)). |
 | `fields` | `[url, title, date, excerpt]` | The item fields in JSON files. |
 | `neighbours` | `false` | `true` or a list name: each item gets its place in the list and its groups' lists ([neighbours](#neighbours-within-a-list)). |
+| `stable` | `false` | Numbered pages keep their items as new ones arrive ([stable page numbers](#stable-page-numbers)). |
 
 **Site defaults** go in the processor config, next to its `navigation:` and
 `css:` options; a page's own options override them:
@@ -2800,6 +2802,7 @@ map's options:
 | `title` | `:name - :title` | Title of the group's first page. |
 | `layout` | the page's | Layout of the group's pages. |
 | `slugify` | `default` | Jekyll's slugify mode for the group's slug (`raw`, `default`, `pretty`, `ascii`, `latin`, `none`), or `{ mode: ascii, cased: true }`. |
+| `stable` | the page's | [Stable page numbers](#stable-page-numbers) for the group's pages: `true` or `false`. |
 
 **Values:** a list field puts the item in a group per value. Values are
 trimmed and compared ignoring case (and Unicode forms), and the group is
@@ -2953,6 +2956,82 @@ The places are given before any page renders, so list pages can read
 `item.lists` too, and they are worked out again on every build (and on every
 `jekyll serve` rebuild): adding a post to a series updates the items around
 it, and the build cache renders them again.
+
+#### Stable page numbers
+
+In a newest-first list, every new post moves every item one place, so
+`/blog/page/5/` shows other posts after each post: bookmarks, caches and
+search results point at pages that changed. With `stable: true`, numbered
+pages are filled from the oldest item and numbered from it, so a numbered
+page keeps its items for good:
+
+```yml
+paginate:
+  per_page: 3
+  stable: true
+```
+
+With 7 posts, P1 the oldest:
+
+| URL | Page | Items |
+|:--- |:--- |:--- |
+| `/blog/` | 1 | P7 |
+| `/blog/page/2/` | 2 | P6, P5, P4 |
+| `/blog/page/1/` | 3 | P3, P2, P1 |
+
+After P8, P9 and P10:
+
+| URL | Page | Items |
+|:--- |:--- |:--- |
+| `/blog/` | 1 | P10 |
+| `/blog/page/3/` | 2 | P9, P8, P7 |
+| `/blog/page/2/` | 3 | P6, P5, P4 |
+| `/blog/page/1/` | 4 | P3, P2, P1 |
+
+- **The page itself** (`/blog/`) is page 1 and holds the newest items that
+  don't fill a page: 1 to `per_page` of them. It is the only page whose
+  items change as posts are added.
+- **A numbered page** holds `per_page` items, always. The number in its URL
+  counts from the oldest page, and it gets that URL once it is full and a
+  newer item has arrived, so a numbered URL never shows other items when
+  newer ones are added, however many at a time.
+- **Page numbers** in `paginator` and `{% pagination %}` still count from
+  the newest page: page 1 is the page itself, Next leads to older items, and
+  themes keep working. So the second page has the highest number in its
+  URL (`/blog/page/3/` above), and a page's place (`paginator.page`,
+  `total_pages`, its Previous and Next) changes as pages are added; its items
+  and URL don't. `:num` in `title` is the number in the URL, so titles stay
+  too.
+
+What it can't keep: an item added between older ones (a post dated in the
+past), removed or re-sorted changes the numbered pages from its place up to
+the newest ones; older pages keep their items. It counts on new items coming
+first in the list, as with the default `sort: -date`.
+
+Why not number pages from the newest, as without `stable`, and only fill
+them from the oldest? Then adding posts fills page 1, and once it is full a
+new page 2 appears and every older page is renumbered: `/blog/page/5/` would
+again show other posts, every `per_page` posts instead of every post.
+Counting the URL numbers from the oldest page is the only way to keep a URL's
+items fixed while page 1 stays the newest page.
+
+With the other options:
+
+- `per_page: [5, 10]`: numbered pages hold 10 (the last size) and the page
+  itself at least 5 (the first size). When fewer than 5 are left over, the
+  newest full page is shown on the page itself too, until it gets its URL:
+  page 1 holds 5 to 14 items. Sizes in between are not used.
+- `offset` skips the newest items, as before. `limit` keeps the newest pages:
+  older pages are left out, so their URLs disappear instead of changing.
+- With `group`, every group's pages are stable too; `stable:` on a group
+  level overrides the page's. Overview pages, which list groups, are not
+  made stable: new groups come in name order.
+- JSON files and [neighbours](#neighbours-within-a-list) follow the same
+  pages and order.
+- `:max` in `permalink` (the highest number) moves numbered pages as pages
+  are added, and is named in a warning. Themes that build page links from
+  `site.paginate_path` and a page number get the wrong URLs: use
+  `paginator`'s links or `{% pagination %}`.
 
 #### Overview pages
 
