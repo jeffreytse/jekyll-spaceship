@@ -3,39 +3,16 @@
 require "net/http"
 require "base64"
 require "digest"
-require "fileutils"
 require "json"
 require "open3"
 require "tmpdir"
 
 module Jekyll::Spaceship
   class MermaidProcessor < Processor
+    # renders 'pre-build' and 'pre-build-inline' diagrams with Mermaid CLI
+    include LocalDiagram
+
     exclude :none
-
-    # Modes that render diagrams locally with Mermaid CLI (mmdc)
-    LOCAL_MODES = ['pre-build', 'pre-build-inline'].freeze
-    PRE_FETCH_MODES = (LOCAL_MODES + ['pre-fetch']).freeze
-
-    # SVG files of 'pre-build' diagrams, by path relative to the site
-    # destination; written once the site is written
-    @@svg_files = {}
-
-    def self.svg_files
-      @@svg_files
-    end
-
-    def self.write_svg_files(site)
-      @@svg_files.each do |path, svg|
-        dest = File.join(site.dest, path)
-        next if File.exist?(dest) && File.read(dest) == svg
-
-        FileUtils.mkdir_p(File.dirname(dest))
-        File.write(dest, svg)
-      end
-    end
-
-    Jekyll::Hooks.register(:site, :after_reset) { MermaidProcessor.svg_files.clear }
-    Jekyll::Hooks.register(:site, :post_write) { |site| MermaidProcessor.write_svg_files(site) }
 
     def self.config
       {
@@ -117,14 +94,6 @@ module Jekyll::Spaceship
       self.class.make_img_tag(data)
     end
 
-    # A cached page skips the markdown stage: register its svg files again
-    def restore_from_cache(page, handled)
-      super
-      return unless self.config['mode'] == 'pre-build'
-
-      MermaidProcessor.svg_files.merge!(page_state['svg_files'] || {})
-    end
-
     def fallback_mermaid_data(code, mode)
       url = get_url(code)
       fallback = { 'type' => 'url', 'body' => url }
@@ -145,12 +114,7 @@ module Jekyll::Spaceship
         logger.warn "#{mode} failed; falling back to pre-fetch"
         return
       end
-      return { 'type' => 'image/svg+xml', 'body' => svg } if mode == 'pre-build-inline'
-
-      path = File.join(config['svg_dir'], "#{digest[0, 16]}.svg")
-      MermaidProcessor.svg_files[path] = svg
-      (page_state['svg_files'] ||= {})[path] = svg
-      { 'type' => 'url', 'body' => "#{page.site.baseurl}/#{path}" }
+      svg_data(svg, digest, mode)
     end
 
     def render_svg(code, digest)
@@ -189,10 +153,7 @@ module Jekyll::Spaceship
     # The site's own Mermaid CLI (node_modules/.bin), else one on PATH
     def mmdc_command
       name = Gem.win_platform? ? 'mmdc.cmd' : 'mmdc'
-      dirs = [File.join(page.site.source, 'node_modules', '.bin')]
-      dirs += ENV.fetch('PATH', '').split(File::PATH_SEPARATOR)
-      dirs.map { |dir| File.join(dir, name) }
-        .find { |bin| File.file?(bin) && File.executable?(bin) }
+      find_command([name], [File.join(page.site.source, 'node_modules', '.bin')])
     end
 
     def get_url(code)

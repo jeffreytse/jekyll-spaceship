@@ -125,7 +125,7 @@ RSpec.describe Jekyll::Spaceship::MermaidProcessor do
       FileUtils.mkdir_p(File.dirname(mmdc))
       File.write(mmdc, '')
       File.chmod(0o755, mmdc)
-      described_class.svg_files.clear
+      Jekyll::Spaceship::DiagramFiles.files.clear
       allow(Open3).to receive(:capture3) do |*args, stdin_data:|
         calls << { args: args, code: stdin_data,
                    config: JSON.parse(File.read(args[args.index('-c') + 1])) }
@@ -209,25 +209,25 @@ RSpec.describe Jekyll::Spaceship::MermaidProcessor do
 
       it 'writes the svg into the site when the site is written' do
         html, = local(markdown, mode)
-        described_class.write_svg_files(site)
+        Jekyll::Spaceship::DiagramFiles.write(site)
         path = Nokogiri::HTML5.fragment(html).at('img')['src'].delete_prefix('/blog/')
         expect(File.read(File.join(site.dest, path))).to eq(svg)
       end
 
       it 'leaves an unchanged svg file alone' do
         local(markdown, mode)
-        described_class.write_svg_files(site)
+        Jekyll::Spaceship::DiagramFiles.write(site)
         allow(File).to receive(:write).and_call_original
-        described_class.write_svg_files(site)
+        Jekyll::Spaceship::DiagramFiles.write(site)
         expect(File).not_to have_received(:write)
       end
 
       it 'registers the svg again for a page restored from the page cache' do
         _, processor = local(markdown, mode)
         page = processor.page
-        described_class.svg_files.clear
+        Jekyll::Spaceship::DiagramFiles.files.clear
         processor.restore_from_cache(page, true)
-        expect(described_class.svg_files.values).to eq([svg])
+        expect(Jekyll::Spaceship::DiagramFiles.files.values).to eq([svg])
       end
     end
 
