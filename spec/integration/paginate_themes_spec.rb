@@ -18,12 +18,15 @@ RSpec.describe 'theme templates with the paginate: config' do
   def self.site_files(front)
     themes = Dir.glob('_includes/*', base: PaginateGolden::THEMES)
                 .to_h { |f| [f, File.read(File.join(PaginateGolden::THEMES, f))] }
-    { '_layouts/list.html' => THEME_LAYOUT, 'index.html' => "---\nlayout: list\n#{front}---\n" }
+    { '_layouts/list.html' => THEME_LAYOUT, 'index.html' => "---\nlayout: list\n#{front}---\n",
+      'all.html' => "---\n---\n<div id=\"minima\">{% include minima-home-posts.html %}</div>\n" }
       .merge(PaginateGolden::POSTS).merge(themes)
   end
 
   THEME_VARIANTS = {
-    'site defaults in _config.yml' => ["paginate: posts\n", { 'paginate' => { 'per_page' => 2 } }],
+    'site defaults in _config.yml' => [
+      "paginate: posts\n", { 'jekyll-spaceship' => { 'paginate-processor' => { 'defaults' => { 'per_page' => 2 } } } }
+    ],
     'front matter only' => ["paginate:\n  per_page: 2\n", {}]
   }.freeze
 
@@ -69,11 +72,16 @@ RSpec.describe 'theme templates with the paginate: config' do
         end
       end
 
+      def numbers(id)
+        @built.html('page/2/index.html').css("##{id} li").map(&:text).map(&:strip).grep(/\A\d+\z/)
+      end
+
       it 'numbers every page in the Minimal Mistakes and Chirpy navigation' do
-        %w[mm mm2 chirpy].each do |id|
-          numbers = @built.html('page/2/index.html').css("##{id} li").map(&:text).map(&:strip).grep(/\A\d+\z/)
-          expect(numbers).to eq(%w[1 2 3 4]), id
-        end
+        %w[mm chirpy].each { |id| expect(numbers(id)).to eq(%w[1 2 3 4]), id }
+      end
+
+      it 'numbers only the first and last page in paginator-v2.html: page_trail is nil, as jekyll-paginate-v2 without trail:' do
+        expect(numbers('mm2')).to eq(%w[1 4])
       end
 
       it 'gives themes the page size as site.paginate, a number' do
@@ -82,6 +90,10 @@ RSpec.describe 'theme templates with the paginate: config' do
 
       it "lists minima's posts of the page" do
         expect(@built.html('page/2/index.html').css('#minima .post-link').size).to eq(2)
+      end
+
+      it "lists site.posts with minima's home on a page that is not paginated" do
+        expect(@built.html('all/index.html').css('#minima .post-link').size).to eq(@built.site.posts.docs.size)
       end
 
       it 'leaves the site config as it was, also after a failed render' do

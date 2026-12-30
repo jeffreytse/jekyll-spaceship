@@ -20,18 +20,17 @@ module Jekyll::Spaceship
       ].freeze
 
       # page: this page's number; per_page: the page sizes (the last one
-      # repeats); links: the URL of any page (Urls); titles: the title of
-      # any page
-      def initialize(page:, total_pages:, items:, per_page:, total_items:, links:, titles:)
+      # repeats); links: the URL of any page (Urls)
+      def initialize(page:, total_pages:, items:, per_page:, total_items:, links:)
         super(:spaceship, {
           'page' => page, 'posts' => items, 'total_pages' => total_pages,
           'per_page' => per_page[page - 1] || per_page.last, 'total_posts' => total_items
         })
         self.links = links
-        @titles = titles
       end
 
-      # The trails are made when a page is rendered, not kept for every page
+      # Made when a page is rendered, not kept for every page; `pages` makes
+      # only the entries a template reads
       def to_liquid
         num = page
         total = total_pages
@@ -41,7 +40,7 @@ module Jekyll::Spaceship
           'items' => posts, 'page' => num, 'per_page' => @fields['per_page'],
           'total_items' => @fields['total_posts'], 'total_pages' => total, 'url' => link(num),
           'first' => entry(1), 'previous' => entry(previous), 'next' => entry(following), 'last' => entry(total),
-          'pages' => (1..total).map { |n| { 'num' => n, 'url' => link(n), 'current' => n == num } }
+          'pages' => Pages.new(self)
         }
         values.merge(aliases(values, previous, following)).slice(*FIELDS)
       end
@@ -59,8 +58,68 @@ module Jekyll::Spaceship
           'next_page' => following, 'next_page_path' => values['next']&.fetch('url'),
           'first_page' => 1, 'first_page_path' => values['first']['url'],
           'last_page' => values['total_pages'], 'last_page_path' => values['last']['url'],
-          'page_trail' => values['pages'].map { |p| { 'num' => p['num'], 'path' => p['url'], 'title' => @titles.call(p['num']) } }
+          # as jekyll-paginate-v2 without `trail:`; paginator.pages lists every page
+          'page_trail' => nil
         }
+      end
+    end
+
+    # `paginator.pages`: every page as `{ num, url, current }`, each made
+    # when read, so a template showing a few pages of many (a `for` with
+    # `offset` and `limit`) costs only those.
+    class Pages
+      include Enumerable
+
+      def initialize(paginator)
+        @paginator = paginator
+      end
+
+      def to_liquid
+        self
+      end
+
+      def size
+        @paginator.total_pages
+      end
+      alias length size
+
+      def each
+        return to_enum(:each) unless block_given?
+
+        (1..size).each { |num| yield entry(num) }
+      end
+
+      # Liquid's `for` with offset and limit
+      def load_slice(from, to = nil)
+        to = to.nil? ? size : [to, size].min
+        (from + 1..to).map { |num| entry(num) }
+      end
+
+      # paginator.pages[0]
+      def [](index)
+        return nil unless index.is_a?(Integer)
+
+        index += size if index.negative?
+        index.between?(0, size - 1) ? entry(index + 1) : nil
+      end
+      alias fetch []
+
+      def first(count = nil)
+        return load_slice(0, count) unless count.nil?
+
+        size.positive? ? entry(1) : nil
+      end
+
+      def last(count = nil)
+        return load_slice([size - count, 0].max) unless count.nil?
+
+        size.positive? ? entry(size) : nil
+      end
+
+      private
+
+      def entry(num)
+        { 'num' => num, 'url' => @paginator.link(num), 'current' => num == @paginator.page }
       end
     end
   end

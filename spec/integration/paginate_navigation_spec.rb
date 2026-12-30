@@ -48,7 +48,8 @@ RSpec.describe 'the {% pagination %} tag' do
 
   it 'shows Previous and Next as disabled where they lead nowhere' do
     build(posts(3).merge('index.md' => NAV_INDEX), 'permalink' => 'pretty')
-    expect(nav('index.html').at('.pagination-previous span')['aria-disabled']).to eq('true')
+    expect(nav('index.html').at('.pagination-previous span').text).to eq('Previous')
+    expect(nav('index.html').at('[aria-disabled]')).to be_nil
     expect(nav('page/3/index.html').at('.pagination-next a')).to be_nil
   end
 
@@ -70,7 +71,16 @@ RSpec.describe 'the {% pagination %} tag' do
     expect(items(nav).map(&:first)).to eq(%w[Précédent … 3 … Suivant])
   end
 
-  it 'adds its styles once, before the site stylesheets, with a dark variant' do
+  def style(config = {})
+    build(posts(3).merge('index.md' => NAV_INDEX), { 'permalink' => 'pretty' }.merge(config))
+    @built.html('index.html').at('style[data-spaceship="pagination"]').text
+  end
+
+  def css(value)
+    { 'jekyll-spaceship' => { 'paginate-processor' => { 'css' => value } } }
+  end
+
+  it 'adds its styles once, before the site stylesheets' do
     @built = build_site(posts(3).merge('_layouts/list.html' => layout('{% pagination %}{% pagination %}'),
                                        'index.md' => NAV_INDEX, 'about.md' => "---\nlayout: list\n---\n"),
                         config: { 'permalink' => 'pretty' })
@@ -78,8 +88,25 @@ RSpec.describe 'the {% pagination %} tag' do
     styles = head.css('style[data-spaceship="pagination"]')
     expect(styles.size).to eq(1)
     expect(styles.first.next_element.name).to eq('link')
-    expect(styles.first.text).to include('.pagination-current', 'prefers-color-scheme:dark')
+    expect(styles.first.text).to include('.pagination-current')
     expect(@built.output('about/index.html')).not_to include('data-spaceship')
+  end
+
+  it 'is light only by default, marks the current page without colour, and has large targets' do
+    text = style
+    expect(text).not_to include('prefers-color-scheme')
+    expect(text).not_to include('opacity')
+    expect(text).to include('.pagination-current{font-weight:600')
+    expect(text).to match(/@media \(forced-colors:active\)\{\.pagination-current\{[^}]*border:[^}]*\}/)
+    expect(text).to include('min-height:2.75em', 'min-width:2.75em')
+  end
+
+  it 'has a dark variant with its own background with css: { dark: true }, or following the system with dark: auto' do
+    dark = style(css('dark' => true))
+    expect(dark).not_to include('prefers-color-scheme')
+    expect(dark).to match(/\.pagination\{[^}]*background:#0d1117/)
+    auto = style(css('dark' => 'auto'))
+    expect(auto).to match(/@media \(prefers-color-scheme:dark\)\{\.pagination\{[^}]*background:#0d1117/)
   end
 
   it 'leaves its styles out with css: false' do

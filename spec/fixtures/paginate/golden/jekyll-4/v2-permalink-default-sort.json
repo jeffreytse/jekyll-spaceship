@@ -24,6 +24,18 @@
       "dir": "/news/",
       "path": ".html",
       "title": "News",
+      "data": {
+        "layout": "list",
+        "permalink": "/news/index.html",
+        "autogen": null,
+        "autopage": null,
+        "autopages": null,
+        "pagination_info": {
+          "curr_page": 1,
+          "total_pages": 3
+        },
+        "pagination": {}
+      },
       "paginator": {
         "per_page": 3,
         "posts": [
@@ -53,6 +65,18 @@
       "dir": "/news/page2/",
       "path": ".html",
       "title": "News - page 2",
+      "data": {
+        "layout": "list",
+        "permalink": "/news/page2/index.html",
+        "autogen": "jekyll-paginate-v2",
+        "autopage": null,
+        "autopages": null,
+        "pagination_info": {
+          "curr_page": 2,
+          "total_pages": 3
+        },
+        "pagination": {}
+      },
       "paginator": {
         "per_page": 3,
         "posts": [
@@ -82,6 +106,18 @@
       "dir": "/news/page3/",
       "path": ".html",
       "title": "News - page 3",
+      "data": {
+        "layout": "list",
+        "permalink": "/news/page3/index.html",
+        "autogen": "jekyll-paginate-v2",
+        "autopage": null,
+        "autopages": null,
+        "pagination_info": {
+          "curr_page": 3,
+          "total_pages": 3
+        },
+        "pagination": {}
+      },
       "paginator": {
         "per_page": 3,
         "posts": [

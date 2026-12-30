@@ -25,6 +25,19 @@
       "dir": "/",
       "path": ".html",
       "title": "Golden",
+      "data": {
+        "layout": "list",
+        "permalink": null,
+        "autogen": null,
+        "autopage": null,
+        "autopages": null,
+        "pagination_info": {
+          "curr_page": 1,
+          "total_pages": 4
+        },
+        "pagination": {
+        }
+      },
       "paginator": {
         "per_page": 2,
         "posts": [
@@ -69,6 +82,19 @@
       "dir": "/page2/",
       "path": ".html",
       "title": "Golden - page 2",
+      "data": {
+        "layout": "list",
+        "permalink": null,
+        "autogen": "jekyll-paginate-v2",
+        "autopage": null,
+        "autopages": null,
+        "pagination_info": {
+          "curr_page": 2,
+          "total_pages": 4
+        },
+        "pagination": {
+        }
+      },
       "paginator": {
         "per_page": 2,
         "posts": [
@@ -113,6 +139,19 @@
       "dir": "/page3/",
       "path": ".html",
       "title": "Golden - page 3",
+      "data": {
+        "layout": "list",
+        "permalink": null,
+        "autogen": "jekyll-paginate-v2",
+        "autopage": null,
+        "autopages": null,
+        "pagination_info": {
+          "curr_page": 3,
+          "total_pages": 4
+        },
+        "pagination": {
+        }
+      },
       "paginator": {
         "per_page": 2,
         "posts": [
@@ -157,6 +196,19 @@
       "dir": "/page4/",
       "path": ".html",
       "title": "Golden - page 4",
+      "data": {
+        "layout": "list",
+        "permalink": null,
+        "autogen": "jekyll-paginate-v2",
+        "autopage": null,
+        "autopages": null,
+        "pagination_info": {
+          "curr_page": 4,
+          "total_pages": 4
+        },
+        "pagination": {
+        }
+      },
       "paginator": {
         "per_page": 2,
         "posts": [

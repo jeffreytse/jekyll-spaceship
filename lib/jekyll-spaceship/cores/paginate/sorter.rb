@@ -11,15 +11,16 @@ module Jekyll::Spaceship
     # turns the whole order around, so newest first lists equal dates in
     # the reverse of Jekyll's order, as jekyll-paginate does.
     module Sorter
-      # keep the order the items come in, e.g. a collection's manual `order`
-      KEEP = 'none'
+      # A string with its sort chunks, worked out once per item rather than
+      # on every comparison
+      Text = Struct.new(:string, :chunks)
 
       def self.sort(items, field, reverse)
         sorted =
-          if field.nil? || field.to_s.strip.downcase == KEEP
+          if field.nil?
             items.dup
           else
-            keyed = items.each_with_index.map { |item, index| [value(item, field.to_s), index, item] }
+            keyed = items.each_with_index.map { |item, index| [key(value(item, field.to_s)), index, item] }
             keyed.sort { |a, b| nonzero(compare(a[0], b[0])) || (a[1] <=> b[1]) }.map(&:last)
           end
         reverse ? sorted.reverse : sorted
@@ -32,25 +33,38 @@ module Jekyll::Spaceship
         value.is_a?(Hash) ? nil : value
       end
 
+      # A value ready to be compared many times: strings get their chunks
+      def self.key(value)
+        value.is_a?(String) ? Text.new(value, chunks(value)) : value
+      end
+
       def self.compare(a, b)
+        a = key(a) if a.is_a?(String)
+        b = key(b) if b.is_a?(String)
         return 0 if a.nil? && b.nil?
         return -1 if a.nil?
         return 1 if b.nil?
-        return compare_strings(a, b) if a.is_a?(String) && b.is_a?(String)
+        return compare_text(a, b) if a.is_a?(Text) && b.is_a?(Text)
 
+        a = a.string if a.is_a?(Text)
+        b = b.string if b.is_a?(Text)
         if a.respond_to?(:to_datetime) && b.respond_to?(:to_datetime) && !a.is_a?(String) && !b.is_a?(String)
           return a.to_datetime <=> b.to_datetime
         end
 
-        (a <=> b) || compare_strings(a.to_s, b.to_s)
+        (a <=> b) || compare_text(key(a.to_s), key(b.to_s))
       end
 
       # Natural, accent-aware and case-insensitive: "Post 9" before
       # "Post 10", "Été" with the e's. Without a collation library, letters
       # are compared without their accents (Unicode decomposition).
       def self.compare_strings(a, b)
-        x = chunks(a)
-        y = chunks(b)
+        compare_text(key(a), key(b))
+      end
+
+      def self.compare_text(a, b)
+        x = a.chunks
+        y = b.chunks
         x.zip(y).each do |p, q|
           return 1 if q.nil?
 
@@ -58,7 +72,7 @@ module Jekyll::Spaceship
           return result unless result.zero?
         end
         result = x.size <=> y.size
-        result.zero? ? (a <=> b) : result
+        result.zero? ? (a.string <=> b.string) : result
       end
 
       def self.chunks(string)
@@ -72,7 +86,7 @@ module Jekyll::Spaceship
         value.nil? || value.zero? ? nil : value
       end
 
-      private_class_method :chunks, :nonzero
+      private_class_method :chunks, :nonzero, :compare_text
     end
   end
 end

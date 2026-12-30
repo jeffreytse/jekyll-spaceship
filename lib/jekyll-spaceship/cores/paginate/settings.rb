@@ -14,8 +14,10 @@ module Jekyll::Spaceship
     #     permalink: page/:num           # later pages, relative to the page
     #     title: ":title - page :num"    # titles of later pages
     #
-    # `paginate:` in _config.yml, as a map, gives the defaults. Bad values
-    # are named in #errors and their defaults used.
+    # `defaults:` in the processor config (jekyll-spaceship:
+    # paginate-processor: defaults:) gives the site defaults, checked once
+    # per build with Settings.check. Bad values of the page's own options
+    # are named in #errors; bad values use their defaults.
     class Settings
       DEFAULTS = {
         'items' => 'posts',
@@ -39,23 +41,26 @@ module Jekyll::Spaceship
         !value.nil? && value != false
       end
 
-      # The site defaults: `paginate:` in _config.yml when it is a map (a
-      # number is jekyll-paginate's config)
-      def self.site(site)
-        value = site.config['paginate']
-        value.is_a?(Hash) ? value : {}
-      end
-
       def self.unknown(config)
         config.keys.map(&:to_s) - KEYS
       end
 
+      # The problems of site defaults (a map of options)
+      def self.check(defaults)
+        return ["must be a map of options, not #{defaults.inspect}"] unless defaults.is_a?(Hash)
+
+        new(defaults).errors
+      end
+
+      # front: the page's `paginate:`; site_defaults: options it doesn't
+      # set, whose problems Settings.check names
       def initialize(front, site_defaults = {})
         @errors = []
         config = page_config(front)
         @valid = !config.nil?
-        config = DEFAULTS.merge(site_defaults.to_h).merge(config.to_h)
-        read(config)
+        @own = config.to_h.keys
+        site_defaults = site_defaults.is_a?(Hash) ? site_defaults.transform_keys(&:to_s) : {}
+        read(DEFAULTS.merge(site_defaults).merge(config.to_h))
       end
 
       def valid?
@@ -78,13 +83,18 @@ module Jekyll::Spaceship
         end
       end
 
+      # A problem with an option the page sets
+      def problem(key, message)
+        @errors << message if @own.include?(key)
+      end
+
       def read(config)
         @items = items_of(config['items'])
         @per_page = per_page_of(config['per_page'])
         @where = Where.new(config['where'])
-        @where.errors.each { |error| @errors << "where: #{error}" }
+        @where.errors.each { |error| problem('where', "where: #{error}") }
         @order = Order.new(config['sort'])
-        @errors.concat(@order.errors)
+        @order.errors.each { |error| problem('sort', error) }
         @permalink = text(config, 'permalink') { |v| v.include?(':num') ? nil : 'must have :num' }
         @title = text(config, 'title') { nil }
         @offset = count(config, 'offset')
@@ -97,7 +107,7 @@ module Jekyll::Spaceship
           names = names.map(&:strip).reject(&:empty?)
           return names unless names.empty?
         end
-        @errors << "items must be a collection name or a list of them, not #{value.inspect}"
+        problem 'items', "items must be a collection name or a list of them, not #{value.inspect}"
         [DEFAULTS['items']]
       end
 
@@ -105,16 +115,16 @@ module Jekyll::Spaceship
         sizes = value.is_a?(Array) ? value : [value]
         return sizes if !sizes.empty? && sizes.all? { |n| n.is_a?(Integer) && n.positive? }
 
-        @errors << "per_page must be a positive number or a list of them, not #{value.inspect}"
+        problem 'per_page', "per_page must be a positive number or a list of them, not #{value.inspect}"
         [DEFAULTS['per_page']]
       end
 
       def text(config, key)
         value = config[key]
-        problem = value.is_a?(String) ? yield(value) : 'must be text'
-        return value if problem.nil?
+        issue = value.is_a?(String) ? yield(value) : 'must be text'
+        return value if issue.nil?
 
-        @errors << "#{key} #{problem}, not #{value.inspect}"
+        problem key, "#{key} #{issue}, not #{value.inspect}"
         DEFAULTS[key]
       end
 
@@ -122,7 +132,7 @@ module Jekyll::Spaceship
         value = config[key]
         return value if value.is_a?(Integer) && !value.negative?
 
-        @errors << "#{key} must be 0 or more, not #{value.inspect}"
+        problem key, "#{key} must be 0 or more, not #{value.inspect}"
         DEFAULTS[key]
       end
     end

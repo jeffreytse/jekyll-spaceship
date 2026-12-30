@@ -12,9 +12,17 @@ module Jekyll::Spaceship
     # whose config is used (V1, V2); Canonical is the opt-in
     # `canonical_urls` instead.
     module Urls
-      def self.format(pattern, num, total = nil)
-        text = pattern.to_s.sub(':num', num.to_s)
-        total.nil? ? text : text.sub(':max', total.to_s)
+      PLACEHOLDER = /:(num|max|title)/
+
+      # The pattern with every :num, :max (when total is given) and :title
+      # (when title is given) filled in, in one pass: a title that has
+      # `:num` in it keeps it.
+      def self.format(pattern, num, total = nil, title: nil)
+        values = { 'num' => num, 'max' => total, 'title' => title }
+        pattern.to_s.gsub(PLACEHOLDER) do |match|
+          value = values[Regexp.last_match(1)]
+          value.nil? ? match : value.to_s
+        end
       end
 
       def self.leading_slash(path)

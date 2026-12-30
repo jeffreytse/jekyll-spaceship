@@ -15,6 +15,8 @@ module Jekyll::Spaceship
     # list can be split into groups, each paginated the same way.
     class Engine
       MODE = 'paginate'
+      # where the site defaults are, for warnings
+      DEFAULTS_SOURCE = '_config.yml (jekyll-spaceship: paginate-processor: defaults)'
 
       # pages with a valid `paginate:` config, and the pages made for them
       attr_reader :claimed, :generated
@@ -28,17 +30,22 @@ module Jekyll::Spaceship
       end
 
       def run
-        defaults = Settings.site(@site)
-        unknown = Settings.unknown(defaults)
-        unless unknown.empty?
-          @logger.warn "_config.yml: unknown paginate options #{unknown.map { |k| "`#{k}`" }.join(', ')} are ignored"
-        end
+        defaults = site_defaults
         templates = @site.pages.select { |page| Settings.page?(page) && Manager.page_uses?(page, @processor) }
         templates.each { |template| paginate(template, defaults) }
         self
       end
 
       private
+
+      # The defaults of every page, checked once per build
+      def site_defaults
+        defaults = @processor.config['defaults']
+        return {} if defaults.nil?
+
+        Settings.check(defaults).each { |error| @logger.warn "#{DEFAULTS_SOURCE}: #{error}" }
+        defaults.is_a?(Hash) ? defaults : {}
+      end
 
       def paginate(template, defaults)
         settings = Settings.new(template.data['paginate'], defaults)
@@ -61,14 +68,13 @@ module Jekyll::Spaceship
       def pages(template, settings, items, slices)
         total = slices.size
         urls = Urls::Nested.new(template.url, settings.permalink, @site.config['permalink'], total)
-        title = template.data['title'] || @site.config['title']
-        titles = ->(num) { num == 1 ? title : Urls.format(settings.title.sub(':title', title.to_s), num, total) }
+        title = (template.data['title'] || @site.config['title']).to_s
         slices.each_with_index do |slice, index|
           num = index + 1
-          page = num == 1 ? template : copy(template, urls, num, titles.call(num))
+          page = num == 1 ? template : copy(template, urls, num, Urls.format(settings.title, num, total, title: title))
           page.data['pagination'] = { 'source' => template.url, 'page' => num, 'total_pages' => total, 'mode' => MODE }
           page.pager = Paginator.new(page: num, total_pages: total, items: slice, per_page: settings.per_page,
-                                     total_items: items.size, links: urls, titles: titles)
+                                     total_items: items.size, links: urls)
         end
       end
 
@@ -116,7 +122,23 @@ module Jekyll::Spaceship
     end
 
     # Two pages writing the same file is an error, never an overwrite.
+    # Checked before the site renders, so the pages and files every
+    # generator added are there.
     module Collisions
+      # The pages pagination made for a site, to check before it renders
+      def self.expect(site, generated)
+        @site = site
+        @generated = generated
+      end
+
+      def self.check_expected(site)
+        return unless site.equal?(@site)
+
+        generated = @generated
+        @site = @generated = nil
+        check(site, generated)
+      end
+
       def self.check(site, generated)
         return if generated.empty?
 
@@ -149,5 +171,7 @@ module Jekyll::Spaceship
 
       private_class_method :writers, :describe
     end
+
+    Jekyll::Hooks.register(:site, :pre_render) { |site, _payload| Collisions.check_expected(site) }
   end
 end

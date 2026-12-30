@@ -28,6 +28,20 @@
       "dir": "/recipes/",
       "path": "list.html",
       "title": "Recipes",
+      "data": {
+        "layout": "list",
+        "permalink": null,
+        "autogen": null,
+        "autopage": null,
+        "autopages": null,
+        "pagination_info": {
+          "curr_page": 1,
+          "total_pages": 2
+        },
+        "pagination": {
+          "collection": "recipes"
+        }
+      },
       "paginator": {
         "per_page": 2,
         "posts": [
@@ -56,6 +70,20 @@
       "dir": "/recipes/archive/2/",
       "path": "list.html",
       "title": "Recipes - page 2",
+      "data": {
+        "layout": "list",
+        "permalink": null,
+        "autogen": "jekyll-paginate-v2",
+        "autopage": null,
+        "autopages": null,
+        "pagination_info": {
+          "curr_page": 2,
+          "total_pages": 2
+        },
+        "pagination": {
+          "collection": "recipes"
+        }
+      },
       "paginator": {
         "per_page": 2,
         "posts": [

@@ -29,13 +29,17 @@ module Jekyll::Spaceship
       # read by jekyll-paginate-v2 without a default
       V2_KEYS = (DEFAULTS.keys + %w[category tag locale title_suffix legacy_source]).freeze
 
-      # Spaceship additions (see the README)
-      ADDITIONS = %w[
-        category_any category_none tag_any tag_none locale_any locale_none
-        where year date_from date_to canonical_urls
-      ].freeze
+      # Spaceship's only addition (see the README): it is about URLs
+      ADDITIONS = %w[canonical_urls].freeze
 
       KNOWN = (V2_KEYS + ADDITIONS).freeze
+
+      # Filters that `paginate:` front matter has (Where), named in the
+      # warning about them
+      PAGINATE_FILTERS = %w[
+        category_any category_none tag_any tag_none locale_any locale_none
+        where year date_from date_to
+      ].freeze
 
       def self.site(site)
         config = site.config['pagination']

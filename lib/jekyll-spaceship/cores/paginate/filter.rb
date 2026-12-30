@@ -1,14 +1,10 @@
 # frozen_string_literal: true
 
-require 'date'
-
 module Jekyll::Spaceship
   module Paginate
-    # Filters items by their front matter.
-    #
-    # jekyll-paginate-v2's `category`, `tag` and `locale` need every value
-    # listed; spaceship adds `*_any` and `*_none`, `where` for any field,
-    # and `year` / `date_from` / `date_to`.
+    # Filters items by their front matter, as jekyll-paginate-v2 does:
+    # `category`, `tag` and `locale` need every value listed. Other
+    # filters are in the `paginate:` config's Where.
     module Filter
       # option => the front matter field it reads
       FIELDS = {
@@ -18,26 +14,17 @@ module Jekyll::Spaceship
       }.freeze
 
       def self.apply(items, options)
-        items.select { |item| keep?(item, options) }
+        wanted = FIELDS.to_h { |name, field| [field, wanted(name, options[name])] }.reject { |_, words| words.empty? }
+        return items.dup if wanted.empty?
+
+        items.select do |item|
+          wanted.all? { |field, words| (words - words(item.data[field], /[;,\s]/)).empty? }
+        end
       end
 
-      def self.keep?(item, options)
-        FIELDS.all? { |name, field| terms?(item, field, name, options) } &&
-          where?(item, options['where']) && dates?(item, options)
-      end
-
-      def self.terms?(item, field, name, options)
-        values = nil
-        read = -> { values ||= words(item.data[field], /[;,\s]/) }
-        all = words(options[name])
-        all -= ['posts'] if name == 'category' # every post, as jekyll-paginate-v2
-        return false unless (all - read.call).empty?
-
-        any = words(options["#{name}_any"])
-        return false unless any.empty? || any.intersect?(read.call)
-
-        none = words(options["#{name}_none"])
-        none.empty? || !none.intersect?(read.call)
+      def self.wanted(name, value)
+        list = words(value)
+        name == 'category' ? list - ['posts'] : list # every post, as jekyll-paginate-v2
       end
 
       # Lower-cased words of a list or a string such as "a, b; c" (front
@@ -50,37 +37,7 @@ module Jekyll::Spaceship
         list.flat_map { |v| v.split(/[;,]/) }.map { |v| v.strip.downcase }.reject(&:empty?)
       end
 
-      def self.where?(item, conditions)
-        return true unless conditions.is_a?(Hash)
-
-        conditions.all? do |field, wanted|
-          actual = Sorter.value(item, field.to_s)
-          wanted_list = Array(wanted).map { |v| v.to_s.downcase }
-          Array(actual).any? { |v| wanted_list.include?(v.to_s.downcase) }
-        end
-      end
-
-      def self.dates?(item, options)
-        year = options['year']
-        from = date(options['date_from'])
-        to = date(options['date_to'])
-        return true if year.nil? && from.nil? && to.nil?
-
-        day = date(item.data['date'])
-        return false if day.nil?
-
-        (year.nil? || Array(year).map(&:to_i).include?(day.year)) &&
-          (from.nil? || day >= from) && (to.nil? || day <= to)
-      end
-
-      def self.date(value)
-        return value.to_date if value.respond_to?(:to_date) && !value.is_a?(String)
-        return nil if value.nil? || value.to_s.strip.empty?
-
-        Date.parse(value.to_s)
-      rescue ArgumentError
-        nil
-      end
+      private_class_method :wanted
     end
   end
 end

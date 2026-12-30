@@ -12,9 +12,20 @@ module Jekyll::Spaceship
 
     MARK = 'data-spaceship="pagination"'
 
+    # Text contrast (WCAG), light on white: links and current page 5.2:1,
+    # muted 6.1:1, links on hover 4.9:1; dark on its own background: links
+    # 6.1:1, muted 6.5:1, current page 6.5:1, links on hover 5.6:1
+    LIGHT = { 'border' => '#d1d9e0', 'color' => '#0969da', 'muted' => '#59636e', 'hover' => '#f6f8fa',
+              'accent' => '#0969da', 'on-accent' => '#fff' }.freeze
+    DARK = { 'border' => '#3d444d', 'color' => '#4493f8', 'muted' => '#9198a1', 'hover' => '#151b23',
+             'accent' => '#1158c7', 'on-accent' => '#fff' }.freeze
+
     def self.config
       {
-        # add the default styles to pages with {% pagination %}
+        # defaults of `paginate:` front matter (Paginate::Settings::DEFAULTS)
+        'defaults' => {},
+        # add the default styles to pages with {% pagination %}: true (light),
+        # false, or { dark: true } (dark) or { dark: auto } (as the system)
         'css' => true,
         # defaults of {% pagination %} (Paginate::Navigation::DEFAULTS)
         'navigation' => {}
@@ -53,28 +64,42 @@ module Jekyll::Spaceship
       head = doc.at('head')
       return false if head.nil? || head.at("style[#{MARK}]")
 
-      style = doc.create_element('style', prefixes.map { |prefix| css(prefix) }.join)
+      style = doc.create_element('style', prefixes.map { |prefix| css(prefix, dark_mode) }.join)
       style['data-spaceship'] = 'pagination'
       first = head.at('link[rel~="stylesheet"], style')
       first ? first.add_previous_sibling(style) : head.add_child(style)
       true
     end
 
-    def css(p)
-      ".#{p}{--#{p}-border:#d1d9e0;--#{p}-color:#0969da;--#{p}-muted:#59636e;" \
-        "--#{p}-hover:#f6f8fa;--#{p}-accent:#0969da;--#{p}-on-accent:#fff}" \
-        "@media (prefers-color-scheme:dark){.#{p}{--#{p}-border:#3d444d;--#{p}-color:#4493f8;" \
-        "--#{p}-muted:#9198a1;--#{p}-hover:#151b23;--#{p}-accent:#1f6feb}}" \
+    # `css: { dark: true }`: dark; `dark: auto`: as the system; otherwise
+    # light only
+    def dark_mode
+      setting = config['css']
+      dark = setting.is_a?(Hash) ? setting['dark'] : nil
+      return :auto if dark.to_s.strip.casecmp?('auto')
+
+      dark == true ? :on : :off
+    end
+
+    def css(p, dark)
+      colors = ->(values) { values.map { |name, value| "--#{p}-#{name}:#{value};" }.join }
+      dark_rule = ".#{p}{#{colors.call(DARK)}background:#0d1117;padding:.25rem .5rem;border-radius:.5em}"
+      dark_css = { on: dark_rule, auto: "@media (prefers-color-scheme:dark){#{dark_rule}}" }.fetch(dark, '')
+      ".#{p}{#{colors.call(LIGHT).chomp(';')}}#{dark_css}" \
         ".#{p}-list{display:flex;flex-wrap:wrap;gap:.25rem;list-style:none;margin:1rem 0;padding:0}" \
         ".#{p}-item{margin:0}" \
-        ".#{p}-link,.#{p}-gap>span{display:inline-block;box-sizing:border-box;min-width:2.25em;" \
-        "padding:.25em .65em;border:1px solid var(--#{p}-border);border-radius:.375em;" \
-        "line-height:1.5;text-align:center;text-decoration:none;color:var(--#{p}-color)}" \
+        ".#{p}-link,.#{p}-gap>span{display:inline-flex;align-items:center;justify-content:center;" \
+        "box-sizing:border-box;min-width:2.75em;min-height:2.75em;padding:.25em .75em;" \
+        "border:1px solid var(--#{p}-border);border-radius:.375em;line-height:1.5;" \
+        "text-decoration:none;color:var(--#{p}-color)}" \
         "a.#{p}-link:hover,a.#{p}-link:focus-visible{background:var(--#{p}-hover)}" \
+        "a.#{p}-link:focus-visible{outline:2px solid var(--#{p}-accent);outline-offset:2px}" \
         ".#{p}-gap>span{border-color:transparent;color:var(--#{p}-muted)}" \
+        ".#{p}-current{font-weight:600}" \
         ".#{p}-current,a.#{p}-current:hover{background:var(--#{p}-accent);" \
         "border-color:var(--#{p}-accent);color:var(--#{p}-on-accent)}" \
-        ".#{p}-disabled{color:var(--#{p}-muted);opacity:.6}"
+        ".#{p}-disabled{color:var(--#{p}-muted);border-style:dashed}" \
+        "@media (forced-colors:active){.#{p}-current{border:2px solid Highlight}.#{p}-gap>span{border-color:Canvas}}"
     end
   end
 end

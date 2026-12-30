@@ -249,22 +249,28 @@ module PaginateGolden
 
   # What the specs compare: the written files, every page in site.pages
   # order, and for paginated pages their paginator and rendered output.
-  # With autopages, also the page data jekyll-paginate-v2 sets on them.
+  # With jekyll-paginate-v2's config, also the page data it sets on them
+  # (`autogen`, `pagination_info`, and the autopages' own).
   def self.dump(site)
     dest = site.dest
     files = Dir.glob('**/*', base: dest).select { |f| File.file?(File.join(dest, f)) }.sort
-    autopages = site.config.key?('autopages')
-    { 'files' => files, 'pages' => site.pages.map { |page| page_entry(page, autopages) } }
+    v2 = v2?(site.config)
+    { 'files' => files, 'pages' => site.pages.map { |page| page_entry(page, v2) } }
+  end
+
+  # A site with jekyll-paginate-v2's config
+  def self.v2?(config)
+    config.key?('pagination') || config.key?('autopages')
   end
 
   AUTOPAGE_DATA = %w[layout permalink autogen autopage autopages pagination_info].freeze
 
-  def self.page_entry(page, autopages = false)
+  def self.page_entry(page, v2 = false)
     entry = {
       'url' => page.url, 'name' => page.name, 'dir' => page.dir,
       'path' => page.path, 'title' => page.data['title']
     }
-    if autopages
+    if v2
       data = AUTOPAGE_DATA.to_h { |key| [key, plain(page.data[key])] }
       pagination = page.data['pagination']
       data['pagination'] = pagination.is_a?(Hash) ? pagination.slice('tag', 'category', 'collection') : nil

@@ -21,17 +21,39 @@ module Jekyll::Spaceship
       def generate(site)
         Paginate.reset_index
         Themes.restore(site)
+        Collisions.expect(site, [])
         processor = Manager.processors.find { |p| p.class.name == PROCESSOR }
         return if processor.nil?
 
+        ignore_paginate_map(site)
         engine = Engine.new(site, processor).run
-        Run.new(site, processor, claimed: engine.claimed).run
-        Collisions.check(site, engine.generated)
+        run = Run.new(site, processor, claimed: engine.claimed)
+        run.run
+        # checked once every generator has added its pages
+        Collisions.expect(site, engine.generated + run.generated)
+      end
+
+      private
+
+      # `paginate:` in _config.yml is jekyll-paginate's number of posts per
+      # page; a map is left out of the site config, so no page (or theme)
+      # sees it.
+      def ignore_paginate_map(site)
+        return unless site.config['paginate'].is_a?(Hash)
+
+        Logger.new('PaginateProcessor').warn(
+          'paginate: in _config.yml must be a number (posts per page of jekyll-paginate), so this map is ignored; ' \
+          'the defaults of paginate: front matter go under jekyll-spaceship: paginate-processor: defaults:'
+        )
+        site.config.delete('paginate')
       end
     end
 
     # One pagination of a site.
     class Run
+      # the pages it made
+      attr_reader :generated
+
       OTHER_PLUGINS = {
         'jekyll-paginate' => -> { defined?(::Jekyll::Paginate::Pagination) },
         'jekyll-paginate-v2' => -> { defined?(::Jekyll::PaginateV2) }
@@ -55,7 +77,6 @@ module Jekyll::Spaceship
         warn_unknown(Options.site(@site), '_config.yml')
         paginate_v1(v1) if v1
         templates.each { |template| paginate_v2(template) }
-        check_collisions
       end
 
       private
@@ -64,8 +85,7 @@ module Jekyll::Spaceship
 
       def v1_per_page
         value = @site.config['paginate']
-        # a map is the defaults of `paginate:` front matter
-        return nil if value.nil? || value == false || value.is_a?(Hash) || value.to_s.strip.downcase == 'off'
+        return nil if value.nil? || value == false || value.to_s.strip.downcase == 'off'
 
         per_page = value.to_i
         return per_page if per_page.positive?
@@ -198,7 +218,7 @@ module Jekyll::Spaceship
       def title(pattern, title, num, total)
         return title if pattern.nil?
 
-        Urls.format(pattern.to_s.sub(':title', title.to_s), num, total)
+        Urls.format(pattern, num, total, title: title.to_s)
       end
 
       # [before, after], or nil without a trail
@@ -281,16 +301,17 @@ module Jekyll::Spaceship
 
       def warn_unknown(config, source)
         Options.unknown(config).each do |key|
-          @logger.warn "#{source}: unknown pagination option `#{key}` is ignored"
+          hint = Options::PAGINATE_FILTERS.include?(key) ? '; use paginate: front matter, whose where: filters any field' : ''
+          @logger.warn "#{source}: unknown pagination option `#{key}` is ignored#{hint}"
         end
+        return unless config['sort_field'].to_s.strip.casecmp?('none')
+
+        @logger.warn "#{source}: sort_field: none is not a jekyll-paginate-v2 option; use paginate: front matter " \
+                     'with sort: none to keep the collection order'
       end
 
       def debug(template, options)
         @logger.info "#{template.path}: #{options.reject { |k, _| k == 'debug' }.inspect}"
-      end
-
-      def check_collisions
-        Collisions.check(@site, @generated)
       end
     end
   end

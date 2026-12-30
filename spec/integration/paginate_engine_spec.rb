@@ -78,21 +78,50 @@ RSpec.describe 'pagination with the paginate: config' do
     end
   end
 
-  describe 'site defaults: paginate: as a map, or a number for jekyll-paginate' do
-    it 'takes the defaults of every page from paginate: as a map in _config.yml' do
-      build(posts(5).merge('index.md' => page('posts'), 'b/index.md' => page("per_page: 4\n")), 'paginate' => { 'per_page' => 2 })
+  describe 'site defaults in the processor config; paginate: in _config.yml is only a number' do
+    def defaults(values)
+      { 'jekyll-spaceship' => { 'paginate-processor' => { 'defaults' => values } } }
+    end
+
+    it 'takes the defaults of every page from jekyll-spaceship: paginate-processor: defaults:' do
+      build(posts(5).merge('index.md' => page('posts'), 'b/index.md' => page("per_page: 4\n")), defaults('per_page' => 2))
       expect(pages_of('index.md').size).to eq(3)
       expect(pages_of('b/index.md').size).to eq(2)
     end
 
-    it 'paginates nothing for paginate: as a map alone' do
-      build(posts(5).merge('index.html' => "---\nlayout: list\n---\n"), 'paginate' => { 'per_page' => 2 })
+    it 'paginates nothing with defaults alone' do
+      build(posts(5).merge('index.html' => "---\nlayout: list\n---\n"), defaults('per_page' => 2))
       expect(@built.site.pages.map(&:url)).to eq(['/'])
     end
 
     it "keeps paginate: as a number for jekyll-paginate's config" do
       build(posts(3).merge('index.html' => "---\nlayout: list\n---\n"), 'paginate' => 2)
       expect(@built.site.pages.map(&:url)).to eq(['/', '/page2/'])
+    end
+
+    it 'warns once about paginate: as a map, saying where defaults go, and ignores it' do
+      warnings = logged do
+        build(posts(5).merge('index.md' => page('posts'), 'about.md' => "---\n---\n[{{ site.paginate }}]\n"),
+              'paginate' => { 'per_page' => 2 })
+      end
+      expect(warnings.scan(/paginate: in _config.yml must be a number/).size).to eq(1)
+      expect(warnings).to match(/defaults of paginate: front matter go under jekyll-spaceship: paginate-processor: defaults:/)
+      expect(pages_of('index.md').size).to eq(1)
+      expect(@built.output('about.html')).to include('[]')
+    end
+
+    it 'checks the defaults once per build, naming _config.yml, and each page only for its own options' do
+      warnings = logged do
+        build(posts(3).merge('a.md' => page('posts'), 'b.md' => page("per_page: 1\n")),
+              defaults('per_page' => 'lots', 'sort' => 5, 'colour' => 1))
+      end
+      expect(warnings.scan(/per_page must be a positive number/).size).to eq(1)
+      expect(warnings).to match(/_config.yml \(jekyll-spaceship: paginate-processor: defaults\): per_page must be a positive number or a list of them, not "lots"/)
+      expect(warnings.scan(/sort must be a field/).size).to eq(1)
+      expect(warnings.scan(/unknown paginate options `colour`/).size).to eq(1)
+      expect(warnings).not_to match(/[ab].md: (per_page|sort)/)
+      expect(pages_of('a.md').size).to eq(1)
+      expect(pages_of('b.md').size).to eq(3)
     end
   end
 
@@ -120,7 +149,7 @@ RSpec.describe 'pagination with the paginate: config' do
           'b.md' => page("where: { title: '/[/' }\nsort: 5\n"),
           'c.md' => page('42'),
           'd.md' => page("items: nope\n")
-        ), 'paginate' => { 'widht' => 1 })
+        ), 'jekyll-spaceship' => { 'paginate-processor' => { 'defaults' => { 'widht' => 1 } } })
       end
       expect(warnings.scan(/a.md: unknown paginate options `colour`, `sortt` are ignored/).size).to eq(1)
       expect(warnings).to match(/a.md: per_page must be a positive number or a list of them, not "lots"/)
@@ -128,7 +157,7 @@ RSpec.describe 'pagination with the paginate: config' do
       expect(warnings).to match(/b.md: sort must be a field/)
       expect(warnings).to match(/c.md: paginate must be a collection name or a map of options, not 42/)
       expect(warnings).to match(/d.md: there is no collection "nope"/)
-      expect(warnings).to match(/_config.yml: unknown paginate options `widht` are ignored/)
+      expect(warnings).to match(/_config.yml \(jekyll-spaceship: paginate-processor: defaults\): unknown paginate options `widht` are ignored/)
       expect(pages_of('a.md').size).to eq(1)
       expect(pages_of('c.md')).to eq([])
     end
@@ -162,10 +191,34 @@ RSpec.describe 'pagination with the paginate: config' do
       expect(pages_of('blog/index.md').map(&:url)).to eq(['/blog/', '/archive/2/'])
     end
 
+    it 'fills in every :num of a permalink' do
+      build(posts(2).merge('blog/index.md' => page("per_page: 1\npermalink: p:num/:num/\n")))
+      expect(pages_of('blog/index.md').map(&:url)).to eq(['/blog/', '/blog/p2/2/'])
+    end
+
     it 'raises an error when a later page would overwrite another file' do
       expect do
         build(posts(3).merge('index.md' => page("per_page: 1\n"), 'page/2.md' => "---\n---\n"))
       end.to raise_error(Jekyll::Spaceship::PaginateError, %r{page 2 of index.md and page/2.md would both be written to /page/2.html})
+    end
+
+    # a later generator of another plugin
+    collider = Class.new(Jekyll::Generator) do
+      priority :low
+
+      def generate(site)
+        return unless site.config['add_colliding_page']
+
+        site.pages << Jekyll::PageWithoutAFile.new(site, site.source, 'page', '2.html').tap { |p| p.content = 'x' }
+      end
+    end
+    define_method(:collider) { collider }
+
+    it "raises an error when a page another plugin's generator adds would be overwritten" do
+      expect(collider.priority).to eq(:low)
+      expect do
+        build(posts(3).merge('index.md' => page("per_page: 1\n")), 'add_colliding_page' => true)
+      end.to raise_error(Jekyll::Spaceship::PaginateError, %r{page/2.html and page 2 of index.md would both be written to /page/2.html})
     end
   end
 
@@ -193,6 +246,22 @@ RSpec.describe 'pagination with the paginate: config' do
       expect(list("author.name: bob\n")).to eq(%w[B])
       expect(list("or:\n  - author: { name: Ann }\n  - weight: { max: 1 }\n")).to eq(%w[A B])
       expect(list("categories: tech\ninclude: { tags: go }\nexclude: { pinned: true }\n")).to eq(%w[B C])
+    end
+
+    describe 'category and tag, as Jekyll collects them into categories and tags' do
+      let(:items) do
+        [post('2024-01-01', 'Listed', "categories: [news, x]\ntags: [ruby, x]\n"),
+         post('2024-01-02', 'Singular', "category: news\ntag: ruby\n"),
+         ['news/_posts/2024-01-03-folder.md', "---\ntitle: Folder\n---\n"],
+         post('2024-01-04', 'Other', "categories: [tech]\ntags: [go]\n")].to_h
+      end
+
+      it 'matches categories with category, and tags with tag' do
+        expect(list("category: news\n")).to eq(%w[Folder Listed Singular])
+        expect(list("tag: ruby\n")).to eq(%w[Listed Singular])
+        expect(list("category: { none: [news] }\n")).to eq(%w[Other])
+        expect(list("categories: news\n")).to eq(%w[Folder Listed Singular])
+      end
     end
 
     it 'counts only the items left' do
@@ -317,6 +386,19 @@ RSpec.describe 'pagination with the paginate: config' do
       expect(File.read(File.join(first.dir, '_site/index.html'))).to include('<li>New</li>')
     ensure
       first&.cleanup
+    end
+
+    it 'takes the cache fingerprint of the site config as written, not with the swapped site.paginate' do
+      cache = Jekyll::Spaceship::Cache
+      build(posts(2).merge('index.md' => page("per_page: 1\n")))
+      site = @built.site
+      cache.class_variable_set(:@@fingerprint, nil)
+      Jekyll::Spaceship::Paginate::Themes.enter(pages_of('index.md').last)
+      expect(site.config['paginate']).to eq(1)
+      during = cache.fingerprint(site)
+      Jekyll::Spaceship::Paginate::Themes.restore(site)
+      cache.class_variable_set(:@@fingerprint, nil)
+      expect(cache.fingerprint(site)).to eq(during)
     end
 
     it 'never gives two pages the same cached output' do
