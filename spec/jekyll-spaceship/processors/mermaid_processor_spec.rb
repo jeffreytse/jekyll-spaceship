@@ -57,6 +57,17 @@ RSpec.describe Jekyll::Spaceship::MermaidProcessor do
       expect(payload(url)['code']).to eq("graph TD\n%%-\nA-->B")
     end
 
+    # mindmaps (#96) and other diagrams are structured by indentation
+    it 'keeps the indentation of the diagram' do
+      url = img("```mermaid!\nmindmap\n  root((x))\n    A\n      B\n```\n")['src']
+      expect(payload(url)['code']).to eq("mindmap\n  root((x))\n    A\n      B")
+    end
+
+    it 'removes only the indentation all lines share' do
+      url = img("- item\n\n  ```mermaid!\n  mindmap\n    root\n\n      A\n  ```\n")['src']
+      expect(payload(url)['code']).to eq("mindmap\n  root\n%%-\n    A")
+    end
+
     it 'leaves other code blocks alone' do
       expect(render("```js\nx()\n```\n")).to eq("```js\nx()\n```\n")
     end
