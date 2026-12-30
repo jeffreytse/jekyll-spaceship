@@ -116,6 +116,135 @@ RSpec.describe Jekyll::Spaceship::MediaProcessor do
     end
   end
 
+  describe 'github gist' do
+    let(:link) { 'https://gist.github.com/octocat/6cad326836d38bd3a7ae' }
+
+    it 'embeds the gist script inside a wrapper' do
+      wrapper = render(link).at('div')
+      expect([wrapper['id'], wrapper['class']]).to eq(%w(media-6cad326836d38bd3a7ae media))
+      expect(wrapper.at('script')['src'])
+        .to eq('https://gist.github.com/octocat/6cad326836d38bd3a7ae.js')
+    end
+
+    it 'embeds one file of the gist' do
+      expect(render("#{link}?file=hello_world.rb").at('script')['src'])
+        .to eq('https://gist.github.com/octocat/6cad326836d38bd3a7ae.js?file=hello_world.rb')
+    end
+
+    it 'sets id, class and style on the wrapper, not on the script url' do
+      doc = render("#{link}?id=my-gist&class=code&style=color:red")
+      wrapper = doc.at('div')
+      expect([wrapper['id'], wrapper['class'], wrapper['style']]).to eq(%w(my-gist code color:red))
+      expect(doc.at('script')['src']).to eq('https://gist.github.com/octocat/6cad326836d38bd3a7ae.js')
+    end
+
+    it 'escapes the file name' do
+      doc = render("#{link}?file=" + CGI.escape('a"><script>alert(1)</script>'))
+      expect(doc.css('script').size).to eq(1)
+      expect(doc.at('script')['src']).to include('file=a%22%3E%3Cscript%3E')
+    end
+
+    it 'leaves gist profile and non gist links alone' do
+      %w[https://gist.github.com/octocat https://gist.github.com/octocat/not-a-gist
+         https://github.com/octocat/6cad326836d38bd3a7ae].each do |src|
+        expect(render(src).at('img')['src']).to eq(src)
+      end
+    end
+  end
+
+  describe 'codepen' do
+    it 'embeds pens with the result tab' do
+      element = iframe('https://codepen.io/chriscoyier/pen/gfdDu')
+      expect([element['src'], element['id']])
+        .to eq(['https://codepen.io/chriscoyier/embed/gfdDu?default-tab=result', 'media-gfdDu'])
+    end
+
+    it 'forwards options to the embed url' do
+      element = iframe('https://codepen.io/chriscoyier/pen/gfdDu?default-tab=html&height=500')
+      expect([element['src'], element['height']])
+        .to eq(['https://codepen.io/chriscoyier/embed/gfdDu?default-tab=html&height=500', '500'])
+    end
+
+    it 'leaves non pen links alone' do
+      %w[https://codepen.io/chriscoyier https://codepen.io/trending].each do |src|
+        expect(render(src).at('img')['src']).to eq(src)
+      end
+    end
+  end
+
+  describe 'codesandbox' do
+    it 'embeds /s/ sandbox links' do
+      expect(iframe('https://codesandbox.io/s/new')['src']).to eq('https://codesandbox.io/embed/new')
+    end
+
+    it 'embeds /p/sandbox/ links' do
+      expect(iframe('https://codesandbox.io/p/sandbox/react-new-x7d2f?width=500')['src'])
+        .to eq('https://codesandbox.io/embed/react-new-x7d2f?width=500')
+    end
+
+    it 'leaves other codesandbox pages alone' do
+      expect(render('https://codesandbox.io/dashboard').at('img')['src'])
+        .to eq('https://codesandbox.io/dashboard')
+    end
+  end
+
+  describe 'loom' do
+    it 'embeds shared videos' do
+      expect(iframe('https://www.loom.com/share/0281766fa2d04bb788eaf19e65135184')['src'])
+        .to eq('https://www.loom.com/embed/0281766fa2d04bb788eaf19e65135184')
+    end
+
+    it 'leaves other loom pages alone' do
+      expect(render('https://www.loom.com/pricing.png').at('img')['src'])
+        .to eq('https://www.loom.com/pricing.png')
+    end
+  end
+
+  describe 'bilibili' do
+    it 'embeds videos with the player url' do
+      expect(iframe('https://www.bilibili.com/video/BV1GJ411x7h7')['src'])
+        .to eq('https://player.bilibili.com/player.html?bvid=BV1GJ411x7h7')
+    end
+
+    it 'keeps the bvid and forwards options' do
+      element = iframe('https://www.bilibili.com/video/BV1GJ411x7h7/?autoplay=0&height=500')
+      expect([element['src'], element['height'], element['id']]).to eq([
+        'https://player.bilibili.com/player.html?bvid=BV1GJ411x7h7&autoplay=0&height=500',
+        '500', 'media-BV1GJ411x7h7'
+      ])
+    end
+
+    it 'leaves non video links alone' do
+      expect(render('https://www.bilibili.com/anime/cover.png').at('img')['src'])
+        .to eq('https://www.bilibili.com/anime/cover.png')
+    end
+  end
+
+  describe 'asciinema' do
+    it 'embeds the player script' do
+      wrapper = render('https://asciinema.org/a/335480').at('div')
+      script = wrapper.at('script')
+      expect([wrapper['id'], script['src'], script['id'], script.key?('async')])
+        .to eq(['media-335480', 'https://asciinema.org/a/335480.js', 'asciicast-335480', true])
+    end
+
+    it 'supports alphanumeric recording ids' do
+      expect(render('https://asciinema.org/a/bJMOlPe5F4mFLY0Rl6fiJSOp3').at('script')['id'])
+        .to eq('asciicast-bJMOlPe5F4mFLY0Rl6fiJSOp3')
+    end
+
+    it 'leaves the recording thumbnail image alone' do
+      %w[https://asciinema.org/a/335480.svg https://asciinema.org/a/335480.png].each do |src|
+        expect(render(src).at('img')['src']).to eq(src)
+      end
+    end
+
+    it 'escapes the wrapper attributes' do
+      doc = render('https://asciinema.org/a/335480?class=' + CGI.escape('x" onclick="y'))
+      expect([doc.at('div')['class'], doc.at('div').key?('onclick')]).to eq(['x" onclick="y', false])
+    end
+  end
+
   describe 'general audio' do
     %w(mp3 wav ogg mid midi aac wma).each do |ext|
       it "embeds .#{ext} files as <audio>" do

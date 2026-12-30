@@ -114,8 +114,14 @@ Spaceship is a minimalistic, powerful and extremely customizable [Jekyll](https:
     - [5.4 Spotify Usage](#spotify-usage)
     - [5.4 Spotify Podcast Usage](#spotify-podcast-usage)
     - [5.5 SoundCloud Usage](#soundcloud-usage)
-    - [5.6 General Video Usage](#general-video-usage)
-    - [5.7 General Audio Usage](#general-audio-usage)
+    - [5.6 GitHub Gist Usage](#github-gist-usage)
+    - [5.7 CodePen Usage](#codepen-usage)
+    - [5.8 CodeSandbox Usage](#codesandbox-usage)
+    - [5.9 Loom Usage](#loom-usage)
+    - [5.10 Bilibili Usage](#bilibili-usage)
+    - [5.11 asciinema Usage](#asciinema-usage)
+    - [5.12 General Video Usage](#general-video-usage)
+    - [5.13 General Audio Usage](#general-audio-usage)
   - [6. Hybrid HTML with Markdown](#6-hybrid-html-with-markdown)
   - [7. Markdown Polyfill](#7-markdown-polyfill)
     - [7.1 Escape Ordered List](#71-escape-ordered-list)
@@ -1115,6 +1121,12 @@ video/audio link inside the image block automatically.
 - DailyMotion
 - Spotify
 - SoundCloud
+- GitHub Gist
+- CodePen
+- CodeSandbox
+- Loom
+- Bilibili
+- asciinema
 - General Video ( mp4 | avi | ogg | ogv | webm | 3gp | flv | mov ... )
 - General Audio ( mp3 | wav | ogg | mid | midi | aac | wma ... )
 
@@ -1199,6 +1211,59 @@ which stores no cookies until the video is played, link to
 ```
 
 <image width="600" src="https://user-images.githubusercontent.com/9413601/89762969-1c666680-db24-11ea-97e3-4340f7fac7ac.png">
+
+#### GitHub Gist Usage
+
+The gist is embedded with its script. Add `file` to show one file only.
+`id`, `class` and `style` apply to the `<div>` around the script.
+
+```markdown
+![](https://gist.github.com/octocat/6cad326836d38bd3a7ae)
+
+![](https://gist.github.com/octocat/6cad326836d38bd3a7ae?file=hello_world.rb)
+```
+
+#### CodePen Usage
+
+The pen opens on its result tab; set `default-tab` (e.g. `html,result`) to
+change that.
+
+```markdown
+![](https://codepen.io/chriscoyier/pen/gfdDu)
+
+![](https://codepen.io/chriscoyier/pen/gfdDu?default-tab=html,result&height=500)
+```
+
+#### CodeSandbox Usage
+
+```markdown
+![](https://codesandbox.io/s/new)
+
+![](https://codesandbox.io/p/sandbox/new?height=500)
+```
+
+#### Loom Usage
+
+```markdown
+![](https://www.loom.com/share/0281766fa2d04bb788eaf19e65135184)
+```
+
+#### Bilibili Usage
+
+```markdown
+![](https://www.bilibili.com/video/BV1GJ411x7h7)
+
+![](https://www.bilibili.com/video/BV1GJ411x7h7?autoplay=0&height=500)
+```
+
+#### asciinema Usage
+
+The recording is embedded with the asciinema player script. `id`, `class`
+and `style` apply to the `<div>` around the script.
+
+```markdown
+![](https://asciinema.org/a/335480)
+```
 
 #### General Video Usage
 
