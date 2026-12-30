@@ -15,6 +15,8 @@ module Jekyll::Spaceship
     # `empty: first`.
     class Order
       OPTIONS = %w[by empty reverse].freeze
+      # keep the order the items come in, e.g. a collection's manual `order`
+      KEEP = 'none'
 
       attr_reader :errors
 
@@ -47,7 +49,7 @@ module Jekyll::Spaceship
           return []
         end
         list = list.map(&:strip).reject(&:empty?)
-        return [] if list.map(&:downcase) == [Sorter::KEEP]
+        return [] if list.map(&:downcase) == [KEEP]
 
         list.map { |key| [key.delete_prefix('-').strip, key.start_with?('-') ^ reverse] }
       end
@@ -60,17 +62,18 @@ module Jekyll::Spaceship
         true
       end
 
+      # The value to compare, made ready once per item; nil when empty
       def value(item, field)
         value = Fields.dig(item, field)
-        value.is_a?(Hash) ? nil : value
+        value.is_a?(Hash) || Fields.empty?(value) ? nil : Sorter.key(value)
       end
 
       def compare(a, b)
         @keys.each_with_index do |(_, descending), index|
           x = a[0][index]
           y = b[0][index]
-          x_empty = Fields.empty?(x)
-          y_empty = Fields.empty?(y)
+          x_empty = x.nil?
+          y_empty = y.nil?
           next if x_empty && y_empty
           return (x_empty ? 1 : -1) * (@empty_last ? 1 : -1) if x_empty || y_empty
 

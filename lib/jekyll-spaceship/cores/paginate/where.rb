@@ -6,7 +6,8 @@ module Jekyll::Spaceship
     # for items.
     #
     #   where:
-    #     category: news                 # exact value (any case), or an item of a list
+    #     category: news                 # exact value (any case), or an item of a list;
+    #                                    # category is categories, tag is tags
     #     tags: [ruby, go]               # any of these; also { any: }, { all: }, { none: }
     #     title: /^Release/i             # regular expression; also { regex: }
     #     image: { exists: true }        # or { missing: true }
@@ -23,6 +24,9 @@ module Jekyll::Spaceship
       OPERATORS = %w[is any all none regex exists missing min max].freeze
       REGEX = %r{\A/(.*)/([imx]*)\z}m
       ALWAYS = ->(_) { true }
+      # Jekyll puts `category`, `categories` and the folders of posts into
+      # `categories`, and `tag` and `tags` into `tags`
+      ALIASES = { 'category' => 'categories', 'tag' => 'tags' }.freeze
 
       attr_reader :errors
 
@@ -54,7 +58,7 @@ module Jekyll::Spaceship
           when 'or' then base << any(groups(value, key, path))
           when 'include' then included = any(alternatives(value, path))
           when 'exclude' then excluded = any(alternatives(value, path))
-          else base << field(path ? "#{path}.#{key}" : key, value)
+          else base << field(path ? "#{path}.#{key}" : ALIASES.fetch(key.downcase, key), value)
           end
         end
         combine(all(base), base.empty?, included, excluded)

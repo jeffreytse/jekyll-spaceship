@@ -20,9 +20,15 @@ RSpec.describe 'pagination engine' do
     end
 
     it 'matches an exact value, ignoring case, or an item of a list field' do
-      expect(match?({ 'category' => 'News' }, 'category' => 'news')).to be(true)
+      expect(match?({ 'series' => 'News' }, 'series' => 'news')).to be(true)
       expect(match?({ 'tags' => 'ruby' }, 'tags' => %w[go ruby])).to be(true)
-      expect(match?({ 'category' => 'news' }, 'category' => 'tech')).to be(false)
+      expect(match?({ 'series' => 'news' }, 'series' => 'tech')).to be(false)
+    end
+
+    it 'reads category as categories and tag as tags, the fields Jekyll fills from both' do
+      expect(match?({ 'category' => 'news', 'Tag' => 'ruby' }, 'categories' => %w[news x], 'tags' => %w[ruby])).to be(true)
+      expect(match?({ 'category' => 'news' }, 'category' => 'news')).to be(false)
+      expect(match?({ 'meta' => { 'category' => 'a' } }, 'meta' => { 'category' => 'a' })).to be(true)
     end
 
     it 'matches numbers and booleans by value, never a string by its text' do
@@ -89,18 +95,18 @@ RSpec.describe 'pagination engine' do
     end
 
     it 'combines groups with and / or' do
-      conditions = { 'or' => [{ 'category' => 'news' }, { 'and' => [{ 'tags' => 'ruby' }, { 'draft' => { 'missing' => true } }] }] }
-      expect(match?(conditions, 'category' => 'news')).to be(true)
+      conditions = { 'or' => [{ 'categories' => 'news' }, { 'and' => [{ 'tags' => 'ruby' }, { 'draft' => { 'missing' => true } }] }] }
+      expect(match?(conditions, 'categories' => 'news')).to be(true)
       expect(match?(conditions, 'tags' => ['ruby'])).to be(true)
       expect(match?(conditions, 'tags' => ['ruby'], 'draft' => true)).to be(false)
     end
 
     it 'adds items with include and leaves items out with exclude, which wins' do
       conditions = { 'category' => 'news', 'include' => { 'pinned' => true }, 'exclude' => [{ 'tags' => 'old' }, { 'author' => 'bot' }] }
-      expect(match?(conditions, 'category' => 'news')).to be(true)
+      expect(match?(conditions, 'categories' => ['news'])).to be(true)
       expect(match?(conditions, 'pinned' => true)).to be(true)
-      expect(match?(conditions, 'category' => 'tech')).to be(false)
-      expect(match?(conditions, 'category' => 'news', 'tags' => ['old'])).to be(false)
+      expect(match?(conditions, 'categories' => ['tech'])).to be(false)
+      expect(match?(conditions, 'categories' => ['news'], 'tags' => ['old'])).to be(false)
       expect(match?(conditions, 'pinned' => true, 'author' => 'bot')).to be(false)
     end
 
@@ -248,6 +254,18 @@ RSpec.describe 'pagination engine' do
       expect([s.per_page, s.items, s.permalink, s.offset, s.limit]).to eq([[10], ['posts'], 'page/:num', 0, 0])
     end
 
+    it "names only the page's own bad values; the site defaults are checked once (Settings.check)" do
+      s = settings({ 'items' => 'posts' }, { 'per_page' => 'lots', 'sort' => 7 })
+      expect(s.errors).to eq([])
+      expect([s.per_page, s.items]).to eq([[10], ['posts']])
+      expect(settings({ 'per_page' => 0 }, { 'per_page' => 'lots' }).errors)
+        .to eq(['per_page must be a positive number or a list of them, not 0'])
+      expect(described_class.check({ 'per_page' => 'lots', 'widht' => 1 })).to eq(
+        ['unknown paginate options `widht` are ignored', 'per_page must be a positive number or a list of them, not "lots"']
+      )
+      expect(described_class.check(5)).to eq(['must be a map of options, not 5'])
+    end
+
     it 'names where and sort errors and is invalid for a value of another type' do
       s = settings({ 'where' => { 'title' => '/[/' }, 'sort' => 7 })
       expect(s.errors.join("\n")).to match(/where: title: bad regular expression/).and match(/sort must be a field/)
@@ -267,7 +285,7 @@ RSpec.describe 'pagination engine' do
     def paginator(num, total = 3)
       described_class.new(
         page: num, total_pages: total, items: %w[a b], per_page: [2, 5], total_items: 7,
-        links: links.new, titles: ->(n) { n == 1 ? 'Blog' : "Blog - page #{n}" }
+        links: links.new
       ).to_liquid
     end
 
@@ -279,7 +297,7 @@ RSpec.describe 'pagination engine' do
         [{ 'num' => 1, 'url' => '/blog/' }, { 'num' => 1, 'url' => '/blog/' },
          { 'num' => 3, 'url' => '/blog/page/3/' }, { 'num' => 3, 'url' => '/blog/page/3/' }]
       )
-      expect(fields['pages']).to eq([1, 2, 3].map { |n| { 'num' => n, 'url' => n == 1 ? '/blog/' : "/blog/page/#{n}/", 'current' => n == 2 } })
+      expect(fields['pages'].to_a).to eq([1, 2, 3].map { |n| { 'num' => n, 'url' => n == 1 ? '/blog/' : "/blog/page/#{n}/", 'current' => n == 2 } })
     end
 
     it 'has no previous on the first page and no next on the last' do
@@ -297,12 +315,42 @@ RSpec.describe 'pagination engine' do
                             'next_page_path' => '/blog/page/3/', 'first_page' => 1, 'first_page_path' => '/blog/',
                             'last_page' => 3, 'last_page_path' => '/blog/page/3/'
                           )
-      expect(fields['page_trail'].first).to eq('num' => 1, 'path' => '/blog/', 'title' => 'Blog')
-      expect(fields['page_trail'].map { |t| t['title'] }).to eq(['Blog', 'Blog - page 2', 'Blog - page 3'])
+    end
+
+    it 'has no page_trail, as jekyll-paginate-v2 without trail: (paginator.pages lists every page)' do
+      expect(paginator(2)).to include('page_trail' => nil)
+    end
+
+    it 'makes only the entries of paginator.pages that are read' do
+      counting = Class.new do
+        attr_reader :calls
+
+        def initialize
+          @calls = 0
+        end
+
+        def link(num)
+          @calls += 1
+          "/p/#{num}/"
+        end
+      end.new
+      pager = described_class.new(page: 500, total_pages: 1000, items: [], per_page: [1], total_items: 1000, links: counting)
+      fields = pager.to_liquid
+      expect(counting.calls).to be < 10
+      output = Liquid::Template.parse(
+        '{% for p in paginator.pages offset: 498 limit: 3 %}{{ p.num }}{{ p.current }} {% endfor %}{{ paginator.pages.size }}'
+      ).render('paginator' => fields)
+      expect(output).to eq('499false 500true 501false 1000')
+      expect(counting.calls).to be < 20
+      expect(fields['pages'].first).to eq('num' => 1, 'url' => '/p/1/', 'current' => false)
+      expect(fields['pages'].last['num']).to eq(1000)
+      expect(fields['pages'].first(2).map { |p| p['num'] }).to eq([1, 2])
+      expect(fields['pages'].last(2).map { |p| p['num'] }).to eq([999, 1000])
+      expect(fields['pages'][-1]['num']).to eq(1000)
     end
 
     it 'is a Pager, for the build cache' do
-      pager = described_class.new(page: 1, total_pages: 1, items: [], per_page: [1], total_items: 0, links: links.new, titles: ->(_) {})
+      pager = described_class.new(page: 1, total_pages: 1, items: [], per_page: [1], total_items: 0, links: links.new)
       expect(pager).to be_a(Jekyll::Spaceship::Paginate::Pager)
       expect([pager.page, pager.posts, pager.link(2)]).to eq([1, [], '/blog/page/2/'])
     end
@@ -345,7 +393,8 @@ RSpec.describe 'pagination engine' do
     end
 
     it 'shows a disabled Previous on the first page, or none' do
-      expect(nav(1, 3).at('.pagination-previous span')['aria-disabled']).to eq('true')
+      expect(nav(1, 3).at('.pagination-previous span.pagination-disabled').text).to eq('Previous')
+      expect(nav(1, 3).at('[aria-disabled]')).to be_nil
       expect(nav(1, 3).at('.pagination-previous a')).to be_nil
       expect(nav(3, 3, 'disabled' => 'hide').at('.pagination-next')).to be_nil
     end

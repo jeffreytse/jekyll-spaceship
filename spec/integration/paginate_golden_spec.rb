@@ -19,7 +19,7 @@ RSpec.describe 'pagination compatibility (golden)' do
 
   # jekyll-paginate-v2 #98, #106, #263: page_path and trail paths ended
   # with index.html, unlike the other paths; the folder serves the same file
-  # (and an autopage's permalink is its page_path)
+  # (and a generated page's permalink is its page_path)
   def self.folder_links(golden, _site)
     golden['pages'].each do |page|
       pager = page['paginator'] or next
@@ -27,7 +27,7 @@ RSpec.describe 'pagination compatibility (golden)' do
       pager['page_path'] = fix.call(pager['page_path'])
       Array(pager['page_trail']).each { |entry| entry['path'] = fix.call(entry['path']) }
       data = page['data']
-      data['permalink'] = fix.call(data['permalink']) if data&.dig('autopages')
+      data['permalink'] = fix.call(data['permalink']) if data
     end
   end
 
@@ -183,8 +183,8 @@ RSpec.describe 'pagination compatibility (golden)' do
           .to eq(rendered.map { |i| @golden['pages'][i]['output'] })
       end
 
-      if site['config'].key?('autopages')
-        it 'gives every page the same autopage data' do
+      if site['plugin'] == 'jekyll-paginate-v2'
+        it 'gives every page the same page data (autogen, pagination_info, autopages)' do
           expect(@actual['pages'].map { |p| p['data'] }).to eq(@golden['pages'].map { |p| p['data'] })
         end
       end

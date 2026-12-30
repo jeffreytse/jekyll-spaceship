@@ -64,9 +64,16 @@ RSpec.describe Jekyll::Spaceship::Paginate do
         expect(described_class.sort(same, 'k', true).map { |d| d.data['id'] }).to eq([2, 1, 3])
       end
 
-      it 'keeps the given (manual collection) order with sort_field none' do
-        expect(described_class.sort(items, 'none', false)).to eq(items)
-        expect(described_class.sort(items, 'none', true)).to eq(items.reverse)
+      it 'normalizes each string once, not on every comparison' do
+        words = (1..60).map { |n| doc('t' => "Élan #{(n * 37) % 60}") }
+        allow(described_class).to receive(:chunks).and_call_original
+        described_class.sort(words, 't', false)
+        expect(described_class).to have_received(:chunks).exactly(60).times
+      end
+
+      it "sorts by a field named none like any other (no sort_field: none, as jekyll-paginate-v2)" do
+        list = [doc('none' => 2, 'id' => 'a'), doc('none' => 1, 'id' => 'b')]
+        expect(described_class.sort(list, 'none', false).map { |d| d.data['id'] }).to eq(%w[b a])
       end
 
       it 'compares mixed values without raising' do
@@ -110,28 +117,13 @@ RSpec.describe Jekyll::Spaceship::Paginate do
       expect(titles('category' => 'posts')).to eq(%w[a b c d])
     end
 
-    it 'needs any of category_any / tag_any' do
-      expect(titles('tag_any' => %w[go nope])).to eq(%w[b])
-      expect(titles('category_any' => 'tech; 2024')).to eq(%w[a d])
-    end
-
-    it 'leaves out category_none / tag_none' do
-      expect(titles('tag_none' => 'ruby')).to eq(%w[c d])
-      expect(titles('category_none' => %w[news])).to eq(%w[c d])
-    end
-
     it 'splits tags given as a string' do
       expect(titles('tag' => 'go')).to eq(%w[b])
     end
 
-    it 'matches any front matter field with where, in lists too' do
-      expect(titles('where' => { 'author' => 'ann' })).to eq(%w[a b])
-      expect(titles('where' => { 'author' => %w[cat bob] })).to eq(%w[b c])
-    end
-
-    it 'filters by year and date range' do
-      expect(titles('year' => 2024)).to eq(%w[b c])
-      expect(titles('date_from' => '2024-01-01', 'date_to' => '2024-03-01')).to eq(%w[b])
+    it "ignores the options jekyll-paginate-v2 doesn't have" do
+      expect(titles('tag_any' => 'go', 'where' => { 'author' => 'cat' }, 'year' => 2024, 'date_from' => '2024-01-01'))
+        .to eq(%w[a b c d])
     end
 
     it 'matches locale like a category' do
@@ -207,6 +199,18 @@ RSpec.describe Jekyll::Spaceship::Paginate do
       it 'fills in :max' do
         urls = described_class::V2.new(template(url: '/'), { 'permalink' => '/:num-of-:max/' }, 3)
         expect(urls.link(2)).to eq('/2-of-3/')
+      end
+    end
+
+    describe '.format' do
+      it 'fills in every :num, :max and :title in one pass' do
+        expect(described_class.format(':num/:num-:max', 2, 3)).to eq('2/2-3')
+        expect(described_class.format(':title - page :num', 2, 3, title: 'Season :num')).to eq('Season :num - page 2')
+        expect(described_class.format(':title (:num of :max)', 2, 3, title: 'Top :max')).to eq('Top :max (2 of 3)')
+      end
+
+      it 'leaves :max and :title as written without their values' do
+        expect(described_class.format('/page:num/:max/:title', 4)).to eq('/page4/:max/:title')
       end
     end
 

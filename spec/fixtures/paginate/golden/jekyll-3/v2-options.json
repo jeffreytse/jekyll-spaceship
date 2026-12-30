@@ -26,6 +26,20 @@
       "dir": "/blog/",
       "path": ".html",
       "title": "Blog",
+      "data": {
+        "layout": "list",
+        "permalink": null,
+        "autogen": null,
+        "autopage": null,
+        "autopages": null,
+        "pagination_info": {
+          "curr_page": 1,
+          "total_pages": 2
+        },
+        "pagination": {
+          "category": "news"
+        }
+      },
       "paginator": {
         "per_page": 2,
         "posts": [
@@ -65,6 +79,20 @@
       "dir": "/blog/p2/",
       "path": ".html",
       "title": "Blog - page 2 of 2",
+      "data": {
+        "layout": "list",
+        "permalink": null,
+        "autogen": "jekyll-paginate-v2",
+        "autopage": null,
+        "autopages": null,
+        "pagination_info": {
+          "curr_page": 2,
+          "total_pages": 2
+        },
+        "pagination": {
+          "category": "news"
+        }
+      },
       "paginator": {
         "per_page": 2,
         "posts": [
@@ -104,6 +132,20 @@
       "dir": "/tags/",
       "path": ".html",
       "title": "Ruby",
+      "data": {
+        "layout": "list",
+        "permalink": null,
+        "autogen": null,
+        "autopage": null,
+        "autopages": null,
+        "pagination_info": {
+          "curr_page": 1,
+          "total_pages": 3
+        },
+        "pagination": {
+          "tag": "ruby"
+        }
+      },
       "paginator": {
         "per_page": 1,
         "posts": [
@@ -131,6 +173,20 @@
       "dir": "/tags/page2/",
       "path": ".html",
       "title": "Ruby - page 2 of 3",
+      "data": {
+        "layout": "list",
+        "permalink": null,
+        "autogen": "jekyll-paginate-v2",
+        "autopage": null,
+        "autopages": null,
+        "pagination_info": {
+          "curr_page": 2,
+          "total_pages": 3
+        },
+        "pagination": {
+          "tag": "ruby"
+        }
+      },
       "paginator": {
         "per_page": 1,
         "posts": [
@@ -158,6 +214,20 @@
       "dir": "/tags/page3/",
       "path": ".html",
       "title": "Ruby - page 3 of 3",
+      "data": {
+        "layout": "list",
+        "permalink": null,
+        "autogen": "jekyll-paginate-v2",
+        "autopage": null,
+        "autopages": null,
+        "pagination_info": {
+          "curr_page": 3,
+          "total_pages": 3
+        },
+        "pagination": {
+          "tag": "ruby"
+        }
+      },
       "paginator": {
         "per_page": 1,
         "posts": [

@@ -179,6 +179,11 @@ RSpec.describe 'pagination (paginate-processor)' do
       expect(pages_of('index.html').map { |p| p.data['title'] }).to eq(['Blog', 'Blog (2/3)', 'Blog (3/3)'])
     end
 
+    it 'fills in every placeholder once, keeping a title that has one' do
+      build(posts(2).merge('index.html' => page("enabled: true\nper_page: 1\ntitle: ':title (:num, :num)'\n", "title: 'Season :num'\n")))
+      expect(pages_of('index.html').map { |p| p.data['title'] }).to eq(['Season :num', 'Season :num (2, 2)'])
+    end
+
     it 'leaves an untitled first page untitled (jekyll-paginate-v2 #251)' do
       build(posts(2).merge('index.html' => page("enabled: true\nper_page: 1\n")))
       expect(pages_of('index.html').map { |p| p.data['title'] }).to eq([nil, 'Site - page 2'])
@@ -208,20 +213,18 @@ RSpec.describe 'pagination (paginate-processor)' do
       expect(titles(pages_of('index.html').first)).to eq(['Post 1', 'X', 'Y'])
     end
 
-    it 'filters categories and tags with all, any and none' do
+    it 'filters categories and tags needing every value, as jekyll-paginate-v2' do
       expect(list("category: news, tech\n")).to eq(%w[C])
-      expect(list("tag_any: [go]\n")).to eq(%w[C B])
-      expect(list("category_none: tech\n")).to eq(%w[A B])
-      expect(list("tag: ruby\ncategory_none: [tech]\n")).to eq(%w[A])
+      expect(list("tag: ruby\n")).to eq(%w[C A])
     end
 
-    it 'filters by author or any front matter field' do
-      expect(list("where:\n  author: ann\n")).to eq(%w[A])
-    end
-
-    it 'filters by year or date range' do
-      expect(list("year: 2023\n")).to eq(%w[B])
-      expect(list("date_from: 2024-01-02\ndate_to: 2024-01-03\n")).to eq(%w[C])
+    it "warns about jekyll-paginate-v2's missing filters, pointing to paginate:, and ignores them" do
+      options = "tag_any: [go]\ncategory_none: tech\nlocale_any: fr\nwhere:\n  author: ann\nyear: 2023\n" \
+                "date_from: 2024-01-02\ndate_to: 2024-01-03\n"
+      warnings = logged { expect(list(options)).to eq(%w[D C A B]) }
+      %w[tag_any category_none locale_any where year date_from date_to].each do |key|
+        expect(warnings).to match(/index.html: unknown pagination option `#{key}` is ignored; use paginate: front matter/)
+      end
     end
 
     it 'applies offset and filters before counting' do
@@ -259,15 +262,9 @@ RSpec.describe 'pagination (paginate-processor)' do
       expect(sorted("sort_field: title\nsort_reverse: false\n")).to eq(['apple', 'Élan', 'Item 9', 'Item 10'])
     end
 
-    it "keeps a collection's manual order with sort_field: none" do
-      skip 'collection order needs Jekyll 4' if Jekyll::VERSION.start_with?('3')
-      build(
-        { '_docs/a.md' => "---\ntitle: A\n---\n", '_docs/b.md' => "---\ntitle: B\n---\n",
-          '_docs/c.md' => "---\ntitle: C\n---\n",
-          'index.html' => page("enabled: true\ncollection: docs\nsort_field: none\nsort_reverse: false\n") },
-        'collections' => { 'docs' => { 'output' => true, 'order' => %w[c.md a.md b.md] } }
-      )
-      expect(titles(pages_of('index.html').first)).to eq(%w[C A B])
+    it 'warns that sort_field: none is not an option of jekyll-paginate-v2' do
+      warnings = logged { sorted("sort_field: none\n") }
+      expect(warnings).to match(/index.html: sort_field: none is not a jekyll-paginate-v2 option; use paginate: front matter with sort: none/)
     end
   end
 

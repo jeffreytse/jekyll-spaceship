@@ -10,8 +10,6 @@ module Jekyll::Spaceship
   # sorting, URLs and the generated pages are separate parts, for other
   # page generators to use.
   module Paginate
-    # Items cut into pages of per_page; at most `limit` pages (0: all).
-    # An empty list still makes one (empty) page.
     # The pager of the page at a URL, for {% pagination %}
     def self.pager_at(site, url)
       unless @index_site.equal?(site)
@@ -26,6 +24,8 @@ module Jekyll::Spaceship
       @index = nil
     end
 
+    # Items cut into pages of per_page; at most `limit` pages (0: all).
+    # An empty list still makes one (empty) page.
     def self.slices(items, per_page, limit)
       split(items, [per_page], limit)
     end
@@ -35,11 +35,11 @@ module Jekyll::Spaceship
     # (0: all). An empty list still makes one (empty) page.
     def self.split(items, sizes, limit = 0)
       pages = []
-      rest = items
-      until rest.empty? || (limit.positive? && pages.size >= limit)
+      start = 0
+      while start < items.size && !(limit.positive? && pages.size >= limit)
         size = sizes[pages.size] || sizes.last
-        pages << rest.first(size)
-        rest = rest.drop(size)
+        pages << items[start, size]
+        start += size
       end
       pages.empty? ? [[]] : pages
     end

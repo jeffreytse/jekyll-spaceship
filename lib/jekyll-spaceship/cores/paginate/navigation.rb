@@ -74,7 +74,7 @@ module Jekyll::Spaceship
         if url
           %(<li class="#{p}-item #{p}-#{name}"><a class="#{p}-link" href="#{h(url)}" rel="#{rel}">#{label}</a></li>)
         elsif options['disabled'].to_s != 'hide'
-          %(<li class="#{p}-item #{p}-#{name}"><span class="#{p}-link #{p}-disabled" aria-disabled="true">#{label}</span></li>)
+          %(<li class="#{p}-item #{p}-#{name}"><span class="#{p}-link #{p}-disabled">#{label}</span></li>)
         end
       end
 
