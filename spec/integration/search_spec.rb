@@ -96,6 +96,72 @@ RSpec.describe 'search index (search-processor)' do
     end
   end
 
+  context 'with a content limit' do
+    long_posts = (1..40).to_h do |i|
+      date = format('2024-%<month>02d-%<day>02d', month: (i / 28) + 1, day: (i % 28) + 1)
+      ["_posts/#{date}-long-#{i}.md",
+       "---\ntitle: Long #{i}\n---\n#{(['lorem ipsum dolor'] * 400).join(' ')}\n"]
+    end
+
+    before(:all) do
+      @built = build_site(
+        posts.merge(long_posts).merge('_config.yml' => <<~YML)
+          jekyll-spaceship:
+            processors:
+              - search-processor
+            search-processor:
+              content_limit: 100
+        YML
+      )
+    end
+
+    after(:all) { @built.cleanup }
+
+    let(:entries) { index(@built) }
+
+    it 'keeps each entry within the limit' do
+      expect(entries.map { |e| e['content'].length }.max).to be <= 100
+    end
+
+    it 'cuts at a word boundary' do
+      long = entries.find { |e| e['title'] == 'Long 1' }
+      expect(long['content']).to match(/\A(?:(?:lorem|ipsum|dolor) )*(?:lorem|ipsum|dolor)\z/)
+    end
+
+    it 'leaves shorter content whole' do
+      hello = entries.find { |e| e['title'] == 'Hello' }
+      expect(hello['content']).to eq('Hello world, see the docs.')
+    end
+
+    it 'keeps the index within a size budget' do
+      bytes = File.size(File.join(@built.dir, '_site', 'elastic-search.json'))
+      # 41 entries of at most 100 characters of content plus url, title,
+      # date and tags; without the limit this index is over 200 KB
+      expect(bytes).to be < 16 * 1024
+    end
+  end
+
+  context 'with a content limit of zero' do
+    before(:all) do
+      @built = build_site(
+        posts.merge('_config.yml' => <<~YML)
+          jekyll-spaceship:
+            processors:
+              - search-processor
+            search-processor:
+              content_limit: 0
+        YML
+      )
+    end
+
+    after(:all) { @built.cleanup }
+
+    it 'indexes the whole content' do
+      hello = index(@built).find { |e| e['title'] == 'Hello' }
+      expect(hello['content']).to eq('Hello world, see the docs.')
+    end
+  end
+
   context 'when drafts are shown' do
     before(:all) do
       @built = build_site(
