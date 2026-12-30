@@ -17,13 +17,14 @@ module Jekyll::Spaceship
     module Groups
       # One level of a grouping
       class Level
-        OPTIONS = %w[on by other where permalink title layout sort slugify].freeze
+        OPTIONS = %w[on by other where permalink title layout sort slugify stable].freeze
         DATES = { 'year' => '%Y', 'month' => '%Y-%m', 'day' => '%Y-%m-%d' }.freeze
         BY = (DATES.keys + ['letter']).freeze
         SORTS = %w[name -name count -count none].freeze
         SLUG_MODES = %w[raw default pretty ascii latin none].freeze
 
-        attr_reader :errors, :field, :by, :other, :permalink, :title, :layout, :sort
+        # stable: true or false, or nil for the page's
+        attr_reader :errors, :field, :by, :other, :permalink, :title, :layout, :sort, :stable
 
         def initialize(spec)
           @errors = []
@@ -85,6 +86,7 @@ module Jekyll::Spaceship
           @title = text(spec, 'title')
           @layout = text(spec, 'layout')
           @sort = sort_of(spec['sort'])
+          @stable = stable_of(spec['stable'])
           read_slugify(spec['slugify'])
         end
 
@@ -109,6 +111,13 @@ module Jekyll::Spaceship
 
           @errors << "sort must be one of #{SORTS.join(', ')}, not #{value.inspect}"
           sort_of(nil)
+        end
+
+        def stable_of(value)
+          return value if [nil, true, false].include?(value)
+
+          @errors << "stable must be true or false, not #{value.inspect}"
+          nil
         end
 
         def read_slugify(value)

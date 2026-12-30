@@ -15,6 +15,7 @@ module Jekyll::Spaceship
     MARK = 'data-spaceship="pagination"'
     LIST_MARK = Paginate::Layouts::MARK
     MORE_MARK = Paginate::More::MARK
+    LIST_NAV_MARK = Paginate::ListNav::MARK
 
     # Text contrast (WCAG), light on white: links and current page 5.2:1,
     # muted 6.1:1, links on hover 4.9:1; dark on its own background: links
@@ -51,25 +52,28 @@ module Jekyll::Spaceship
     end
 
     def html_may_apply?(html)
-      html.include?(MORE_MARK) || (config['css'] != false && (html.include?(MARK) || html.include?(LIST_MARK)))
+      html.include?(MORE_MARK) ||
+        (config['css'] != false && (html.include?(MARK) || html.include?(LIST_MARK) || html.include?(LIST_NAV_MARK)))
     end
 
     def on_handle_html_document(doc)
       body = Html.body(doc) || doc
       navs = body.css("nav[#{MARK}]")
       lists = body.css("[#{LIST_MARK}]")
-      return if navs.empty? && lists.empty?
+      list_navs = body.css("nav[#{LIST_NAV_MARK}]")
+      return if navs.empty? && lists.empty? && list_navs.empty?
 
       script = navs.any? { |nav| nav[MORE_MARK] } && add_script(doc, body)
-      styled = config['css'] != false && add_css(doc, styles(navs, lists))
+      styled = config['css'] != false && add_css(doc, styles(navs, lists, list_navs))
       self.handled = script || styled
     end
 
     # Pages of one paginated page can have the same text: keep their
-    # cached results apart, and out of date once their items change.
+    # cached results apart, and out of date once their items change. A
+    # list item's output depends on its place in its lists.
     def cache_dependency(page, _event)
       pager = page.respond_to?(:pager) ? page.pager : nil
-      return unless pager.is_a?(Paginate::Pager)
+      return Paginate::Neighbours.cache_key(page) unless pager.is_a?(Paginate::Pager)
 
       parts = if pager.respond_to?(:cache_parts)
                 pager.cache_parts
@@ -81,9 +85,11 @@ module Jekyll::Spaceship
 
     private
 
-    def styles(navs, lists)
+    def styles(navs, lists, list_navs)
       dark = dark_mode
-      css = navs.map { |nav| nav['class'].to_s.split.first }.compact.uniq.map { |prefix| css(prefix, dark) }.join
+      prefixes = ->(elements) { elements.map { |nav| nav['class'].to_s.split.first }.compact.uniq }
+      css = prefixes.call(navs).map { |prefix| css(prefix, dark) }.join
+      css += prefixes.call(list_navs).map { |prefix| Paginate::ListNav.css(prefix, dark, LIGHT, DARK) }.join
       css + (lists.empty? ? '' : list_css(dark))
     end
 
