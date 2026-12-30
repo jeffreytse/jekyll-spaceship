@@ -313,22 +313,22 @@ This plugin runs with the following configuration options by default. Alternativ
 jekyll-spaceship:
   # default enabled processors
   processors:
-    - table-processor
-    - mathjax-processor
-    - plantuml-processor
-    - mermaid-processor
-    - polyfill-processor
-    - alert-processor
-    - code-processor
-    - tabs-processor
-    - figure-processor
-    - media-processor
-    - emoji-processor
-    - element-processor
-    - paginate-processor
+    - table
+    - mathjax
+    - plantuml
+    - mermaid
+    - polyfill
+    - alert
+    - code
+    - tabs
+    - figure
+    - media
+    - emoji
+    - element
+    - paginate
   cache: true # reuse processed pages and fetched images between builds
   parallel: false # true or a worker count to process pages on several cores
-  mathjax-processor:
+  mathjax:
     src:
       - https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js
     config:
@@ -345,7 +345,7 @@ jekyll-spaceship:
       enabled: true # value `false` for adding to all pages
       include: []   # include patterns for math expressions checking (regexp)
       exclude: []   # exclude patterns for math expressions checking (regexp)
-  plantuml-processor:
+  plantuml:
     # 'pre-fetch' fetches the SVG while building; 'pre-build' and
     # 'pre-build-inline' render it locally with PlantUML (see below)
     mode: default
@@ -359,7 +359,7 @@ jekyll-spaceship:
     plantuml_args: []  # extra command line arguments for local rendering
     svg_dir: assets/plantuml
     src: https://www.plantuml.com/plantuml/svg/
-  mermaid-processor:
+  mermaid:
     # 'pre-fetch' fetches the SVG while building; 'pre-build' and
     # 'pre-build-inline' render it locally with Mermaid CLI (see below)
     mode: default
@@ -373,7 +373,7 @@ jekyll-spaceship:
     mmdc_args: []           # extra Mermaid CLI arguments for local modes
     svg_dir: assets/mermaid # where 'pre-build' writes SVG files
     src: https://mermaid.ink/svg/
-  media-processor:
+  media:
     default:
       id: 'media-{id}'
       class: 'media'
@@ -382,12 +382,29 @@ jekyll-spaceship:
       frameborder: 0
       style: 'max-width: 600px;outline: none'
       allow: 'encrypted-media; picture-in-picture'
-  emoji-processor:
+  emoji:
     css:
       class: emoji
     exclude: 'code'  # CSS selectors for excluding nodes from parsing
     src: https://github.githubassets.com/images/icons/emoji/
 ```
+
+Listing `processors` replaces the default list. To add a processor that is not
+on by default, start the list with `defaults`:
+
+```yml
+jekyll-spaceship:
+  processors:
+    - defaults
+    - sitemap
+    - feed
+    - seo
+```
+
+Processors and their settings are named without the `-processor` suffix
+(`sitemap`, `sitemap:`); the full names (`sitemap-processor`) still work. A
+processor that doesn't exist is named in a warning. Given settings under both
+names, they are merged, the short one winning, with a warning.
 
 #### Build cache
 
@@ -461,7 +478,7 @@ jekyll-spaceship: false # leave this page as Kramdown renders it
 ---
 jekyll-spaceship:
   processors: # only these run on this page
-    - table-processor
+    - table
     - mathjax # the -processor suffix is optional
 ---
 ```
@@ -934,7 +951,7 @@ the diagram's `<svg>` into the page instead, and its links work:
 
 ```yaml
 jekyll-spaceship:
-  plantuml-processor:
+  plantuml:
     mode: pre-fetch    # or pre-build-inline, see below
 ```
 
@@ -958,7 +975,7 @@ Then enable local rendering in `_config.yml`:
 
 ```yaml
 jekyll-spaceship:
-  plantuml-processor:
+  plantuml:
     mode: pre-build
     jar: plantuml.jar  # leave out to use `plantuml` on PATH
 ```
@@ -1039,7 +1056,7 @@ page, make that the fence name:
 
 ```yaml
 jekyll-spaceship:
-  mermaid-processor:
+  mermaid:
     syntax:
       code: mermaid
 ```
@@ -1056,7 +1073,7 @@ page. Inline diagrams keep their natural size, capped at the page width:
 
 ```yaml
 jekyll-spaceship:
-  mermaid-processor:
+  mermaid:
     mode: pre-fetch    # or pre-build-inline, see below
 ```
 
@@ -1072,7 +1089,7 @@ icons are left out. To show them, write the diagram's `<svg>` into the page:
 
 ```yaml
 jekyll-spaceship:
-  mermaid-processor:
+  mermaid:
     mode: pre-fetch
 ```
 
@@ -1116,7 +1133,7 @@ Then enable local rendering in `_config.yml`:
 
 ```yaml
 jekyll-spaceship:
-  mermaid-processor:
+  mermaid:
     mode: pre-build
 ```
 
@@ -1190,7 +1207,7 @@ file while generating linked SVG files:
 
 ```yaml
 jekyll-spaceship:
-  mermaid-processor:
+  mermaid:
     mode: pre-build
     mmdc_args:
       - --puppeteerConfigFile
@@ -1541,7 +1558,7 @@ To turn it off:
 
 ```yaml
 jekyll-spaceship:
-  polyfill-processor:
+  polyfill:
     highlight: false
 ```
 
@@ -1566,7 +1583,7 @@ If you'd like to serve emoji images locally, or use a custom emoji source, you c
 
 ```yml
 jekyll-spaceship:
-  emoji-processor:
+  emoji:
     src: "/assets/images/emoji"
 ```
 
@@ -1581,7 +1598,7 @@ it's very flexible, but here is example usage for modifying a document:
 ```yml
 # Here is a comprehensive example
 jekyll-spaceship:
-  element-processor:
+  element:
     css:
       - a: '<h1>Test</h1>'                     # Replace all `a` tags (String Style)
       - ['a.link1', 'a.link2']:                # Replace all `a.link1`, `a.link2` tags (Hash Style)
@@ -1626,7 +1643,7 @@ Automatically adds a `target="_blank" rel="noopener noreferrer"` attribute to al
 
 ```yml
 jekyll-spaceship:
-  element-processor:
+  element:
     css:
       - a:                                     # Replace all `a` tags
           props:
@@ -1642,7 +1659,7 @@ Automatically adds `loading="lazy"` to `img` and `iframe` tags to natively load 
 
 ```yml
 jekyll-spaceship:
-  element-processor:
+  element:
     css:
       - a:                                     # Replace all `a` tags
           props:                               #
@@ -1657,7 +1674,7 @@ See the following examples to prevent lazy loading.
 
 ```yml
 jekyll-spaceship:
-  element-processor:
+  element:
     css:
       - a:                                     # Replace all `a` tags
           props:                               #
@@ -1678,7 +1695,7 @@ itself).
 
 ```yml
 jekyll-spaceship:
-  element-processor:
+  element:
     css:
       - table:                                 # Wrap all `table` tags
           wrap:                                # in <div class="table-scroll" ...>
@@ -1698,14 +1715,14 @@ The search processor writes a JSON index of your posts (and, if you like,
 other collections and pages) into the built site,
 for a client-side search box (for example with [Lunr](https://lunrjs.com/) or
 [Fuse.js](https://www.fusejs.io/)). It is not enabled by default: add
-`search-processor` to the processors you use.
+`search` to the processors you use.
 
 ```yml
 jekyll-spaceship:
   processors:
-    # ... the processors you use
-    - search-processor
-  search-processor:
+    - defaults
+    - search
+  search:
     filename: elastic-search.json             # written to the site root
     fields: [title, date, categories, tags]   # front matter to publish
     content_limit: 0                          # characters of content per post, 0 = all
@@ -1729,7 +1746,7 @@ collections:
   docs:
     output: true
 jekyll-spaceship:
-  search-processor:
+  search:
     collections: [docs, posts]
     pages: true
 ```
@@ -1803,7 +1820,7 @@ stylesheet off:
 
 ```yaml
 jekyll-spaceship:
-  alert-processor:
+  alert:
     css: true             # false to style alerts yourself
     class: markdown-alert # class prefix: markdown-alert-note, -title, ...
     titles:
@@ -1901,14 +1918,14 @@ looks at every page once the whole site is rendered and reports each link
 into your site that points nowhere: a page or file that doesn't exist, or a
 `#anchor` that no element on the target page has as its `id` (or as the
 `name` of an `<a>`). It is not enabled by default, since it reads every
-page: add `link-check-processor` to the processors you use.
+page: add `link-check` to the processors you use.
 
 ```yml
 jekyll-spaceship:
   processors:
-    # ... the processors you use
-    - link-check-processor
-  link-check-processor:
+    - defaults
+    - link-check
+  link-check:
     fail: false    # true to stop the build after reporting, e.g. in CI
     exclude: []    # regular expressions; links matching one are skipped
     anchors: true  # false to skip checking #anchors
@@ -1946,7 +1963,7 @@ anchors that a script adds in the browser:
 
 ```yml
 jekyll-spaceship:
-  link-check-processor:
+  link-check:
     exclude:
       - '^/api/'       # generated after the build
       - '#comment-'    # added by the comments script
@@ -1991,7 +2008,7 @@ of the title bar or turn the stylesheet off:
 
 ```yaml
 jekyll-spaceship:
-  code-processor:
+  code:
     css: true          # false to style titles yourself
     class: code-title  # class of the title bar
 ```
@@ -2051,7 +2068,7 @@ Change the class or turn the stylesheet off:
 
 ```yaml
 jekyll-spaceship:
-  tabs-processor:
+  tabs:
     css: true    # false to style tabs yourself
     class: tabbed # class prefix: tabbed-labels, -content, -block
 ```
@@ -2061,15 +2078,15 @@ jekyll-spaceship:
 On GitHub, `#123`, `owner/repo#45`, `@user` and commit SHAs become links.
 The GitHub processor links them on your site too, for release notes,
 changelogs and project blogs. It is not enabled by default: add
-`github-processor` to the processors you use.
+`github` to the processors you use.
 
 ```yml
 repository: owner/repo            # read by the processor, as jekyll-github-metadata does
 jekyll-spaceship:
   processors:
-    # ... the processors you use
-    - github-processor
-  github-processor:
+    - defaults
+    - github
+  github:
     repository: owner/repo        # optional, defaults to the site's `repository`
     base_url: https://github.com  # e.g. your GitHub Enterprise server
     issues: true                  # #123 and owner/repo#45
@@ -2103,14 +2120,14 @@ hex letters (`deadbeef`, `effaced`) are not taken for commits.
 
 The anchor processor adds a link to each heading that has an id, as GitHub
 does, so readers can copy a link to a section. Kramdown gives headings ids
-by default. It is not enabled by default: add `anchor-processor` to the
+by default. It is not enabled by default: add `anchor` to the
 processors you use.
 
 ```yml
 jekyll-spaceship:
   processors:
-    # ... the processors you use
-    - anchor-processor
+    - defaults
+    - anchor
 ```
 
 A heading such as `## Install` becomes:
@@ -2131,7 +2148,7 @@ The options and their defaults:
 
 ```yml
 jekyll-spaceship:
-  anchor-processor:
+  anchor:
     css: true                # false to style the links yourself
     class: anchor            # class of the links
     symbol: '#'              # text of the links, e.g. '¶' or '🔗'
@@ -2149,13 +2166,13 @@ one, get no link.
 API: Graphviz, D2, BPMN, Excalidraw, Vega and Vega-Lite, WaveDrom, Ditaa,
 Nomnoml, Pikchr, Structurizr and more. The Kroki processor turns fenced code
 blocks of these languages into diagrams. It is not enabled by default: add
-`kroki-processor` to the processors you use.
+`kroki` to the processors you use.
 
 ```yml
 jekyll-spaceship:
   processors:
-    # ... the processors you use
-    - kroki-processor
+    - defaults
+    - kroki
 ```
 
 Then write a diagram in a code block named after its language:
@@ -2187,7 +2204,7 @@ The options and their defaults:
 
 ```yml
 jekyll-spaceship:
-  kroki-processor:
+  kroki:
     mode: default            # or 'pre-fetch' to inline the SVG
     src: https://kroki.io    # e.g. your own Kroki server
     css:
@@ -2240,14 +2257,14 @@ The image processor reads the size of your local images (PNG, GIF, JPEG,
 WebP and SVG) at build time and sets `width` and `height` on their `<img>`
 elements. It also adds `loading="lazy"` and `decoding="async"` to every image
 after the first one, which is often at the top of the page. It is not
-enabled by default: add `image-processor` to the processors you use.
+enabled by default: add `image` to the processors you use.
 
 ```yml
 jekyll-spaceship:
   processors:
-    # ... the processors you use
-    - image-processor
-  image-processor:
+    - defaults
+    - image
+  image:
     sizes: true     # false to leave width and height alone
     lazy: true      # false to leave loading and decoding alone
     skip_first: 1   # images at the top of the page that load right away
@@ -2310,7 +2327,7 @@ The options and their defaults:
 
 ```yaml
 jekyll-spaceship:
-  figure-processor:
+  figure:
     class: figure     # class of the figures, '' for none
     keep_title: false # true to keep the title on the image too
     css: false        # true to add a small stylesheet for figures
@@ -2320,13 +2337,13 @@ jekyll-spaceship:
 
 The geo processor renders fenced `geojson` and `topojson` blocks as
 interactive maps, and `stl` blocks as 3D models, as GitHub does. It is not
-enabled by default: add `geo-processor` to the processors you use.
+enabled by default: add `geo` to the processors you use.
 
 ```yml
 jekyll-spaceship:
   processors:
-    # ... the processors you use
-    - geo-processor
+    - defaults
+    - geo
 ```
 
 A block such as:
@@ -2362,7 +2379,7 @@ options and their defaults:
 
 ```yml
 jekyll-spaceship:
-  geo-processor:
+  geo:
     leaflet:
       css: https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css
       js: https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js
@@ -2382,14 +2399,14 @@ for light use.
 
 The keys processor renders key combinations written as in MkDocs
 ([pymdownx.keys](https://facelessuser.github.io/pymdown-extensions/extensions/keys/)),
-with the same markup. It is not enabled by default: add `keys-processor` to
+with the same markup. It is not enabled by default: add `keys` to
 the processors you use.
 
 ```yml
 jekyll-spaceship:
   processors:
-    # ... the processors you use
-    - keys-processor
+    - defaults
+    - keys
 ```
 
 Write keys between `++`, separated by `+`:
@@ -2420,7 +2437,7 @@ overrides it. The options and their defaults:
 
 ```yml
 jekyll-spaceship:
-  keys-processor:
+  keys:
     css: true       # false to style the keys yourself
     class: keys     # class of the element holding the keys
     separator: '+'  # text between keys; '' for none
@@ -2430,13 +2447,13 @@ jekyll-spaceship:
 
 The wiki processor links pages the way Obsidian, Foam and other wiki-style
 note tools do, with `[[…]]`. It is not enabled by default: add
-`wiki-processor` to the processors you use.
+`wiki` to the processors you use.
 
 ```yml
 jekyll-spaceship:
   processors:
-    # ... the processors you use
-    - wiki-processor
+    - defaults
+    - wiki
 ```
 
 ```markdown
@@ -2480,7 +2497,7 @@ options and their defaults:
 
 ```yml
 jekyll-spaceship:
-  wiki-processor:
+  wiki:
     class: wiki-link                  # class of the links
     missing_class: wiki-link-missing  # class of links with no target
     warn: true                        # false to log no warnings
@@ -2563,7 +2580,7 @@ and a page titled `Season :num` keeps `:num` in its title.
 ```yml
 # _config.yml
 jekyll-spaceship:
-  paginate-processor:
+  paginate:
     defaults:          # defaults of every page's `paginate:`
       per_page: 5
       sort: -date
@@ -2769,7 +2786,7 @@ fr:
 ```yml
 # _config.yml
 jekyll-spaceship:
-  paginate-processor:
+  paginate:
     css: true          # the default styles; false for none, { dark: true } or { dark: auto }
     navigation:
       window: 1
@@ -3081,7 +3098,7 @@ With `index: false`, the page itself is not written, only its group pages:
 
 ```yml
 jekyll-spaceship:
-  paginate-processor:
+  paginate:
     pages:
       - permalink: /tag/
         paginate: { group: { on: tags, layout: tag }, index: false }
@@ -3108,7 +3125,7 @@ A paginated page can be declared in `_config.yml`, without a source file:
 
 ```yml
 jekyll-spaceship:
-  paginate-processor:
+  paginate:
     pages:
       - permalink: /tags/
         title: Tags
@@ -3156,7 +3173,7 @@ or of the groups with their counts on overview pages, then
 ```yml
 # _config.yml: the default for every {% pagination %}
 jekyll-spaceship:
-  paginate-processor:
+  paginate:
     navigation:
       style: more          # pages (default), more or infinite
 ```
@@ -3212,7 +3229,7 @@ part you need (or from all of them), into your CSS:
 ```yml
 # _config.yml
 jekyll-spaceship:
-  paginate-processor:
+  paginate:
     css: false          # no inline <style>; the "Load more" script stays
 ```
 
@@ -3296,7 +3313,7 @@ so nothing is written twice, with or without `{% seo %}`:
 ```yml
 # _config.yml
 jekyll-spaceship:
-  paginate-processor:
+  paginate:
     seo:
       head: true        # <link rel="canonical"> and <meta name="description">
       rel_links: true   # <link rel="prev"> and <link rel="next">
@@ -3345,7 +3362,7 @@ that field, with `index: false` (only its group pages are written):
 
 | `autopages:` | Grouping config |
 |:--- |:--- |
-| `tags: { enabled: true, layouts: [autopage_tags.html] }` | under `jekyll-spaceship: paginate-processor:`, `pages: [{ permalink: /tag/, paginate: { group: { on: tags, permalink: "/tag/:group/", layout: autopage_tags, sort: none, slugify: none }, index: false } }]` |
+| `tags: { enabled: true, layouts: [autopage_tags.html] }` | under `jekyll-spaceship: paginate:`, `pages: [{ permalink: /tag/, paginate: { group: { on: tags, permalink: "/tag/:group/", layout: autopage_tags, sort: none, slugify: none }, index: false } }]` |
 | `categories: { enabled: true }` | `group: { on: categories, permalink: "/category/:group/" }` |
 | `collections: { enabled: true }` | `group: { on: collection, permalink: "/collection/:group/" }` with `collections: [posts, docs]`, every collection by name (`all` leaves posts out) |
 | `permalink: /tag/:tag` (`:cat`, `:coll`) | `permalink: "/tag/:group/"` |
@@ -3537,14 +3554,14 @@ only when `title` is not set, which its default always is.
 
 The sitemap processor writes `/sitemap.xml` and `/robots.txt`, as
 jekyll-sitemap does, for search engines to find every page of the site. It
-is not enabled by default: add `sitemap-processor` to the processors you use.
+is not enabled by default: add `sitemap` to the processors you use.
 
 ```yml
 url: https://example.com # needed for absolute URLs, as with jekyll-sitemap
 jekyll-spaceship:
   processors:
-    # ... the processors you use
-    - sitemap-processor
+    - defaults
+    - sitemap
 ```
 
 A site that has its own `sitemap.xml` or `robots.txt` (a page or a static
@@ -3555,7 +3572,7 @@ file) keeps it. A page or document with `sitemap: false` in its front matter
 
 ```yml
 jekyll-spaceship:
-  sitemap-processor:
+  sitemap:
     robots: true    # write robots.txt, unless the site has one
     lastmod: auto   # auto, git or false
     include: []     # more URLs, and other sitemaps to reference
@@ -3577,7 +3594,7 @@ section, for search engines to report on each section of the site apart:
 
 ```yml
 jekyll-spaceship:
-  sitemap-processor:
+  sitemap:
     split: sections
 ```
 
@@ -3668,7 +3685,7 @@ left out (above) are not linked.
 #### Migrating from jekyll-sitemap
 
 Remove `jekyll-sitemap` from your Gemfile and from `plugins:` in
-`_config.yml`, and add `sitemap-processor` to the processors you use. The
+`_config.yml`, and add `sitemap` to the processors you use. The
 files are written to the same places, with the same URLs in the same order
 and the same `lastmod` values. While jekyll-sitemap is loaded, spaceship
 writes no sitemap and logs how to switch.
@@ -3698,15 +3715,15 @@ build with CI instead (see the [installation tip](#%EF%B8%8F-installation)).
 The feed processor writes Atom feeds of the posts, as jekyll-feed does, from
 the same `feed:` config, with the same feed and entry ids, so readers see
 nothing new when a site switches. It is not enabled by default: add
-`feed-processor` to the processors you use.
+`feed` to the processors you use.
 
 ```yml
 url: https://example.com # needed for absolute URLs, as with jekyll-feed
 title: My blog           # the feed's title (or name:)
 jekyll-spaceship:
   processors:
-    # ... the processors you use
-    - feed-processor
+    - defaults
+    - feed
 ```
 
 That writes `/feed.xml`, with the 10 newest posts. Put `{% feed_meta %}` in
@@ -3714,7 +3731,7 @@ the `<head>` of your layout for browsers and readers to find it (themes such
 as minima already do); it writes the same `<link>` as jekyll-feed.
 `{% feed_meta /feed/tags/ruby.xml %}` (or a variable, `{% feed_meta
 page.feed %}`) links another feed of the site, titled as that feed is.
-Without feed-processor, `{% feed_meta %}` writes nothing, and the build says
+Without `feed` in the processors, `{% feed_meta %}` writes nothing, and the build says
 so once.
 
 A site that has its own file at a feed's path (a source file, a page with
@@ -3753,7 +3770,7 @@ The processor's own options:
 
 ```yml
 jekyll-spaceship:
-  feed-processor:
+  feed:
     safe: true      # feed-safe content
     groups: ~       # a feed per tag, category or any field
     feeds: []       # more feeds
@@ -3816,7 +3833,7 @@ apart from its relative URLs.
 
 ```yml
 jekyll-spaceship:
-  feed-processor:
+  feed:
     groups: tags             # /feed/tags/<slug>.xml
     # or:
     groups:
@@ -3841,7 +3858,7 @@ names them).
 
 ```yml
 jekyll-spaceship:
-  feed-processor:
+  feed:
     feeds:
       - path: /feed/all.xml
         title: Everything
@@ -3874,7 +3891,7 @@ are warned of and left out.
 #### Migrating from jekyll-feed
 
 Remove `jekyll-feed` from your Gemfile and from `plugins:` in
-`_config.yml`, and add `feed-processor` to the processors you use. The
+`_config.yml`, and add `feed` to the processors you use. The
 `feed:` config, front matter and `{% feed_meta %}` stay as they are; the
 feeds are written to the same paths, with the same ids, entries and links,
 so readers see nothing new. While jekyll-feed is loaded, spaceship writes no
@@ -3910,7 +3927,7 @@ build with CI instead (see the [installation tip](#%EF%B8%8F-installation)).
 The SEO processor writes the tags search engines and link previews read, as
 jekyll-seo-tag does, from the same config and front matter, through the same
 `{% seo %}` tag, so themes such as minima need no change. It is not enabled
-by default: add `seo-processor` to the processors you use. Without it,
+by default: add `seo` to the processors you use. Without it,
 `{% seo %}` writes nothing, and the build says so once.
 
 ```yml
@@ -3918,8 +3935,8 @@ url: https://example.com # needed for canonical and absolute URLs
 title: My blog
 jekyll-spaceship:
   processors:
-    # ... the processors you use
-    - seo-processor
+    - defaults
+    - seo
 ```
 
 ```liquid
@@ -3943,7 +3960,7 @@ tags its `<head>` is missing are added (see
 
 ```yml
 jekyll-spaceship:
-  seo-processor:
+  seo:
     inject: true                  # fill the tags a <head> is missing
     separator: " | "              # between page and site title
     tagline: true                 # the tagline in the home page's title
@@ -4069,7 +4086,7 @@ the second is removed. Redirects (`redirect_to:`) and pages without a
 #### Migrating from jekyll-seo-tag
 
 Remove `jekyll-seo-tag` from your Gemfile and from `plugins:` in
-`_config.yml`, and add `seo-processor` to the processors you use. Nothing
+`_config.yml`, and add `seo` to the processors you use. Nothing
 else changes: `{% seo %}` stays, with the same options, keys and defaults,
 and writes the same tags. While jekyll-seo-tag is loaded, its `{% seo %}`
 writes the tags, spaceship only adds the ones it leaves out, and it logs how
