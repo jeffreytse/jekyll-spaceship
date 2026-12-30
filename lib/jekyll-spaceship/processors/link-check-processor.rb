@@ -82,6 +82,12 @@ module Jekyll::Spaceship
         targets[path] = anchors(doc)
         sources << [item, path, links(doc)] if Manager.page_uses?(item, self)
       end
+      # files other processors write later, e.g. the search index
+      Manager.processors.each do |processor|
+        next unless processor.respond_to?(:written_files)
+
+        processor.written_files(site).each { |path| targets[path] = nil unless targets.key?(path) }
+      end
       [targets, sources]
     end
 

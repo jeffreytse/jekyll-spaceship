@@ -85,6 +85,19 @@ RSpec.describe 'link check (link-check-processor)' do
     expect(check(VALID, config(baseurl: '/blog'))).to eq([])
   end
 
+  it 'knows the files processors write after rendering, such as the search index' do
+    yml = <<~YML
+      jekyll-spaceship:
+        cache: false
+        processors:
+          - link-check-processor
+          - search-processor
+        search-processor:
+          filename: search.json
+    YML
+    expect(check(page('[index](/search.json)'), yml)).to eq([])
+  end
+
   it 'reports a link to a missing page with the file it is in' do
     expect(check(page('[gone](/missing.html)'))).to include(
       'Jekyll Spaceship: [LinkCheckProcessor] index.md: /missing.html — no such page or file'
