@@ -35,7 +35,11 @@ module Jekyll::Spaceship
 
       def run
         defaults = site_defaults
+        # In URL order, not site.pages order, which follows the order the
+        # file system lists folders in: where the first page wins (a list
+        # name), every machine gives the same result.
         templates = @site.pages.select { |page| Settings.page?(page) && Manager.page_uses?(page, @processor) }
+                         .sort_by { |page| [page.url.to_s, page.path.to_s] }
         Layouts.register(@site)
         templates.each { |template| paginate(template, defaults) }
         self
@@ -69,7 +73,8 @@ module Jekyll::Spaceship
         groups = group(template, settings, items, found)
         overview = settings.overview && !groups.empty?
         Layouts.apply(template, asked, overview, @site) if template.is_a?(ConfigPage)
-        listing(template, settings, overview ? entries(groups) : items, title, nil)
+        list = overview ? nil : list_of(template, settings, nil, title)
+        listing(template, settings, overview ? entries(groups) : items, title, nil, list)
         group_pages(template, settings, groups, title, asked, intro)
       end
 
@@ -130,7 +135,8 @@ module Jekyll::Spaceship
           page.data['layout'] = layout
           children = settings.overview && group.level < settings.levels.size && !group.children.empty?
           Layouts.apply(page, layout, children, @site) if layout || template.is_a?(ConfigPage)
-          listing(page, settings, children ? entries(group.children) : group.items, title, group)
+          list = children ? nil : list_of(template, settings, group, group.name)
+          listing(page, settings, children ? entries(group.children) : group.items, title, group, list)
           group_pages(template, settings, group.children, title, asked, intro)
         end
       end
@@ -141,9 +147,11 @@ module Jekyll::Spaceship
         copy_at(template, group.path.map { |g| g.slug.tr('/', '-') }.join('-'), group.url, title)
       end
 
-      # A listing (items, or groups) paginated from its first page
-      def listing(first, settings, listing, title, group)
+      # A listing (items, or groups) paginated from its first page; list:
+      # [name, title, source] of a list whose items get their neighbours
+      def listing(first, settings, listing, title, group, list = nil)
         slices = Paginate.split(listing, settings.per_page, settings.limit)
+        Neighbours.add(list[0], list[1], first.url, slices.flatten(1), list[2]) if list
         total = slices.size
         urls = Urls::Nested.new(first.url, settings.permalink, @site.config['permalink'], total)
         slices.each_with_index do |slice, index|
@@ -154,6 +162,27 @@ module Jekyll::Spaceship
                                      total_items: listing.size, links: urls, group: group)
           add(Formats::JsonPage.new(page, settings.fields)) if settings.formats.include?('json')
         end
+      end
+
+      # [name, title, source] of a list of items with `neighbours:`, or nil. The
+      # name is the one given, else the page's slug; a group's is its slugs
+      # from the first level (ruby, books/fiction), after the name given.
+      def list_of(template, settings, group, title)
+        given = settings.neighbours
+        return nil unless given
+
+        given = nil unless given.is_a?(String)
+        return [given || page_slug(template), title, source(template)] if group.nil?
+
+        path = group.path.map(&:slug).join('/')
+        [given ? "#{given}/#{path}" : path, title, source(template)]
+      end
+
+      # The last part of the page's URL: guide for /guide/ and
+      # /guides/index.html; index for the site's root
+      def page_slug(template)
+        slug = File.basename(Urls.base(Jekyll::URL.unescape_path(template.url)).chomp('/'))
+        slug.empty? || slug == '/' ? 'index' : slug
       end
 
       # A later page, named after the page, e.g. blog/index-page-2.md
