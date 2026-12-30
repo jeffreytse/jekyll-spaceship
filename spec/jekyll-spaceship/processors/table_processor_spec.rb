@@ -299,6 +299,26 @@ RSpec.describe Jekyll::Spaceship::TableProcessor do
     end
   end
 
+  # #93: escaped quotes and a link in the same table broke its rows
+  describe 'escaped quotes with links' do
+    markdown = <<~MD
+      | Id | Col 1 | Col 2 | Col 3 |
+      |----------
+      | 1 | Won\\'t | Must | Can\\'t |
+      | [2](/test) | Can\\'t | Won\\'t | Must |
+      | 3 | Must | Won\\'t | Can\\'t |
+    MD
+
+    it 'keeps every row and cell' do
+      rows = table(markdown).css('tbody tr').map { |row| row.css('td').map { |td| td.text.strip } }
+      expect(rows).to eq([%w(1 Won’t Must Can’t), %w(2 Can’t Won’t Must), %w(3 Must Won’t Can’t)])
+    end
+
+    it 'keeps the link' do
+      expect(table(markdown).at('tbody a')['href']).to eq('/test')
+    end
+  end
+
   describe 'nested html tables' do
     # the reproduction from #97: a table in a cell, after a blank line
     nested = <<~HTML
