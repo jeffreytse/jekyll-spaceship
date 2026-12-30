@@ -57,6 +57,28 @@ RSpec.describe Jekyll::Spaceship::MathjaxProcessor do
       expect(markdown_to_html(escaped('\\[a\\]'))).to include('\\[a\\]')
     end
 
+    # #94: kramdown reads _ and * as emphasis unless they follow a letter
+    it 'keeps underscores in math from becoming emphasis' do
+      line = 'Function $+_{E}$ such that: $c_{1} +_{E} c_{2} = E_{pk}(a + b)$.'
+      html = markdown_to_html(escaped(line))
+      expect(html).to include('$+_{E}$', '$c_{1} +_{E} c_{2} = E_{pk}(a + b)$')
+      expect(html).not_to include('<em>')
+    end
+
+    it 'keeps asterisks in math from becoming emphasis' do
+      html = markdown_to_html(escaped('$a *b* c$ and $$x * y * z$$'))
+      expect(html).to include('$a *b* c$', '$$x * y * z$$')
+      expect(html).not_to include('<em>')
+    end
+
+    it 'still accepts an underscore escaped by hand, the old workaround' do
+      expect(markdown_to_html(escaped('$+\\_{E}$'))).to include('$+_{E}$')
+    end
+
+    it 'leaves underscores outside math alone' do
+      expect(markdown_to_html(escaped('_em_ and $x_1$'))).to include('<em>em</em>', '$x_1$')
+    end
+
     it 'leaves math inside inline code alone' do
       expect(escaped('`$x \\\\ y$`')).to eq('`$x \\\\ y$`')
     end
