@@ -36,6 +36,14 @@ module Jekyll::Spaceship
       # the processors the page's front matter chose
       setting = Manager.page_setting(page)
       parts << setting.inspect unless setting.nil?
+      # files besides the page a processor's result depends on, e.g. the
+      # images whose sizes it reads
+      Manager.processors.each do |processor|
+        next unless processor.respond_to?(:cache_dependency)
+
+        dependency = processor.cache_dependency(page, event)
+        parts << dependency unless dependency.nil?
+      end
       "#{PAGE_PREFIX}#{Digest::SHA256.hexdigest(parts.join("\0"))}"
     end
 
