@@ -16,7 +16,8 @@ module Jekyll::Spaceship
         'figure-processor',
         'media-processor',
         'emoji-processor',
-        'element-processor'
+        'element-processor',
+        'paginate-processor'
       ]
     }
 

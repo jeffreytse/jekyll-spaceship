@@ -1,0 +1,131 @@
+# frozen_string_literal: true
+
+module Jekyll::Spaceship
+  module Paginate
+    # Where each page of a paginated page goes, and the links to it.
+    #
+    # Every `paginator` path and trail path comes from #link, so they always
+    # agree. Paths leave out the baseurl, like both plugins' paths: themes
+    # add it with `relative_url` or `absolute_url`.
+    #
+    # The generated pages get the same URLs and files as with the plugin
+    # whose config is used (V1, V2); Canonical is the opt-in
+    # `canonical_urls` instead.
+    module Urls
+      def self.format(pattern, num, total = nil)
+        text = pattern.to_s.sub(':num', num.to_s)
+        total.nil? ? text : text.sub(':max', total.to_s)
+      end
+
+      def self.leading_slash(path)
+        path.start_with?('/') ? path : "/#{path}"
+      end
+
+      def self.trailing_slash(path)
+        path.end_with?('/') ? path : "#{path}/"
+      end
+
+      # jekyll-paginate: `paginate_path` is relative to the site root, the
+      # first page is the page itself.
+      class V1
+        def initialize(template, paginate_path)
+          @template = template
+          @pattern = paginate_path.to_s
+        end
+
+        def link(num)
+          return @template.url if num <= 1
+
+          Urls.leading_slash(Urls.format(@pattern, num))
+        end
+
+        # The folder of a later page (its file is the page's name in it)
+        def page_dir(num)
+          link(num)
+        end
+      end
+
+      # jekyll-paginate-v2: `permalink` is relative to the page's folder (or
+      # its permalink); `indexpage` and `extension` name the files.
+      class V2
+        attr_reader :file_name
+
+        def initialize(template, options, total = nil)
+          @total = total
+          base = template.data['permalink'] || template.dir
+          @first = Urls.trailing_slash(base.to_s)
+          @later = File.join(@first, options['permalink'].to_s)
+          index = options['indexpage'].nil? ? '' : options['indexpage'].to_s.split('.').first.to_s
+          @ext = options['extension'].nil? ? '' : dotted(options['extension'].to_s)
+          @custom_index = !index.empty?
+          @full_index = @custom_index ? index : 'index'
+          @full_ext = @ext.empty? ? '.html' : @ext
+          @file_name = index + @ext
+          return unless @custom_index
+
+          @first = full(@first, index, @ext)
+          @later = full(@later, index, @ext)
+        end
+
+        # The link to page `num` (first/previous/next/last page paths).
+        def link(num)
+          Urls.format(num <= 1 ? @first : @later, num, @total)
+        end
+
+        # The URL the generated page gets, as jekyll-paginate-v2 gives it,
+        # e.g. /blog/page2/index.html.
+        def page_url(num)
+          path = raw_page_path(num)
+          return File.join(path, @file_name) if path.end_with?('/')
+          return path if path.end_with?(@ext)
+
+          path + @ext
+        end
+
+        # `page_path` and trail paths: jekyll-paginate-v2 ended them with
+        # index.html; the same file's folder link agrees with the others.
+        def page_path(num)
+          path = raw_page_path(num)
+          return path if @custom_index || !path.end_with?('/index.html')
+
+          path.delete_suffix('index.html')
+        end
+
+        private
+
+        def raw_page_path(num)
+          Urls.format(full(num <= 1 ? @first : @later, @full_index, @full_ext), num, @total)
+        end
+
+        def full(url, index, ext)
+          return url + index + ext if url.end_with?('/')
+          return url + index unless url.include?('.')
+
+          url
+        end
+
+        def dotted(ext)
+          ext.start_with?('.') ? ext : ".#{ext}"
+        end
+      end
+
+      # canonical_urls: the first page keeps the page's own URL; later
+      # pages are nested under it, e.g. /blog.html -> /blog/page2/.
+      class Canonical
+        def initialize(template, options, total = nil)
+          @total = total
+          @url = template.url
+          base = @url.end_with?('/') ? @url : @url.sub(%r{\.[^/.]*\z}, '')
+          @later = File.join(Urls.trailing_slash(base), options['permalink'].to_s).squeeze('/')
+        end
+
+        def link(num)
+          num <= 1 ? @url : Urls.format(@later, num, @total)
+        end
+
+        alias page_url link
+        alias page_path link
+      end
+    end
+  end
+end
