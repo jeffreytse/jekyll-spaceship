@@ -142,6 +142,7 @@ valued**. I would appreciate your support! _Thank you!_
 - 📷 [Figure captions](#19-figure-captions) from image titles.
 - 🗺️ [Maps and 3D models](#20-maps-and-3d-models) from GeoJSON, TopoJSON and STL blocks.
 - ⌨️ [Keyboard keys](#21-keyboard-keys) such as `++ctrl+alt+del++`.
+- 📝 [Wiki links](#22-wiki-links) such as `[[Page Name]]` and `![[image.png]]`, as Obsidian writes them.
 - ⚡ [Build cache and parallel processing](#%EF%B8%8F-configuration) for large sites.
 
 <!-- #endregion features -->
@@ -199,6 +200,7 @@ valued**. I would appreciate your support! _Thank you!_
   - [19. Figure Captions](#19-figure-captions)
   - [20. Maps and 3D Models](#20-maps-and-3d-models)
   - [21. Keyboard Keys](#21-keyboard-keys)
+  - [22. Wiki Links](#22-wiki-links)
 - [Credits](#-credits)
 - [Contributing](#-contributing)
 - [License](#-license)
@@ -2298,6 +2300,66 @@ jekyll-spaceship:
     css: true       # false to style the keys yourself
     class: keys     # class of the element holding the keys
     separator: '+'  # text between keys; '' for none
+```
+
+### 22. Wiki Links
+
+The wiki processor links pages the way Obsidian, Foam and other wiki-style
+note tools do, with `[[…]]`. It is not enabled by default: add
+`wiki-processor` to the processors you use.
+
+```yml
+jekyll-spaceship:
+  processors:
+    # ... the processors you use
+    - wiki-processor
+```
+
+```markdown
+See [[Getting Started]], the [[setup#Install|install steps]] and [[#Usage]].
+
+![[diagram.png]] ![[diagram.png|The build pipeline]] ![[diagram.png|300]]
+```
+
+```html
+<a class="wiki-link" href="/getting-started.html">Getting Started</a>
+<a class="wiki-link" href="/docs/setup.html#install">install steps</a>
+<img src="/assets/diagram.png" alt="diagram">
+```
+
+- `[[Name]]` links the page, post or collection document (with output) whose
+  title or file name (with or without its extension) is `Name`, ignoring case
+  and treating `-`, `_` and spaces alike. A title wins over a file name, and
+  `docs/guide/index.md` is also named `guide`. `[[path/to/page]]` matches the
+  end of a path, and static files are linked by name too (`[[manual.pdf]]`).
+- `[[Name|label]]` sets the link text. In a table cell, write `[[Name\|label]]`
+  or `[[Name|label]]`: both stay in one cell.
+- `[[Name#Heading]]` links a heading of the page, and `[[#Heading]]` one of the
+  same page, with the id your Markdown converter gives that heading.
+- `![[image.png]]` embeds an image of the site; after the `|` comes its alt
+  text or a size (`300` or `300x200`). `![[Page]]` links the page (pages are
+  not embedded).
+- Links use the site's `baseurl`, as `relative_url` does.
+- A name that matches several pages links the first one, pages before static
+  files, by path, and logs a warning. A link with no target is shown as
+  `<span class="wiki-link-missing">label</span>` and logs a warning naming the
+  page.
+- Links are not made in code (so `[[ -f file ]]` in a shell example stays as
+  written), in HTML attributes or comments; write `\[[` for brackets that start
+  no link.
+
+Links are resolved before Kramdown reads the page, so a `|` never splits a
+table and the links are part of `page.content` (in feeds and excerpts too).
+With the build cache, pages with wiki links are processed again whenever the
+site's pages, titles or URLs change. Only Markdown pages are handled. The
+options and their defaults:
+
+```yml
+jekyll-spaceship:
+  wiki-processor:
+    class: wiki-link                  # class of the links
+    missing_class: wiki-link-missing  # class of links with no target
+    warn: true                        # false to log no warnings
 ```
 
 <!-- #endregion usage -->
