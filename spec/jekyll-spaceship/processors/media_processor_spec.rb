@@ -49,6 +49,16 @@ RSpec.describe Jekyll::Spaceship::MediaProcessor do
         .to eq('https://www.youtube.com/embed/Ptk_1Dc2iPY?width=800')
     end
 
+    it 'keeps the privacy-enhanced youtube-nocookie.com domain' do
+      expect(iframe('https://www.youtube-nocookie.com/embed/OvWuS0HNpJ4')['src'])
+        .to eq('https://www.youtube-nocookie.com/embed/OvWuS0HNpJ4')
+    end
+
+    it 'embeds youtube.com links from youtube.com' do
+      expect(iframe('https://www.youtube.com/watch?v=OvWuS0HNpJ4')['src'])
+        .to eq('https://www.youtube.com/embed/OvWuS0HNpJ4')
+    end
+
     it 'supports the README style "?v=ID?width=800&height=500"' do
       element = iframe('//www.youtube.com/watch?v=Ptk_1Dc2iPY?width=800&height=500')
       expect([element['width'], element['height']]).to eq(%w(800 500))

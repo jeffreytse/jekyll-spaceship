@@ -1126,6 +1126,14 @@ the link as below:
 ![](//www.youtube.com/watch?v=Ptk_1Dc2iPY?width=800&height=500)
 ```
 
+To embed with YouTube's [privacy-enhanced mode](https://support.google.com/youtube/answer/171780),
+which stores no cookies until the video is played, link to
+`youtube-nocookie.com`; the player keeps that domain:
+
+```markdown
+![](https://www.youtube-nocookie.com/embed/Ptk_1Dc2iPY)
+```
+
 #### Vimeo Usage
 
 ```markdown

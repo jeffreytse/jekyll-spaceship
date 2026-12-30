@@ -67,12 +67,15 @@ module Jekyll::Spaceship
     # ![youtube](https://www.youtube.com/watch?v=XA2WjJbmmoM "title")
     # ![youtube](http://www.youtube.com/embed/w-m_yZCLF5Q)
     # ![youtube](//youtu.be/mEP3YXaSww8?height=100%&width=400)
+    # ![youtube](https://www.youtube-nocookie.com/embed/w-m_yZCLF5Q)
     def handle_youtube(element)
+      # privacy-enhanced links keep their domain
+      nocookie = element.get_attribute('src').to_s.include?('youtube-nocookie.com/')
       handle_media(element, {
         media_type: 'iframe',
         host: '(https?:)?\\/\\/.*youtu.*',
         id: '(?<=\\?v\\=|embed\\/|\\.be\\/)([a-zA-Z0-9\\_\\-]+)',
-        base_url: "https://www.youtube.com/embed/"
+        base_url: nocookie ? 'https://www.youtube-nocookie.com/embed/' : 'https://www.youtube.com/embed/'
       })
     end
 
