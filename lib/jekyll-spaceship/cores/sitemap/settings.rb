@@ -10,7 +10,9 @@ module Jekyll::Spaceship
       # a URL ending so is a sitemap to reference in the sitemap index
       SITEMAP = /\.xml(\.gz)?\z/i.freeze
 
-      attr_reader :robots, :lastmod, :pages, :sitemaps
+      SPLIT = [nil, false, 'none', 'false'].freeze
+
+      attr_reader :robots, :lastmod, :pages, :sitemaps, :split
 
       def initialize(config, defaults, logger)
         @logger = logger
@@ -19,6 +21,7 @@ module Jekyll::Spaceship
         @robots = boolean(config, 'robots')
         @lastmod = lastmod_mode(config['lastmod'])
         @pages, @sitemaps = includes(config['include'])
+        @split = split_mode(config['split'])
       end
 
       private
@@ -42,6 +45,15 @@ module Jekyll::Spaceship
 
         warn "lastmod must be auto, git or false, not #{value.inspect}; auto is used"
         :auto
+      end
+
+      # :sections or false
+      def split_mode(value)
+        return false if SPLIT.include?(value)
+        return :sections if value.to_s == 'sections'
+
+        warn "split must be sections or none, not #{value.inspect}; none is used"
+        false
       end
 
       # [page URLs, sitemap URLs]: absolute URLs, or paths of the site

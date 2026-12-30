@@ -17,7 +17,10 @@ module Jekyll::Spaceship
         'lastmod' => 'auto',
         # more URLs to list: absolute, or paths of the site; sitemaps
         # (.xml, .xml.gz) are referenced from a sitemap index
-        'include' => []
+        'include' => [],
+        # none, or sections: a sitemap index of one sitemap per section
+        # (posts, pages and each other collection)
+        'split' => 'none'
       }
     end
 

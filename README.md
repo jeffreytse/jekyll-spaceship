@@ -3559,6 +3559,7 @@ jekyll-spaceship:
     robots: true    # write robots.txt, unless the site has one
     lastmod: auto   # auto, git or false
     include: []     # more URLs, and other sitemaps to reference
+    split: none     # none, or sections: one sitemap per section
 ```
 
 | Option | Default | |
@@ -3566,9 +3567,33 @@ jekyll-spaceship:
 | `robots` | `true` | Writes `/robots.txt` with a `Sitemap:` line, unless the site has its own. `false` writes none. |
 | `lastmod` | `auto` | `auto`: `last_modified_at`, else the item's own date (a post's, a dated document's, or a page's `date:`), else a static file's modification time. `git`: `last_modified_at`, else the date of the last commit of the item's source file, else as `auto`. `false`: no `<lastmod>`. |
 | `include` | `[]` | URLs to list too: absolute (`https://shop.example.com/`) or paths of the site (`/app/`). URLs ending with `.xml` or `.xml.gz` are other sitemaps: with any of them, `/sitemap.xml` becomes a sitemap index of the site's sitemap (`/sitemap-1.xml`) and those. |
+| `split` | `none` | `sections`: `/sitemap.xml` becomes a sitemap index of one sitemap per section (below). `none` (or `false`): one sitemap. |
 
 An unknown option or a bad value is named in a warning, which points to
 `_config.yml`, and the default is used.
+
+With `split: sections`, `/sitemap.xml` is a sitemap index of one sitemap per
+section, for search engines to report on each section of the site apart:
+
+```yml
+jekyll-spaceship:
+  sitemap-processor:
+    split: sections
+```
+
+| Section | Sitemap |
+|:--- |:--- |
+| Posts | `/sitemap-posts.xml` |
+| Pages, static files and `include:` URLs | `/sitemap-pages.xml` |
+| Each other collection with `output: true` | `/sitemap-<collection>.xml` |
+
+A section with no URLs gets no sitemap, and one above 50,000 URLs is
+numbered: `/sitemap-posts-1.xml`, `/sitemap-posts-2.xml`, and so on. The
+index lists them in this order, each with the latest `<lastmod>` of its
+URLs, then the `include:` sitemaps. Collection names are slugged as Jekyll
+slugs them (`My_Docs` makes `/sitemap-my-docs.xml`); when two of them make
+the same name, the second gets `-2`, with a warning. `robots.txt` still
+points to `/sitemap.xml`.
 
 With `lastmod: git`, the dates of all files come from one `git log` per
 build, however many files the site has. A file that isn't committed falls
@@ -3617,6 +3642,11 @@ A sitemap holds at most 50,000 URLs. A larger site gets a sitemap index at
 `/sitemap.xml` and numbered sitemaps, `/sitemap-1.xml`, `/sitemap-2.xml`, and
 so on, each with the latest `<lastmod>` of its URLs.
 
+A site's own file at the path of a sitemap spaceship would write is never
+overwritten: a numbered sitemap takes the next free number, and with
+`split: sections` a section whose sitemap the site already has is left out,
+each with a warning.
+
 A `sitemap.xsl` in the site is linked as the sitemap's stylesheet.
 
 #### Translations (hreflang)
@@ -3656,7 +3686,7 @@ Spaceship differs from jekyll-sitemap here:
 - A static file of a collection is listed at the URL it is written to, not
   at its source path (`/docs/file.pdf`, not `/_docs/file.pdf`).
 - New: `include:`, `robots: false`, `lastmod: git` and `false`, hreflang
-  alternates and the sitemap index above 50,000 URLs.
+  alternates, `split: sections` and the sitemap index above 50,000 URLs.
 
 `priority` and `changefreq` are not written: search engines ignore them.
 

@@ -328,6 +328,134 @@ RSpec.describe 'sitemap (sitemap-processor)' do
     end
   end
 
+  describe 'a site file at a numbered sitemap path' do
+    around do |example|
+      Jekyll::Spaceship::Sitemap.limit = 2
+      example.run
+    ensure
+      Jekyll::Spaceship::Sitemap.limit = nil
+    end
+
+    it 'is kept, and the next free name is used' do
+      files = (1..5).to_h { |n| ["p#{n}.md", page] }
+      log = logged { build(files.merge('sitemap-2.xml' => 'mine')) }
+      expect(log).to include('the site has its own /sitemap-2.xml')
+      expect(@built.output('sitemap-2.xml')).to eq('mine')
+      expect(xml.xpath('//sitemap/loc').map(&:text))
+        .to eq(%w[https://example.com/sitemap-1.xml https://example.com/sitemap-3.xml https://example.com/sitemap-4.xml])
+      expect(%w[sitemap-1.xml sitemap-3.xml sitemap-4.xml].flat_map { |path| locs(path) })
+        .to eq((1..5).map { |n| "https://example.com/p#{n}.html" })
+    end
+  end
+
+  describe 'split: sections' do
+    split = { 'split' => 'sections' }
+
+    def index
+      xml.xpath('/sitemapindex/sitemap').to_h { |s| [s.at('loc').text, s.at('lastmod')&.text] }
+    end
+
+    # the date as written: a post is dated at midnight in the site's zone
+    def day(time)
+      Time.iso8601(time).strftime('%F')
+    end
+
+    it 'writes a sitemap index of one sitemap per section, each with its newest lastmod' do
+      build({
+              '_posts/2024-01-02-a.md' => page('title' => 'A'),
+              '_posts/2024-03-04-b.md' => page('title' => 'B'),
+              'index.md' => page,
+              'about.md' => page('last_modified_at' => '2024-06-01 00:00:00 +00:00'),
+              'file.pdf' => '%PDF',
+              '_docs/guide.md' => page,
+              '_notes/kept.md' => page('sitemap' => 'false'),
+              '_drafts_out/x.md' => page
+            }, 'collections' => { 'docs' => { 'output' => true }, 'notes' => { 'output' => true },
+                                  'drafts_out' => { 'output' => false } },
+               options: split)
+      expect(xml.root.name).to eq('sitemapindex')
+      expect(index.keys).to eq(%w[https://example.com/sitemap-posts.xml https://example.com/sitemap-pages.xml
+                                  https://example.com/sitemap-docs.xml])
+      expect(day(index['https://example.com/sitemap-posts.xml'])).to eq('2024-03-04')
+      # the static file's modification time is the newest
+      expect(Time.iso8601(index['https://example.com/sitemap-pages.xml'])).to be > Time.utc(2024, 6, 1)
+      # an undated document has no lastmod, so neither has its sitemap
+      expect(index['https://example.com/sitemap-docs.xml']).to be_nil
+      expect(locs('sitemap-posts.xml'))
+        .to eq(%w[https://example.com/2024/01/02/a.html https://example.com/2024/03/04/b.html])
+      expect(locs('sitemap-pages.xml'))
+        .to eq(%w[https://example.com/about.html https://example.com/ https://example.com/file.pdf])
+      expect(locs('sitemap-docs.xml')).to eq(%w[https://example.com/docs/guide.html])
+      expect(%w[sitemap-notes.xml sitemap-drafts-out.xml sitemap-1.xml].map { |path| written?(path) }).to all(be(false))
+      expect(@built.output('robots.txt')).to eq("Sitemap: https://example.com/sitemap.xml\n")
+    end
+
+    it 'writes no sitemap for a section without URLs' do
+      build({ 'index.md' => page }, options: split)
+      expect(index.keys).to eq(%w[https://example.com/sitemap-pages.xml])
+      expect(written?('sitemap-posts.xml')).to be(false)
+    end
+
+    it 'lists include: URLs with the pages and include: sitemaps in the index' do
+      build({ 'index.md' => page },
+            options: split.merge('include' => ['/app/', 'https://cdn.example.com/s.xml.gz']))
+      expect(index.keys).to eq(%w[https://example.com/sitemap-pages.xml https://cdn.example.com/s.xml.gz])
+      expect(locs('sitemap-pages.xml')).to eq(%w[https://example.com/ https://example.com/app/])
+    end
+
+    it 'slugs collection names, and gives two that slug the same unique names' do
+      log = logged do
+        build({ '_my_docs/a.md' => page, '_my-docs/b.md' => page, '_Guides/c.md' => page },
+              'collections' => { 'my_docs' => { 'output' => true }, 'my-docs' => { 'output' => true },
+                                 'Guides' => { 'output' => true } },
+              options: split)
+      end
+      expect(index.keys).to eq(%w[https://example.com/sitemap-guides.xml https://example.com/sitemap-my-docs.xml
+                                  https://example.com/sitemap-my-docs-2.xml])
+      expect(locs('sitemap-my-docs.xml')).to eq(%w[https://example.com/my-docs/b.html])
+      expect(locs('sitemap-my-docs-2.xml')).to eq(%w[https://example.com/my_docs/a.html])
+      expect(log).to include('the sitemaps of `my-docs` and `my_docs` would share the name sitemap-my-docs; ' \
+                             '`my_docs` gets sitemap-my-docs-2')
+    end
+
+    it "keeps a site's own file at a section's path, and leaves that section out" do
+      log = logged do
+        build({ '_posts/2024-01-02-a.md' => page, 'index.md' => page, 'sitemap-posts.xml' => 'mine' }, options: split)
+      end
+      expect(log).to include('the site has its own /sitemap-posts.xml, which is kept; the posts sitemap is not written')
+      expect(@built.output('sitemap-posts.xml')).to eq('mine')
+      expect(index.keys).to eq(%w[https://example.com/sitemap-pages.xml])
+    end
+
+    it 'gets an empty sitemap when nothing is listed' do
+      build({ 'index.md' => page('sitemap' => 'false') }, options: split)
+      expect(xml.root.name).to eq('urlset')
+      expect(locs).to eq([])
+    end
+
+    context 'above the limit' do
+      around do |example|
+        Jekyll::Spaceship::Sitemap.limit = 2
+        example.run
+      ensure
+        Jekyll::Spaceship::Sitemap.limit = nil
+      end
+
+      it 'numbers the sitemaps of a large section, skipping a site file at one of their paths' do
+        posts = (1..5).to_h { |n| ["_posts/2024-01-0#{n}-p#{n}.md", page] }
+        log = logged { build(posts.merge('index.md' => page, 'sitemap-posts-2.xml' => 'mine'), options: split) }
+        expect(log).to include('the site has its own /sitemap-posts-2.xml')
+        expect(index.keys).to eq(%w[https://example.com/sitemap-posts-1.xml https://example.com/sitemap-posts-3.xml
+                                    https://example.com/sitemap-posts-4.xml https://example.com/sitemap-pages.xml])
+        expect(index.values.first(3).map { |t| day(t) }).to eq(%w[2024-01-02 2024-01-04 2024-01-05])
+        expect(%w[1 3 4].flat_map { |n| locs("sitemap-posts-#{n}.xml") })
+          .to eq((1..5).map { |n| "https://example.com/2024/01/0#{n}/p#{n}.html" })
+        expect(@built.output('sitemap-posts-2.xml')).to eq('mine')
+        expect(written?('sitemap-posts.xml')).to be(false)
+      end
+    end
+  end
+
   describe 'escaping' do
     it 'writes well-formed XML with escaped URLs and a stylesheet when the site has sitemap.xsl' do
       build('q&a.md' => page('permalink' => '/q&a/<x>/'), 'café.md' => page, 'sitemap.xsl' => '<xsl/>',
@@ -349,6 +477,24 @@ RSpec.describe 'sitemap (sitemap-processor)' do
       expect(log).to include("#{source}: lastmod must be auto, git or false, not \"mtime\"; auto is used")
       expect(log).to include("#{source}: robots must be true or false, not \"yes\"; true is used")
       expect(log.scan('unknown option').size).to eq(1)
+    end
+
+    it 'warns once of a split that is not sections, and writes one sitemap' do
+      log = logged { build({ 'index.md' => page }, options: { 'split' => 'tags' }) }
+      expect(log).to include('_config.yml (jekyll-spaceship: sitemap-processor): ' \
+                             'split must be sections or none, not "tags"; none is used')
+      expect(log.scan('split must be').size).to eq(1)
+      expect(locs).to eq(['https://example.com/'])
+    end
+
+    it 'takes split: none or false without a warning' do
+      [false, 'none'].each do |value|
+        log = logged { build({ 'index.md' => page }, options: { 'split' => value }) }
+        expect(log).not_to include('split')
+        expect(locs).to eq(['https://example.com/'])
+        @built.cleanup
+      end
+      @built = nil
     end
 
     it 'warns of an include that is not a list' do
