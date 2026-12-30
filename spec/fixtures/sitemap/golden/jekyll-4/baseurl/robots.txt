@@ -1,0 +1,1 @@
+Sitemap: https://example.org/blog/sitemap.xml

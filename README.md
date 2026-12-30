@@ -144,6 +144,7 @@ valued**. I would appreciate your support! _Thank you!_
 - ⌨️ [Keyboard keys](#21-keyboard-keys) such as `++ctrl+alt+del++`.
 - 📝 [Wiki links](#22-wiki-links) such as `[[Page Name]]` and `![[image.png]]`, as Obsidian writes them.
 - 📄 [Pagination](#23-pagination) of posts and collections on any page with `paginate:`, rich filters and sorting, clean URLs and a `{% pagination %}` navigation tag; [archives](#grouping-and-archives) by tag, category, date, letter or any field with group navigation and overview pages, [lists and series navigation](#lists-and-series-navigation), [stable page numbers](#stable-page-numbers), pages defined in `_config.yml`, a built-in list when there is no layout, an accessible [Load more](#load-more-and-infinite-scroll) or infinite scroll, and [search-friendly](#search-friendly-page-metadata) titles, descriptions, canonical and prev / next links for every page; jekyll-paginate's and jekyll-paginate-v2's config, autopages included, keeps working.
+- 🛰️ [Sitemap](#24-sitemap) and `robots.txt`, a drop-in replacement for jekyll-sitemap that leaves out unpublished, `noindex`, redirect and duplicate pages, with extra URLs, git dates, hreflang alternates and a sitemap index for large sites.
 - ⚡ [Build cache and parallel processing](#%EF%B8%8F-configuration) for large sites.
 
 <!-- #endregion features -->
@@ -223,6 +224,11 @@ valued**. I would appreciate your support! _Thank you!_
     - [23.15 Data Attributes](#data-attributes)
     - [23.16 Search-Friendly Page Metadata](#search-friendly-page-metadata)
     - [23.17 Migrating from jekyll-paginate or jekyll-paginate-v2](#migrating-from-jekyll-paginate-or-jekyll-paginate-v2)
+  - [24. Sitemap](#24-sitemap)
+    - [24.1 Sitemap Options](#sitemap-options)
+    - [24.2 What the Sitemap Lists](#what-the-sitemap-lists)
+    - [24.3 Translations (hreflang)](#translations-hreflang)
+    - [24.4 Migrating from jekyll-sitemap](#migrating-from-jekyll-sitemap)
 - [Credits](#-credits)
 - [Contributing](#-contributing)
 - [License](#-license)
@@ -3507,6 +3513,131 @@ With `autopages:`:
 
 The deprecated `title_suffix` option is read as jekyll-paginate-v2 reads it:
 only when `title` is not set, which its default always is.
+
+### 24. Sitemap
+
+The sitemap processor writes `/sitemap.xml` and `/robots.txt`, as
+jekyll-sitemap does, for search engines to find every page of the site. It
+is not enabled by default: add `sitemap-processor` to the processors you use.
+
+```yml
+url: https://example.com # needed for absolute URLs, as with jekyll-sitemap
+jekyll-spaceship:
+  processors:
+    # ... the processors you use
+    - sitemap-processor
+```
+
+A site that has its own `sitemap.xml` or `robots.txt` (a page or a static
+file) keeps it. A page or document with `sitemap: false` in its front matter
+(or in `defaults:`) is left out.
+
+#### Sitemap options
+
+```yml
+jekyll-spaceship:
+  sitemap-processor:
+    robots: true    # write robots.txt, unless the site has one
+    lastmod: auto   # auto, git or false
+    include: []     # more URLs, and other sitemaps to reference
+```
+
+| Option | Default | |
+|:--- |:--- |:--- |
+| `robots` | `true` | Writes `/robots.txt` with a `Sitemap:` line, unless the site has its own. `false` writes none. |
+| `lastmod` | `auto` | `auto`: `last_modified_at`, else the item's own date (a post's, a dated document's, or a page's `date:`), else a static file's modification time. `git`: `last_modified_at`, else the date of the last commit of the item's source file, else as `auto`. `false`: no `<lastmod>`. |
+| `include` | `[]` | URLs to list too: absolute (`https://shop.example.com/`) or paths of the site (`/app/`). URLs ending with `.xml` or `.xml.gz` are other sitemaps: with any of them, `/sitemap.xml` becomes a sitemap index of the site's sitemap (`/sitemap-1.xml`) and those. |
+
+An unknown option or a bad value is named in a warning, which points to
+`_config.yml`, and the default is used.
+
+With `lastmod: git`, the dates of all files come from one `git log` per
+build, however many files the site has. A file that isn't committed falls
+back to `auto`, and so does the whole site outside a git repository or in a
+shallow clone, whose history would give every file the same date. CI
+checkouts are shallow by default: on GitHub Actions, fetch the whole
+history.
+
+```yml
+- uses: actions/checkout@v4
+  with:
+    fetch-depth: 0
+```
+
+#### What the sitemap lists
+
+In this order: the documents of every collection with `output: true` (posts
+included), the HTML pages, the HTML, XHTML and PDF static files, then the
+`include:` URLs. URLs are absolute when the site has a `url`, start with
+`baseurl`, end with `/` instead of `/index.html`, and are escaped as Jekyll
+escapes them.
+
+Left out:
+
+- the 404 page, feeds, styles, scripts, images and other files that are not
+  HTML or PDF;
+- what Jekyll doesn't publish: items with `published: false`, and items
+  dated in the future, pages included, unless the site sets
+  `unpublished: true` or `future: true`;
+- pages that ask not to be indexed: `noindex: true` or a `robots:` with
+  `noindex` in the front matter, or a `<meta name="robots">` with `noindex`
+  in the page's output (for example from its layout);
+- redirects: pages with `redirect_to:` (jekyll-redirect-from) and the pages
+  it makes;
+- pages whose `canonical_url` is another URL: they are copies of that page.
+
+Paginated pages, group pages and overview pages ([Pagination](#23-pagination))
+are listed at the canonical URLs their
+[search-friendly metadata](#search-friendly-page-metadata) gives them.
+Sitemaps are filled in once every page is rendered, so the pages of other
+plugins' generators are listed too.
+
+A sitemap holds at most 50,000 URLs. A larger site gets a sitemap index at
+`/sitemap.xml` and numbered sitemaps, `/sitemap-1.xml`, `/sitemap-2.xml`, and
+so on, each with the latest `<lastmod>` of its URLs.
+
+A `sitemap.xsl` in the site is linked as the sitemap's stylesheet.
+
+#### Translations (hreflang)
+
+Pages and documents that are translations of each other share a `ref:` (or
+`translation_key:`), and each has its `lang:`:
+
+```yml
+# en/about.md                # fr/about.md
+lang: en                     lang: fr
+ref: about                   ref: about
+```
+
+Each translation lists all of them, itself included, as
+`<xhtml:link rel="alternate" hreflang="..." href="..."/>`, for search
+engines to show the page in the reader's language. Translations that are
+left out (above) are not linked.
+
+#### Migrating from jekyll-sitemap
+
+Remove `jekyll-sitemap` from your Gemfile and from `plugins:` in
+`_config.yml`, and add `sitemap-processor` to the processors you use. The
+files are written to the same places, with the same URLs in the same order
+and the same `lastmod` values. While jekyll-sitemap is loaded, spaceship
+writes no sitemap and logs how to switch.
+
+Spaceship differs from jekyll-sitemap here:
+
+- Items Jekyll doesn't publish or write are left out: a document dated in
+  the future used to be listed at a URL that doesn't exist, and pages dated
+  in the future are left out too.
+- `noindex` pages, redirects and pages whose canonical URL is another page
+  are left out (above).
+- A page's own `date:` is its `lastmod` when it has no `last_modified_at`.
+- A document without a date has no `lastmod`; on Jekyll 4 it used to get
+  the time of the build, which changed on every build.
+- A static file of a collection is listed at the URL it is written to, not
+  at its source path (`/docs/file.pdf`, not `/_docs/file.pdf`).
+- New: `include:`, `robots: false`, `lastmod: git` and `false`, hreflang
+  alternates and the sitemap index above 50,000 URLs.
+
+`priority` and `changefreq` are not written: search engines ignore them.
 
 **GitHub Pages** builds sites in safe mode with its own list of plugins, so
 build with CI instead (see the [installation tip](#%EF%B8%8F-installation)).

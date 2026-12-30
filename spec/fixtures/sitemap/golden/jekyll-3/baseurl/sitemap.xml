@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.sitemaps.org/schemas/sitemap/0.9 http://www.sitemaps.org/schemas/sitemap/0.9/sitemap.xsd" xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<url>
+<loc>https://example.org/blog/2024/01/01/hello-world/</loc>
+<lastmod>2024-01-01T00:00:00+00:00</lastmod>
+</url>
+<url>
+<loc>https://example.org/blog/q&amp;a/</loc>
+<lastmod>2024-01-02T00:00:00+00:00</lastmod>
+</url>
+<url>
+<loc>https://example.org/blog/about/</loc>
+</url>
+<url>
+<loc>https://example.org/blog/caf%C3%A9/</loc>
+</url>
+<url>
+<loc>https://example.org/blog/</loc>
+</url>
+<url>
+<loc>https://example.org/blog/docs/manual.pdf</loc>
+<lastmod>2024-05-01T08:30:00+00:00</lastmod>
+</url>
+</urlset>
