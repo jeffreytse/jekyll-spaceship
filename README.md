@@ -130,6 +130,7 @@ Spaceship is a minimalistic, powerful and extremely customizable [Jekyll](https:
   - [9. Modifying Element Usage](#9-modifying-element-usage)
   - [10. Search Index Usage](#10-search-index-usage)
   - [11. GitHub Alerts Usage](#11-github-alerts-usage)
+  - [12. Link Check Usage](#12-link-check-usage)
 - [Credits](#credits)
 - [Contributing](#contributing)
 - [License](#license)
@@ -1686,6 +1687,67 @@ jekyll-spaceship:
       caution: Caution
 ```
 
+
+### 12. Link Check Usage
+
+Jekyll does not tell you when a link is broken. The link check processor
+looks at every page once the whole site is rendered and reports each link
+into your site that points nowhere: a page or file that doesn't exist, or a
+`#anchor` that no element on the target page has as its `id` (or as the
+`name` of an `<a>`). It is not enabled by default, since it reads every
+page: add `link-check-processor` to the processors you use.
+
+```yml
+jekyll-spaceship:
+  processors:
+    # ... the processors you use
+    - link-check-processor
+  link-check-processor:
+    fail: false    # true to stop the build after reporting, e.g. in CI
+    exclude: []    # regular expressions; links matching one are skipped
+    anchors: true  # false to skip checking #anchors
+    images: true   # false to skip img, source, video and audio sources
+```
+
+A broken link is reported as a warning with the file it is in:
+
+```
+Jekyll Spaceship: [LinkCheckProcessor] _posts/2024-01-01-hello.md: /docs/setup.html#install — no element with id "install"
+Jekyll Spaceship: [LinkCheckProcessor] about.md: /blog/team.html — no such page or file
+Jekyll Spaceship: [LinkCheckProcessor] index.md: /docs/setup.html — not under baseurl "/blog"
+Jekyll Spaceship: [LinkCheckProcessor] 3 broken links found
+```
+
+What is checked:
+
+- Links of `<a href>` and, unless `images: false`, sources of `<img>`,
+  `<source>`, `<video>` and `<audio>`.
+- Root-relative links (`/docs/`), relative links (`../setup.html`, resolved
+  against the page's url), anchors on the same page (`#install`), and
+  absolute links to your own site's `url` (`https://example.com/docs/`).
+- Paths are found the way `jekyll serve` and GitHub Pages serve them:
+  `/docs/` and `/docs` find `docs/index.html`, `/about` finds `about.html`.
+- With a `baseurl`, links must include it: `/docs/` is reported on a site
+  whose `baseurl` is `/blog`, since it would point outside the site.
+- Encoded links are decoded first, so `/my%20page.html#caf%C3%A9` finds
+  `my page.html` and the id `café`. `#top` is always fine, as browsers
+  scroll to the top for it.
+
+Links to other sites are never requested, and links with another scheme
+(`mailto:`, `tel:`, `javascript:`, `data:`) are skipped. Use `exclude` for
+links to files that something other than Jekyll puts in the site, or to
+anchors that a script adds in the browser:
+
+```yml
+jekyll-spaceship:
+  link-check-processor:
+    exclude:
+      - '^/api/'       # generated after the build
+      - '#comment-'    # added by the comments script
+```
+
+Pages that turn the plugin off in their front matter
+(`jekyll-spaceship: false`) are not checked, though links to them are.
 
 ## Credits
 
