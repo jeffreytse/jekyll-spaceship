@@ -6,11 +6,13 @@ module Jekyll::Spaceship
   # Pagination (see cores/paginate.rb). The pages are made by
   # Paginate::Generator while this processor is in the processors list;
   # it does nothing unless the site has pagination config. In pages, it
-  # adds the default styles of {% pagination %} where it is used.
+  # adds the default styles of {% pagination %} and of the built-in list
+  # (Paginate::Layouts) where they are used.
   class PaginateProcessor < Processor
     priority :lowest
 
     MARK = 'data-spaceship="pagination"'
+    LIST_MARK = Paginate::Layouts::MARK
 
     # Text contrast (WCAG), light on white: links and current page 5.2:1,
     # muted 6.1:1, links on hover 4.9:1; dark on its own background: links
@@ -20,6 +22,14 @@ module Jekyll::Spaceship
     DARK = { 'border' => '#3d444d', 'color' => '#4493f8', 'muted' => '#9198a1', 'hover' => '#151b23',
              'accent' => '#1158c7', 'on-accent' => '#fff' }.freeze
 
+    # The built-in list, light on white: text 15.8:1, links 5.2:1, muted
+    # 6.1:1; dark on its own background: text 16.0:1, links 6.1:1, muted
+    # 6.5:1
+    LIST_LIGHT = { 'text' => '#1f2328', 'link' => '#0969da', 'muted' => '#59636e', 'border' => '#d1d9e0',
+                   'background' => '#fff' }.freeze
+    LIST_DARK = { 'text' => '#e6edf3', 'link' => '#4493f8', 'muted' => '#9198a1', 'border' => '#3d444d',
+                  'background' => '#0d1117' }.freeze
+
     def self.config
       {
         # defaults of `paginate:` front matter (Paginate::Settings::DEFAULTS)
@@ -28,7 +38,9 @@ module Jekyll::Spaceship
         # false, or { dark: true } (dark) or { dark: auto } (as the system)
         'css' => true,
         # defaults of {% pagination %} (Paginate::Navigation::DEFAULTS)
-        'navigation' => {}
+        'navigation' => {},
+        # paginated pages without a source file (Paginate::ConfigPage)
+        'pages' => []
       }
     end
 
@@ -37,14 +49,18 @@ module Jekyll::Spaceship
     end
 
     def html_may_apply?(html)
-      config['css'] != false && html.include?(MARK)
+      config['css'] != false && (html.include?(MARK) || html.include?(LIST_MARK))
     end
 
     def on_handle_html_document(doc)
-      navs = (Html.body(doc) || doc).css("nav[#{MARK}]")
-      return if navs.empty?
+      body = Html.body(doc) || doc
+      navs = body.css("nav[#{MARK}]")
+      lists = body.css("[#{LIST_MARK}]")
+      return if navs.empty? && lists.empty?
 
-      self.handled = add_css(doc, navs.map { |nav| nav['class'].to_s.split.first }.compact.uniq)
+      dark = dark_mode
+      css = navs.map { |nav| nav['class'].to_s.split.first }.compact.uniq.map { |prefix| css(prefix, dark) }.join
+      self.handled = add_css(doc, css + (lists.empty? ? '' : list_css(dark)))
     end
 
     # Pages of one paginated page can have the same text: keep their
@@ -53,18 +69,22 @@ module Jekyll::Spaceship
       pager = page.respond_to?(:pager) ? page.pager : nil
       return unless pager.is_a?(Paginate::Pager)
 
-      items = Array(pager.posts).map { |item| item.respond_to?(:url) ? item.url : item.to_s }
-      "paginate:#{page.url}:#{pager.page}:#{Digest::SHA256.hexdigest(items.join("\0"))}"
+      parts = if pager.respond_to?(:cache_parts)
+                pager.cache_parts
+              else
+                Array(pager.posts).map { |item| item.respond_to?(:url) ? item.url : item.to_s }
+              end
+      "paginate:#{page.url}:#{pager.page}:#{Digest::SHA256.hexdigest(parts.join("\0"))}"
     end
 
     private
 
     # Before the site's own styles, so they can override these
-    def add_css(doc, prefixes)
+    def add_css(doc, css)
       head = doc.at('head')
       return false if head.nil? || head.at("style[#{MARK}]")
 
-      style = doc.create_element('style', prefixes.map { |prefix| css(prefix, dark_mode) }.join)
+      style = doc.create_element('style', css)
       style['data-spaceship'] = 'pagination'
       first = head.at('link[rel~="stylesheet"], style')
       first ? first.add_previous_sibling(style) : head.add_child(style)
@@ -100,6 +120,34 @@ module Jekyll::Spaceship
         "border-color:var(--#{p}-accent);color:var(--#{p}-on-accent)}" \
         ".#{p}-disabled{color:var(--#{p}-muted);border-style:dashed}" \
         "@media (forced-colors:active){.#{p}-current{border:2px solid Highlight}.#{p}-gap>span{border-color:Canvas}}"
+    end
+
+    # The built-in list, and the built-in page (:root.spaceship-page):
+    # light unless dark is asked for, then on its own background; links
+    # at least 44px tall
+    def list_css(dark)
+      vars = ->(values) { values.map { |name, value| "--spaceship-list-#{name}:#{value};" }.join }
+      dark_rule = ":root.spaceship-page,.spaceship-list{#{vars.call(LIST_DARK)}}:root.spaceship-page{color-scheme:dark}" \
+                  '.spaceship-list{background:var(--spaceship-list-background);color:var(--spaceship-list-text);' \
+                  'padding:.5rem 1rem;border-radius:.5em}'
+      dark_css = { on: dark_rule, auto: "@media (prefers-color-scheme:dark){#{dark_rule}}" }.fetch(dark, '')
+      ":root.spaceship-page,.spaceship-list{#{vars.call(LIST_LIGHT).chomp(';')}}#{dark_css}" \
+        ':root.spaceship-page{background:var(--spaceship-list-background);color:var(--spaceship-list-text);' \
+        'font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.5}' \
+        '.spaceship-page body{max-width:46rem;margin:0 auto;padding:2rem 1rem}' \
+        '.spaceship-list a{color:var(--spaceship-list-link)}' \
+        '.spaceship-list a:focus-visible{outline:2px solid var(--spaceship-list-link);outline-offset:2px}' \
+        '.spaceship-list-items,.spaceship-list-groups{list-style:none;margin:1rem 0;padding:0}' \
+        '.spaceship-list-item{padding:.75rem 0;border-bottom:1px solid var(--spaceship-list-border)}' \
+        '.spaceship-list-item-title{font-size:1.25em;margin:0}' \
+        '.spaceship-list-item-title a,.spaceship-list-group a{display:inline-flex;align-items:center;min-height:2.75rem}' \
+        '.spaceship-list-date{display:block;color:var(--spaceship-list-muted);font-size:.875em}' \
+        '.spaceship-list-excerpt>:last-child{margin-bottom:0}' \
+        '.spaceship-list-group{display:flex;justify-content:space-between;align-items:center;gap:1rem;' \
+        'border-bottom:1px solid var(--spaceship-list-border)}' \
+        '.spaceship-list-count{color:var(--spaceship-list-muted);font-variant-numeric:tabular-nums}' \
+        '.spaceship-list-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);' \
+        'clip-path:inset(50%);white-space:nowrap}'
     end
   end
 end

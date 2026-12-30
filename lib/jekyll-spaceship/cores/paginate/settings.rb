@@ -13,6 +13,10 @@ module Jekyll::Spaceship
     #     sort: [-pinned, -date]         # see Order
     #     permalink: page/:num           # later pages, relative to the page
     #     title: ":title - page :num"    # titles of later pages
+    #     group: tags                    # a page set per tag (Groups)
+    #     overview: true                 # the page lists the groups
+    #     formats: [html, json]          # also a JSON file per page (Formats)
+    #     fields: [url, title]           # the fields of items in JSON
     #
     # `defaults:` in the processor config (jekyll-spaceship:
     # paginate-processor: defaults:) gives the site defaults, checked once
@@ -27,12 +31,17 @@ module Jekyll::Spaceship
         'permalink' => 'page/:num',
         'title' => ':title - page :num',
         'offset' => 0,
-        'limit' => 0
+        'limit' => 0,
+        'group' => nil,
+        'overview' => false,
+        'formats' => ['html'],
+        'fields' => Formats::FIELDS
       }.freeze
 
       KEYS = DEFAULTS.keys.freeze
 
-      attr_reader :errors, :items, :per_page, :where, :order, :permalink, :title, :offset, :limit
+      attr_reader :errors, :items, :per_page, :where, :order, :permalink, :title, :offset, :limit,
+                  :levels, :overview, :formats, :fields
 
       # A page's `paginate:` front matter uses the new config: a
       # collection name, a map, or true
@@ -99,6 +108,33 @@ module Jekyll::Spaceship
         @title = text(config, 'title') { nil }
         @offset = count(config, 'offset')
         @limit = count(config, 'limit')
+        read_groups(config)
+      end
+
+      def read_groups(config)
+        specs = config['group']
+        specs = [specs] unless specs.nil? || specs.is_a?(Array)
+        @levels = Array(specs).map { |spec| Groups::Level.new(spec) }
+        @levels.each { |level| level.errors.each { |error| @errors << "group: #{error}" } }
+        @levels = @levels.select(&:valid?)
+        @overview = config['overview']
+        unless [true, false].include?(@overview)
+          @errors << "overview must be true or false, not #{@overview.inspect}"
+          @overview = false
+        end
+        @formats, errors = Formats.parse(config['formats'])
+        @errors.concat(errors)
+        @fields = fields_of(config['fields'])
+      end
+
+      def fields_of(value)
+        names = value.is_a?(String) ? value.split(',') : value
+        if names.is_a?(Array) && names.all? { |n| n.is_a?(String) }
+          names = names.map(&:strip).reject(&:empty?)
+          return names unless names.empty?
+        end
+        @errors << "fields must be a field name or a list of them, not #{value.inspect}"
+        Formats::FIELDS
       end
 
       def items_of(value)

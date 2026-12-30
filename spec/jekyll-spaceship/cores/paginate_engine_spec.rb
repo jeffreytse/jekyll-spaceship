@@ -254,6 +254,24 @@ RSpec.describe 'pagination engine' do
       expect([s.per_page, s.items, s.permalink, s.offset, s.limit]).to eq([[10], ['posts'], 'page/:num', 0, 0])
     end
 
+    it 'reads group levels, overview, formats and fields, off by default' do
+      s = settings('posts')
+      expect([s.levels, s.overview, s.formats, s.fields]).to eq([[], false, ['html'], %w[url title date excerpt]])
+      s = settings({ 'group' => ['category', { 'on' => 'date', 'by' => 'year' }], 'overview' => true,
+                     'formats' => %w[html json], 'fields' => 'url, tags' })
+      expect(s.errors).to eq([])
+      expect(s.levels.map { |l| [l.field, l.by] }).to eq([['category', nil], %w[date year]])
+      expect([s.overview, s.formats, s.fields]).to eq([true, %w[html json], %w[url tags]])
+    end
+
+    it 'names bad group, overview and formats values, leaving them out' do
+      s = settings({ 'group' => [{ 'by' => 'year' }, 'tags'], 'overview' => 'yes', 'formats' => 'xml' })
+      expect(s.errors).to eq(['group: group needs a field name in on:, not nil',
+                              'overview must be true or false, not "yes"',
+                              'formats: unknown format `xml` is ignored'])
+      expect([s.levels.map(&:field), s.overview, s.formats]).to eq([['tags'], false, ['html']])
+    end
+
     it "names only the page's own bad values; the site defaults are checked once (Settings.check)" do
       s = settings({ 'items' => 'posts' }, { 'per_page' => 'lots', 'sort' => 7 })
       expect(s.errors).to eq([])

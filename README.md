@@ -143,7 +143,7 @@ valued**. I would appreciate your support! _Thank you!_
 - 🗺️ [Maps and 3D models](#20-maps-and-3d-models) from GeoJSON, TopoJSON and STL blocks.
 - ⌨️ [Keyboard keys](#21-keyboard-keys) such as `++ctrl+alt+del++`.
 - 📝 [Wiki links](#22-wiki-links) such as `[[Page Name]]` and `![[image.png]]`, as Obsidian writes them.
-- 📄 [Pagination](#23-pagination) of posts and collections on any page with `paginate:`, rich filters and sorting, clean URLs and a `{% pagination %}` navigation tag; jekyll-paginate's and jekyll-paginate-v2's config keeps working.
+- 📄 [Pagination](#23-pagination) of posts and collections on any page with `paginate:`, rich filters and sorting, clean URLs and a `{% pagination %}` navigation tag; [archives](#grouping-and-archives) by tag, category, date, letter or any field with group navigation and overview pages, pages defined in `_config.yml`, a built-in list when there is no layout, and JSON output; jekyll-paginate's and jekyll-paginate-v2's config keeps working.
 - ⚡ [Build cache and parallel processing](#%EF%B8%8F-configuration) for large sites.
 
 <!-- #endregion features -->
@@ -212,7 +212,13 @@ valued**. I would appreciate your support! _Thank you!_
     - [23.4 `sort`](#sort)
     - [23.5 The `paginator` Object](#the-paginator-object)
     - [23.6 The `{% pagination %}` Tag](#the--pagination--tag)
-    - [23.7 Migrating from jekyll-paginate or jekyll-paginate-v2](#migrating-from-jekyll-paginate-or-jekyll-paginate-v2)
+    - [23.7 Grouping and Archives](#grouping-and-archives)
+    - [23.8 Group Navigation](#group-navigation)
+    - [23.9 Overview Pages](#overview-pages)
+    - [23.10 Pages Defined in Config](#pages-defined-in-config)
+    - [23.11 Pages Without Layout Files](#pages-without-layout-files)
+    - [23.12 JSON Output](#json-output)
+    - [23.13 Migrating from jekyll-paginate or jekyll-paginate-v2](#migrating-from-jekyll-paginate-or-jekyll-paginate-v2)
 - [Credits](#-credits)
 - [Contributing](#-contributing)
 - [License](#-license)
@@ -2517,6 +2523,10 @@ Placeholders are filled in once, all of them: `p/:num/:num` gives `p/2/2`,
 and a page titled `Season :num` keeps `:num` in its title.
 | `offset` | `0` | Items to skip at the start of the list. |
 | `limit` | `0` | Most pages to make (0: all). |
+| `group` | | Split the list into groups, each with its own pages ([grouping](#grouping-and-archives)). |
+| `overview` | `false` | With `group`, the page lists its groups instead of its items ([overview pages](#overview-pages)). |
+| `formats` | `[html]` | `[html, json]` also writes a JSON file per page ([JSON output](#json-output)). |
+| `fields` | `[url, title, date, excerpt]` | The item fields in JSON files. |
 
 **Site defaults** go in the processor config, next to its `navigation:` and
 `css:` options; a page's own options override them:
@@ -2635,6 +2645,8 @@ them first. `reverse: true` turns every field around.
 | `url` | This page's URL. |
 | `first`, `previous`, `next`, `last` | `{ num, url }` of that page, or `nil` (no previous page on page 1, no next on the last). |
 | `pages` | Every page: `{ num, url, current }`, made as it is read: a `for` loop with `offset` and `limit` costs only the pages shown. |
+| `group` | On a group page, its group: `{ name, slug, url, count, level, previous, next, first, last }` ([group navigation](#group-navigation)); else `nil`. |
+| `groups` | On a group page, its group and those above it, one per level, from the first; else `[]`. |
 
 **Every URL leaves out the `baseurl`**, as `page.url` and `post.url` do: pipe
 it through `relative_url` (or `absolute_url`).
@@ -2739,6 +2751,221 @@ mode; every link is at least 2.75em (44px at 16px) tall and wide.
 | `{ dark: auto }` | Light or dark, as the reader's system prefers (`prefers-color-scheme`). |
 | `false` | None. |
 
+#### Grouping and archives
+
+`group:` splits a paginated list by a front matter field. Every group gets
+its own pages, paginated like the list (same `per_page`, `sort` and later
+page URLs), and the page itself still lists every item. One concept covers
+tag, category, date, A–Z and author archives:
+
+```yml
+paginate:
+  group: tags                              # /tags/ruby/, /tags/go/, ...
+```
+
+```yml
+paginate:
+  group: [category, subcategory]           # /category/books/, /category/books/fiction/
+```
+
+```yml
+paginate:
+  group: [{ on: date, by: year }, { on: date, by: month }]   # /2024/, /2024/05/
+```
+
+```yml
+paginate:
+  group: { on: title, by: letter, other: "0-9" }             # /a/, /b/, ..., /0-9/
+  sort: title
+```
+
+```yml
+paginate:
+  group: { on: author.name, permalink: "/authors/:group/", title: "Posts by :name" }
+```
+
+`group:` is a field name, a map, or a list of them for nested levels. The
+map's options:
+
+| Option | Default | Meaning |
+|:--- |:--- |:--- |
+| `on` | | The field, any case; nested fields with dots (`author.name`). `category` reads `categories` and `tag` reads `tags`, as in [`where`](#where) (the URL folder keeps the name you wrote). |
+| `by` | | `year`, `month` or `day` to group dates, `letter` to group by first letter. |
+| `other` | `0-9` | With `by: letter`, the group of values that don't start with a letter. |
+| `where` | | Only groups whose value matches: a value, a list, `/regex/` or a map of operators, as in [`where`](#where) (`where: { none: [draft] }`). |
+| `sort` | `name` (dates: `-name`) | Group order: `name`, `-name`, `count`, `-count`, or `none` (first seen). Names sort in natural, accent-aware order; dates newest first. |
+| `permalink` | see below | URL of the group's first page. |
+| `title` | `:name - :title` | Title of the group's first page. |
+| `layout` | the page's | Layout of the group's pages. |
+| `slugify` | `default` | Jekyll's slugify mode for the group's slug (`raw`, `default`, `pretty`, `ascii`, `latin`, `none`), or `{ mode: ascii, cased: true }`. |
+
+**Values:** a list field puts the item in a group per value. Values are
+trimmed and compared ignoring case (and Unicode forms), and the group is
+named as the value was first written, in the collection's order (oldest
+first), so new posts don't rename groups. Items without the field, and
+groups whose items are all hidden (`hidden: true`, unpublished, future),
+get no page.
+
+**Placeholders** in `permalink` and `title`: `:group` is the group's slug,
+`:name` its name as written, `:group1`, `:name1`, `:group2`, ... those of
+the group at that level (for nested groups), and in `title` only, `:title`
+is the title of the page above (the paginated page's, or the parent
+group's). Each placeholder is replaced wherever it appears.
+
+**URLs:** a relative `permalink` is relative to the page above (the
+paginated page for the first level, the parent group for the next), an
+absolute one starts with `/`. By default the first level is in a folder
+named after the field, under the page (`/blog/tags/ruby/`), unless the
+page's URL already ends with it (a `/tags/` page gives `/tags/ruby/`).
+Deeper levels nest in their parent (`/category/books/fiction/`), date groups
+go under the page by date (`/2024/`, `/2024/05/`, `/2024/05/03/`) and letter
+groups under the page (`/a/`). URLs end in the site's `permalink` style, and
+later pages nest under each group's first page (`/tags/ruby/page/2/`).
+
+**Slugs** are readable: Jekyll's `default` slugify mode keeps Unicode
+letters and lower-cases the rest (`machine learning`: `machine-learning`,
+`Paixão`: `paixão`, `中文`: `中文`). URLs are escaped as Jekyll escapes them
+(`/tags/%E4%B8%AD%E6%96%87/`) and the files are written where they say
+(`tags/中文/index.html`). Values that give the same slug, such as `C++` and
+`C#`, are never merged and never overwrite each other: in first-seen order,
+the first gets the slug (`c`) and the next ones `c-2`, `c-3`, and the build
+logs one warning naming them. A value with nothing left to slug keeps its
+characters (`+++`).
+
+A group page is a copy of the paginated page at the group's URL, with the
+group's title, layout and items. Two pages written to the same file stop
+the build with an error, as for any paginated page.
+
+#### Group navigation
+
+On a group page, `paginator.group` is the current group:
+
+| Field | Value |
+|:--- |:--- |
+| `name`, `slug` | Its name as written, and its slug. |
+| `url` | Its first page (without the `baseurl`). |
+| `count` | Its items. |
+| `level` | Its level, from 1. |
+| `previous`, `next`, `first`, `last` | The group before and after it (or `nil`), and the first and last, among the groups of its parent: `{ name, slug, url, count, level }`. |
+
+`paginator.groups` has one such entry per level, from the first to the
+current one, for breadcrumbs. Both are `nil` and `[]` elsewhere.
+
+```liquid
+{% assign g = paginator.group %}
+<nav>
+  {% if g.previous %}<a href="{{ g.previous.url | relative_url }}">← {{ g.previous.name }}</a>{% endif %}
+  <strong>{{ g.name }} ({{ g.count }})</strong>
+  {% if g.next %}<a href="{{ g.next.url | relative_url }}">{{ g.next.name }} →</a>{% endif %}
+</nav>
+```
+
+#### Overview pages
+
+With `overview: true`, the paginated page lists its groups instead of its
+items, paginated the same way. Each of `paginator.items` is
+`{ name, slug, url, count }`; with nested groups, every group above the last
+level lists its child groups too (`/category/books/` lists its
+subcategories). It is opt-in per page; without it, the page lists every
+item and the group pages are made alongside it.
+
+```yml
+---
+title: Tags
+paginate: { group: tags, overview: true, per_page: 50 }
+---
+```
+
+```liquid
+<ul>
+{% for tag in paginator.items %}
+  <li><a href="{{ tag.url | relative_url }}">{{ tag.name }}</a> ({{ tag.count }})</li>
+{% endfor %}
+</ul>
+```
+
+#### Pages defined in config
+
+A paginated page can be declared in `_config.yml`, without a source file:
+
+```yml
+jekyll-spaceship:
+  paginate-processor:
+    pages:
+      - permalink: /tags/
+        title: Tags
+        content: "<p>Every tag on this site.</p>"   # optional, Liquid and HTML
+        paginate: { group: tags, overview: true }
+      - permalink: /archive/
+        title: Archive
+        layout: archive
+        paginate: { group: [{ on: date, by: year }], per_page: 20 }
+```
+
+Every key but `content` is the page's front matter (`paginate:` is `true`
+when not given), and the site's front matter defaults apply to it by its
+path (`tags/index.html`). Such pages are paginated exactly like pages with
+`paginate:` front matter, and the build stops with an error if one would
+overwrite another file.
+
+#### Pages without layout files
+
+Pages defined in config, and group pages, show their items with a built-in
+list when there is no layout to do it:
+
+- a layout that exists, the site's or the theme's, is always used;
+- when no layout is given, the site's `default` layout shows the page's
+  content followed by the built-in list;
+- when the layout asked for doesn't exist, or none is given and there is no
+  `default` layout, a built-in page shows them.
+
+The list is accessible markup: a `<section>` with the page title as its
+heading, an `<ol>` of the items (linked title, `<time datetime>`, excerpt),
+or of the groups with their counts on overview pages, then
+`{% pagination %}`. Its small default styles follow the navigation's
+[`css` setting](#the--pagination--tag): light by default (text contrast
+4.5:1 and more, links at least 44px tall), dark on its own background with
+`css: { dark: true }`, as the reader's system prefers with
+`css: { dark: auto }`, and none with `css: false`.
+
+#### JSON output
+
+```yml
+paginate:
+  group: tags
+  formats: [html, json]
+  fields: [url, title, date, excerpt, tags]      # the default: url, title, date, excerpt
+```
+
+Every paginated page, group page and overview page then gets a JSON file
+next to it: `index.json` in the page's folder for a URL ending with `/`
+(`/blog/page/2/` → `/blog/page/2/index.json`), else the page's URL with
+`.json` for its extension (`/blog/page/2.html` → `/blog/page/2.json`). For
+"Load more" or infinite scroll, follow `pagination.next.json`:
+
+```json
+{
+  "items": [
+    { "url": "/2024/05/03/hello/", "title": "Hello", "date": "2024-05-03T10:00:00+02:00", "excerpt": "<p>Hi.</p>" }
+  ],
+  "pagination": {
+    "page": 2, "total_pages": 3, "total_items": 25, "url": "/tags/ruby/page/2/",
+    "previous": { "num": 1, "url": "/tags/ruby/", "json": "/tags/ruby/index.json" },
+    "next": { "num": 3, "url": "/tags/ruby/page/3/", "json": "/tags/ruby/page/3/index.json" }
+  },
+  "group": { "name": "Ruby", "slug": "ruby", "url": "/tags/ruby/", "count": 25, "level": 1, "previous": null, "next": null, "first": null, "last": null },
+  "groups": [
+    { "name": "Ruby", "slug": "ruby", "url": "/tags/ruby/", "count": 25, "level": 1, "previous": null, "next": null, "first": null, "last": null }
+  ]
+}
+```
+
+Keys come in this order; `fields` are front matter fields (dotted for nested
+ones) plus `url` and `excerpt` (HTML); dates are ISO 8601; URLs leave out the
+`baseurl`. `group` and `groups` are there on group pages only, as
+[`paginator.group`](#group-navigation) has them; on overview pages the items
+are the groups (`{ name, slug, url, count }`). JSON is off by default.
+
 #### Migrating from jekyll-paginate or jekyll-paginate-v2
 
 **Their config still works.** Remove the gem from your `Gemfile` and from
@@ -2765,6 +2992,28 @@ To move to the new config, replace the old options with their equivalents:
 | `indexpage`, `extension` | the page's own URL and the site's permalink style |
 | `paginator.previous_page_path` | `paginator.previous.url` (the old name still works) |
 | `paginator.posts`, `total_posts` | `paginator.items`, `total_items` (the old names still work) |
+
+**jekyll-paginate-v2's `autopages:`** (_planned: translated automatically in
+a later release_; until then, write the grouping config yourself). Each
+enabled kind is a [page defined in config](#pages-defined-in-config)
+grouping the items by that field:
+
+| `autopages:` | Grouping config |
+|:--- |:--- |
+| `tags: { enabled: true, layouts: [autopage_tags.html] }` | under `jekyll-spaceship: paginate-processor:`, `pages: [{ permalink: /tag/, paginate: { group: { on: tags, permalink: "/tag/:group/", layout: autopage_tags } } }]` |
+| `categories: { enabled: true }` | `group: { on: categories, permalink: "/category/:group/" }` |
+| `collections: { enabled: true }` | `group: { on: collection, permalink: "/collection/:group/" }` with `items: all` |
+| `permalink: /tag/:tag` (`:cat`, `:coll`) | `permalink: "/tag/:group/"` |
+| `title: 'Posts tagged with :tag'` | `title: "Posts tagged with :name"` (the name as written, not its slug) |
+| `slugify: { mode: ascii, cased: true }` | `slugify: { mode: ascii, cased: true }` |
+| `pagination:` front matter of the autopage layout | the page's `paginate:` options (`per_page`, `sort`) |
+
+The page that declares the grouping (`/tag/`) is written too, and can list
+the tags with `overview: true`; jekyll-paginate-v2 writes no such page.
+Unlike jekyll-paginate-v2, a tag whose posts are all hidden gets no page, a
+kind without its layout uses the [built-in list](#pages-without-layout-files),
+titles use the name as written, URLs are escaped, and values with the same
+slug get unique URLs.
 
 **jekyll-paginate's config** paginates your `index.html` (the one deepest in
 the folders of `paginate_path`):

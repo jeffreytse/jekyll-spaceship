@@ -12,18 +12,39 @@ module Jekyll::Spaceship
     # whose config is used (V1, V2); Canonical is the opt-in
     # `canonical_urls` instead.
     module Urls
-      PLACEHOLDER = /:(num|max|title)/
+      PLACEHOLDER = /:(num|max|title|group\d*|name\d*)/
 
-      # The pattern with every :num, :max (when total is given) and :title
-      # (when title is given) filled in, in one pass: a title that has
-      # `:num` in it keeps it.
-      def self.format(pattern, num, total = nil, title: nil)
+      # The pattern with every :num, :max (when total is given), :title
+      # (when title is given) and, with a group (Groups::Group), :group and
+      # :name (its slug and name) and :group1, :name1, ... (those of the
+      # group at that level) filled in, in one pass: a title or a name that
+      # has `:num` in it keeps it.
+      def self.format(pattern, num, total = nil, title: nil, group: nil)
         values = { 'num' => num, 'max' => total, 'title' => title }
         pattern.to_s.gsub(PLACEHOLDER) do |match|
-          value = values[Regexp.last_match(1)]
+          key = Regexp.last_match(1)
+          value = values.key?(key) ? values[key] : group_value(group, key)
           value.nil? ? match : value.to_s
         end
       end
+
+      def self.group_value(group, key)
+        return nil if group.nil?
+
+        kind, level = key.match(/\A(group|name)(\d*)\z/).captures
+        target = level.empty? ? group : group.path[level.to_i - 1]
+        return nil if target.nil? || level == '0'
+
+        kind == 'group' ? target.slug : target.name
+      end
+
+      # The folder of a page's URL: /blog/ for /blog/, /blog/index.html
+      # and /blog.html
+      def self.base(url)
+        url.end_with?('/') ? url : url.sub(%r{/index\.[^/.]*\z}, '/').sub(%r{\.[^/.]*\z}, '')
+      end
+
+      private_class_method :group_value
 
       def self.leading_slash(path)
         path.start_with?('/') ? path : "/#{path}"
@@ -128,7 +149,7 @@ module Jekyll::Spaceship
         def initialize(url, pattern, permalink, total = nil)
           @url = url
           @total = total
-          base = url.end_with?('/') ? url : url.sub(%r{/index\.[^/.]*\z}, '/').sub(%r{\.[^/.]*\z}, '')
+          base = Urls.base(url)
           later = pattern.start_with?('/') ? pattern : File.join(Urls.trailing_slash(base), pattern)
           @pattern = Nested.ending(later.squeeze('/'), permalink)
         end
