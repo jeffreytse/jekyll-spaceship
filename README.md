@@ -143,7 +143,7 @@ valued**. I would appreciate your support! _Thank you!_
 - 🗺️ [Maps and 3D models](#20-maps-and-3d-models) from GeoJSON, TopoJSON and STL blocks.
 - ⌨️ [Keyboard keys](#21-keyboard-keys) such as `++ctrl+alt+del++`.
 - 📝 [Wiki links](#22-wiki-links) such as `[[Page Name]]` and `![[image.png]]`, as Obsidian writes them.
-- 📄 [Pagination](#23-pagination) of posts and collections on any page with `paginate:`, rich filters and sorting, clean URLs and a `{% pagination %}` navigation tag; [archives](#grouping-and-archives) by tag, category, date, letter or any field with group navigation and overview pages, pages defined in `_config.yml`, a built-in list when there is no layout, and JSON output; jekyll-paginate's and jekyll-paginate-v2's config keeps working.
+- 📄 [Pagination](#23-pagination) of posts and collections on any page with `paginate:`, rich filters and sorting, clean URLs and a `{% pagination %}` navigation tag; [archives](#grouping-and-archives) by tag, category, date, letter or any field with group navigation and overview pages, [neighbours within a list](#neighbours-within-a-list) for series navigation, pages defined in `_config.yml`, a built-in list when there is no layout, and JSON output; jekyll-paginate's and jekyll-paginate-v2's config keeps working.
 - ⚡ [Build cache and parallel processing](#%EF%B8%8F-configuration) for large sites.
 
 <!-- #endregion features -->
@@ -214,11 +214,12 @@ valued**. I would appreciate your support! _Thank you!_
     - [23.6 The `{% pagination %}` Tag](#the--pagination--tag)
     - [23.7 Grouping and Archives](#grouping-and-archives)
     - [23.8 Group Navigation](#group-navigation)
-    - [23.9 Overview Pages](#overview-pages)
-    - [23.10 Pages Defined in Config](#pages-defined-in-config)
-    - [23.11 Pages Without Layout Files](#pages-without-layout-files)
-    - [23.12 JSON Output](#json-output)
-    - [23.13 Migrating from jekyll-paginate or jekyll-paginate-v2](#migrating-from-jekyll-paginate-or-jekyll-paginate-v2)
+    - [23.9 Neighbours Within a List](#neighbours-within-a-list)
+    - [23.10 Overview Pages](#overview-pages)
+    - [23.11 Pages Defined in Config](#pages-defined-in-config)
+    - [23.12 Pages Without Layout Files](#pages-without-layout-files)
+    - [23.13 JSON Output](#json-output)
+    - [23.14 Migrating from jekyll-paginate or jekyll-paginate-v2](#migrating-from-jekyll-paginate-or-jekyll-paginate-v2)
 - [Credits](#-credits)
 - [Contributing](#-contributing)
 - [License](#-license)
@@ -2527,6 +2528,7 @@ and a page titled `Season :num` keeps `:num` in its title.
 | `overview` | `false` | With `group`, the page lists its groups instead of its items ([overview pages](#overview-pages)). |
 | `formats` | `[html]` | `[html, json]` also writes a JSON file per page ([JSON output](#json-output)). |
 | `fields` | `[url, title, date, excerpt]` | The item fields in JSON files. |
+| `neighbours` | `false` | `true` or a list name: each item gets its place in the list and its groups' lists ([neighbours](#neighbours-within-a-list)). |
 
 **Site defaults** go in the processor config, next to its `navigation:` and
 `css:` options; a page's own options override them:
@@ -2859,6 +2861,98 @@ current one, for breadcrumbs. Both are `nil` and `[]` elsewhere.
   {% if g.next %}<a href="{{ g.next.url | relative_url }}">{{ g.next.name }} →</a>{% endif %}
 </nav>
 ```
+
+#### Neighbours within a list
+
+Jekyll's `page.previous` and `page.next` step through every post by date.
+For "next in this series", "next in Ruby" or "Part 2 of 5", give a paginated
+page `neighbours: true`: each of its items then knows its place in the list,
+and in the list of each of its groups.
+
+```yml
+---
+title: Rails Guide
+paginate:
+  where: { series: rails-guide }
+  sort: date                     # part 1 first
+  neighbours: true               # or a name: neighbours: rails
+---
+```
+
+Each item gets `page.lists`, a map of its lists by name:
+
+| Field | Value |
+|:--- |:--- |
+| `name` | The list's name. |
+| `title` | The page's title, or the group's name. |
+| `url` | The list's first page (without the `baseurl`). |
+| `index`, `total` | The item's place, from 1, and the list's size. |
+| `previous`, `next` | The items before and after it in the list's order, as on its pages: `{ title, url }`, or `nil` at the ends. |
+| `first`, `last` | The first and last items: `{ title, url }`. |
+
+A list is named after the page's last URL part (`rails-guide` for
+`/rails-guide/` or `/rails-guide.html`, `index` for the site's root), or
+`neighbours: <name>`. A group's list is named after its slug, with the slugs
+of the levels above for nested groups (`ruby`, `books/fiction`, `2024/05`),
+after the name given (`neighbours: tag` gives `tag/ruby`). The page's own
+list is there too, unless it is an overview. Two lists with the same name
+are a warning: the first keeps it. An item whose front matter has `lists:`
+keeps it, with a warning.
+
+An item can be in several lists, so pick the one to show by name:
+
+```liquid
+{% assign part = page.lists.rails-guide %}
+{% if part %}
+  <p>Part {{ part.index }} of {{ part.total }} in <a href="{{ part.url | relative_url }}">{{ part.title }}</a></p>
+  {% if part.next %}<a href="{{ part.next.url | relative_url }}">Next: {{ part.next.title }}</a>{% endif %}
+{% endif %}
+```
+
+Or let `{% list_nav %}` render it: `{% list_nav rails-guide %}` (a list
+name, quoted or not, or a Liquid value such as `page.series`), or
+`{% list_nav %}` for an item in one list only. It renders nothing for an item
+outside the list.
+
+```html
+<nav class="list-nav" aria-label="Rails Guide" data-spaceship="list-nav">
+  <p class="list-nav-position">Part 2 of 3 in <a href="/rails-guide/">Rails Guide</a></p>
+  <ul class="list-nav-list">
+    <li class="list-nav-item list-nav-previous"><a class="list-nav-link" href="/2024/01/01/setup/" rel="prev"><span class="list-nav-label">Previous</span> <span class="list-nav-title">Setup</span></a></li>
+    <li class="list-nav-item list-nav-next"><a class="list-nav-link" href="/2024/01/03/views/" rel="next"><span class="list-nav-label">Next</span> <span class="list-nav-title">Views</span></a></li>
+  </ul>
+</nav>
+```
+
+| Option | Default | Meaning |
+|:--- |:--- |:--- |
+| `class` | `list-nav` | Class of the `nav`, and prefix of its parts' classes. |
+| `label` | `:title` | The `aria-label` (`:title`: the list's title). |
+| `position` | `Part :index of :total in :title` | The position text; `:title` links to the list. |
+| `previous`, `next` | `Previous`, `Next` | Labels of the links. |
+
+Options are taken from the tag's arguments
+(`{% list_nav rails-guide, previous: "Back" %}`), then from `list_nav:` in
+`_data/pagination.yml`, for every language or per `lang`:
+
+```yml
+# _data/pagination.yml
+fr:
+  list_nav:
+    position: "Partie :index sur :total de :title"
+    previous: Précédent
+    next: Suivant
+```
+
+Its default styles follow the navigation's [`css` setting](#the--pagination--tag):
+light by default, dark with `css: { dark: true }` or `{ dark: auto }`, none
+with `css: false`, with the same colours (text contrast of at least 4.5:1)
+and links at least 44px tall.
+
+The places are given before any page renders, so list pages can read
+`item.lists` too, and they are worked out again on every build (and on every
+`jekyll serve` rebuild): adding a post to a series updates the items around
+it, and the build cache renders them again.
 
 #### Overview pages
 
