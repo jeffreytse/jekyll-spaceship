@@ -42,6 +42,68 @@ RSpec.describe Jekyll::Spaceship::Config do
     end
   end
 
+  describe '.processors' do
+    let(:defaults) { described_class::DEFAULT_CONFIG['processors'] }
+
+    it 'expands `defaults` into the default processors, in place' do
+      expect(described_class.processors(%w[defaults sitemap-processor]))
+        .to eq(defaults + ['sitemap-processor'])
+      expect(described_class.processors(%w[search-processor defaults]))
+        .to eq(['search-processor'] + defaults)
+    end
+
+    it 'keeps a list without `defaults` as it is' do
+      expect(described_class.processors(%w[table-processor emoji-processor]))
+        .to eq(%w[table-processor emoji-processor])
+    end
+
+    it 'lists a processor once, however it is named' do
+      expect(described_class.processors(%w[defaults table-processor Table seo-processor seo]))
+        .to eq(defaults + ['seo-processor'])
+    end
+
+    it 'treats a missing list as the defaults' do
+      expect(described_class.processors(nil)).to eq(defaults)
+    end
+  end
+
+  describe '.sections' do
+    it 'reads a processor\'s settings under its short name' do
+      config = described_class.sections('sitemap' => { 'split' => 'sections' })
+      expect(config).to eq('sitemap-processor' => { 'split' => 'sections' })
+    end
+
+    it 'keeps settings under the full name' do
+      config = described_class.sections('sitemap-processor' => { 'split' => 'sections' })
+      expect(config).to eq('sitemap-processor' => { 'split' => 'sections' })
+    end
+
+    it 'merges both names once, the short one winning, and warns' do
+      expect(Jekyll.logger).to receive(:warn)
+        .with('Jekyll Spaceship:', /both `feed` and `feed-processor` in _config.yml/).once
+      config = described_class.sections(
+        'feed-processor' => { 'safe' => true, 'groups' => 'tags' },
+        'feed' => { 'safe' => false }
+      )
+      expect(config).to eq('feed-processor' => { 'safe' => false, 'groups' => 'tags' })
+    end
+
+    it 'leaves other keys alone' do
+      config = { 'processors' => %w[defaults seo], 'cache' => false, 'parallel' => 2 }
+      expect(described_class.sections(config)).to eq(config)
+    end
+  end
+
+  describe '.use_processors' do
+    it 'warns once about a processor that does not exist' do
+      allow(Jekyll::Spaceship::Register).to receive(:use).and_return(true)
+      allow(Jekyll::Spaceship::Register).to receive(:use).with('sitemap-procesor').and_return(false)
+      expect(Jekyll.logger).to receive(:warn)
+        .with('Jekyll Spaceship:', /unknown processor `sitemap-procesor` in _config.yml is ignored/).once
+      described_class.use_processors('processors' => %w[defaults sitemap-procesor])
+    end
+  end
+
   describe 'DEFAULT_CONFIG' do
     it 'enables the built-in processors' do
       expect(described_class::DEFAULT_CONFIG['processors']).to include(

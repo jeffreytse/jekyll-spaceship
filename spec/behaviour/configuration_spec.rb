@@ -8,7 +8,12 @@ RSpec.describe 'Configuration (README)' do
   let(:readme_config) do
     readme = File.read(File.expand_path('../../README.md', __dir__))
     section = readme[/^## (?:\S+ )?Configuration\n(.*?)^## /m, 1]
-    YAML.safe_load(section[/```yml\n(.*?)```/m, 1])['jekyll-spaceship']
+    # short names (`mathjax:`) read as the full ones, as the plugin reads them
+    Jekyll::Spaceship::Config.sections(YAML.safe_load(section[/```yml\n(.*?)```/m, 1])['jekyll-spaceship'])
+  end
+
+  def keys(names)
+    Jekyll::Spaceship::Config.processors(names).map { |name| Jekyll::Spaceship::Register.processor_key(name) }
   end
 
   def defaults(klass)
@@ -29,8 +34,8 @@ RSpec.describe 'Configuration (README)' do
   end
 
   it 'documents the default processors' do
-    expect(readme_config['processors'])
-      .to eq(Jekyll::Spaceship::Config::DEFAULT_CONFIG['processors'])
+    expect(keys(readme_config['processors']))
+      .to eq(keys(Jekyll::Spaceship::Config::DEFAULT_CONFIG['processors']))
   end
 
   {

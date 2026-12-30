@@ -23,8 +23,10 @@ module Jekyll::Spaceship
       key.match?(/processor$/) ? key : "#{key}processor"
     end
 
+    # Adds the processor of that name; false when there is none
     def self.use(name)
       name = self.processor_key(name)
+      found = false
 
       self.walk(File.join(File.dirname(__FILE__), '/../processors')) do |path|
         filename = File.basename(path, '.rb')
@@ -41,7 +43,9 @@ module Jekyll::Spaceship
         next unless _class.is_a? Class
 
         Manager.add _class.new
+        found = true
       end
+      found
     end
   end
 end
