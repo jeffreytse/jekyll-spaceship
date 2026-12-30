@@ -133,6 +133,30 @@ module PaginateGolden
     sites
   end
 
+  # Jekyll reads a folder's entries in the order the file system returns
+  # them (sorted on APFS, hashed on ext4), so the order of site.pages, which
+  # the specs compare, depends on the machine. Sites are built with sorted
+  # entries, so the order recorded with the real plugins and the order
+  # checked in CI are the same.
+  module SortedEntries
+    def entries(*args, **kwargs)
+      list = super
+      PaginateGolden.sorting ? list.sort : list
+    end
+  end
+  Dir.singleton_class.prepend(SortedEntries)
+
+  class << self
+    attr_reader :sorting
+  end
+
+  def self.sorted_entries
+    @sorting = true
+    yield
+  ensure
+    @sorting = false
+  end
+
   # All files of a site: its own, the posts, the layout and the themes.
   def self.files(site)
     themes = Dir.glob('_includes/*', base: THEMES).to_h { |f| [f, File.read(File.join(THEMES, f))] }
