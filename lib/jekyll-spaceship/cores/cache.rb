@@ -33,6 +33,9 @@ module Jekyll::Spaceship
         fingerprint(page.site), event,
         Manager.ext(page), Manager.output_ext(page), input
       ]
+      # the processors the page's front matter chose
+      setting = Manager.page_setting(page)
+      parts << setting.inspect unless setting.nil?
       "#{PAGE_PREFIX}#{Digest::SHA256.hexdigest(parts.join("\0"))}"
     end
 

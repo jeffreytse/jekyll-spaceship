@@ -16,9 +16,15 @@ module Jekyll::Spaceship
       end
     end
 
+    # "table", "table-processor" and "TableProcessor" all name the
+    # TableProcessor: "tableprocessor"
+    def self.processor_key(name)
+      key = name.to_s.gsub(/-/, '').downcase
+      key.match?(/processor$/) ? key : "#{key}processor"
+    end
+
     def self.use(name)
-      name = name.to_s.gsub(/-/, '').downcase
-      name += 'processor' unless name.match(/processor$/)
+      name = self.processor_key(name)
 
       self.walk(File.join(File.dirname(__FILE__), '/../processors')) do |path|
         filename = File.basename(path, '.rb')
