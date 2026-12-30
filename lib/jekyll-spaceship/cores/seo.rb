@@ -34,7 +34,7 @@ module Jekyll::Spaceship
 
     # What a build worked out once: the settings (checked, warned of once)
     # and the translations of the site
-    Build = Struct.new(:settings, :translations, :shared, :elements, :items, :left_out)
+    Build = Struct.new(:settings, :translations, :shared, :elements, :items, :left_out, :warned)
 
     # What every page's Meta shares in a build
     Shared = Struct.new(:settings, :text, :urls)
@@ -69,6 +69,15 @@ module Jekyll::Spaceship
           item ||= item_at(site, url)
           Tags.of(Meta.new(site, page, paginator, shared, content: item&.content))
         end
+      end
+
+      # Warns of a message once per build
+      def warn_once(site, message)
+        warned = (build(site).warned ||= {})
+        return if warned[message]
+
+        warned[message] = true
+        logger.warn message
       end
 
       # { page URL => keys (Head.keys) its {% seo %} options left out }

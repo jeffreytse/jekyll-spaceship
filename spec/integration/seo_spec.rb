@@ -318,6 +318,126 @@ RSpec.describe 'SEO (seo-processor)' do
     end
   end
 
+  describe 'fediverse:creator' do
+    it "takes the author's fediverse handle, adding a missing @" do
+      build('_data/authors.yml' => "ann:\n  name: Ann\n  fediverse: ann@mastodon.social\n",
+            'a.md' => page('title' => 'A', 'author' => 'ann'),
+            'b.md' => page('title' => 'B', 'author' => '{ name: Bob, fediverse: "@bob@fosstodon.org" }'))
+      expect(meta('a.html', 'fediverse:creator')).to eq('@ann@mastodon.social')
+      expect(meta('b.html', 'fediverse:creator')).to eq('@bob@fosstodon.org')
+    end
+
+    it "falls back to the site's social: fediverse:, and has none without one" do
+      build({ 'a.md' => page('title' => 'A'), 'b.md' => page('title' => 'B', 'author' => '{ name: Bob, fediverse: bob@x.org }') },
+            'social' => { 'fediverse' => '@site@example.social' })
+      expect(meta('a.html', 'fediverse:creator')).to eq('@site@example.social')
+      expect(meta('b.html', 'fediverse:creator')).to eq('@bob@x.org')
+      build('a.md' => page('title' => 'A'))
+      expect(meta('a.html', 'fediverse:creator')).to be_nil
+    end
+
+    it 'warns once of a handle that is not @user@domain, and writes none' do
+      log = logged(:warn) do
+        build({ 'a.md' => page('title' => 'A'), 'b.md' => page('title' => 'B') },
+              'social' => { 'fediverse' => 'https://mastodon.social/@site' })
+      end
+      expect(meta('a.html', 'fediverse:creator')).to be_nil
+      expect(log.scan('fediverse handle').size).to eq(1)
+      expect(log).to include('@user@domain')
+    end
+
+    it "fills it into a theme's <head> without one, and keeps the theme's" do
+      own = '<meta name="fediverse:creator" content="@own@x.org">'
+      build({ 'a.md' => page('title' => 'A'), '_layouts/own.html' => SEO_PLAIN_LAYOUT.sub('</head>', "#{own}</head>"),
+              'b.md' => page('title' => 'B', 'layout' => 'own') },
+            'social' => { 'fediverse' => 'site@example.social' }, layout: SEO_PLAIN_LAYOUT)
+      expect(metas('a.html', 'fediverse:creator')).to eq(['@site@example.social'])
+      expect(metas('b.html', 'fediverse:creator')).to eq(['@own@x.org'])
+    end
+  end
+
+  describe 'og:video' do
+    it 'writes a video URL, its secure URL and its type, made absolute' do
+      build('docs/a.md' => page('title' => 'A', 'video' => 'clips/a.mp4'),
+            'b.md' => page('title' => 'B', 'video' => 'http://cdn.example.org/b.webm?x=1'))
+      expect(meta('docs/a.html', 'og:video')).to eq('https://example.com/docs/clips/a.mp4')
+      expect(meta('docs/a.html', 'og:video:secure_url')).to eq('https://example.com/docs/clips/a.mp4')
+      expect(meta('docs/a.html', 'og:video:type')).to eq('video/mp4')
+      expect(meta('b.html', 'og:video')).to eq('http://cdn.example.org/b.webm?x=1')
+      expect(meta('b.html', 'og:video:secure_url')).to be_nil
+      expect(meta('b.html', 'og:video:type')).to eq('video/webm')
+    end
+
+    it 'takes a map of url, secure_url, type, width and height' do
+      build('a.md' => page('title' => 'A', 'video' => '{ url: /v/a.ogv, secure_url: "https://s.example.com/a", ' \
+                                                       'type: video/x-own, width: 640, height: 360 }'))
+      expect(%w[og:video og:video:secure_url og:video:type og:video:width og:video:height].map { |k| meta('a.html', k) })
+        .to eq(%w[https://example.com/v/a.ogv https://s.example.com/a video/x-own 640 360])
+      build('a.md' => page('title' => 'A', 'video' => '{ url: /v/a.ogg }'))
+      expect(meta('a.html', 'og:video:type')).to eq('video/ogg')
+    end
+
+    it 'is a VideoObject in the JSON-LD, with the title, description, image and date' do
+      build('_posts/2024-01-01-p.md' => page('title' => 'P', 'description' => 'D', 'image' => '/p.png',
+                                             'video' => '{ url: /p.mp4, width: 640, height: 360 }'))
+      expect(json_ld('2024/01/01/p.html')['video']).to eq(
+        '@type' => 'VideoObject', 'contentUrl' => 'https://example.com/p.mp4', 'name' => 'P', 'description' => 'D',
+        'thumbnailUrl' => 'https://example.com/p.png', 'uploadDate' => json_ld('2024/01/01/p.html')['datePublished'],
+        'encodingFormat' => 'video/mp4', 'width' => 640, 'height' => 360
+      )
+      expect(json_ld('2024/01/01/p.html')['video']['uploadDate']).to start_with('2024-01-01')
+    end
+
+    it 'has none without a video, and a theme with its own og:video gets none of the details' do
+      own = '<meta property="og:video" content="https://example.com/own.mp4">'
+      build({ 'a.md' => page('title' => 'A'), '_layouts/own.html' => SEO_PLAIN_LAYOUT.sub('</head>', "#{own}</head>"),
+              'b.md' => page('title' => 'B', 'layout' => 'own', 'video' => '/b.mp4') })
+      expect(meta('a.html', 'og:video')).to be_nil
+      expect(json_ld('a.html')).not_to have_key('video')
+      expect(metas('b.html', 'og:video')).to eq(['https://example.com/own.mp4'])
+      expect(metas('b.html', 'og:video:type')).to be_empty
+    end
+  end
+
+  describe 'author details in the JSON-LD' do
+    it 'passes the schema.org attributes of the author through, and drops the rest' do
+      authors = <<~YAML
+        ann:
+          name: Ann
+          url: https://ann.example.com/
+          twitter: ann
+          image: /img/ann.png
+          email: ann@example.com
+          job_title: Writer
+          description: Writes *things*
+          affiliation: Spaceship Inc
+          links: [https://github.com/ann, https://ann.social/@ann]
+          shoe_size: 38
+        org:
+          name: Spaceship Inc
+          type: Organization
+          social:
+            links: [https://github.com/spaceship]
+      YAML
+      build('_data/authors.yml' => authors, 'a.md' => page('title' => 'A', 'author' => 'ann'),
+            'o.md' => page('title' => 'O', 'author' => 'org'), 'p.md' => page('title' => 'P', 'author' => 'Pat'))
+      expect(json_ld('a.html')['author']).to eq(
+        '@type' => 'Person', 'name' => 'Ann', 'url' => 'https://ann.example.com/',
+        'image' => 'https://example.com/img/ann.png', 'email' => 'ann@example.com', 'jobTitle' => 'Writer',
+        'description' => 'Writes things', 'affiliation' => { '@type' => 'Organization', 'name' => 'Spaceship Inc' },
+        'sameAs' => ['https://github.com/ann', 'https://ann.social/@ann']
+      )
+      expect(json_ld('o.html')['author']).to eq('@type' => 'Organization', 'name' => 'Spaceship Inc',
+                                                'sameAs' => ['https://github.com/spaceship'])
+      expect(json_ld('p.html')['author']).to eq('@type' => 'Person', 'name' => 'Pat')
+    end
+
+    it 'takes a single link as a list, and jobTitle as written' do
+      build('a.md' => page('title' => 'A', 'author' => '{ name: Ann, links: "https://ann.example.com/", jobTitle: Pilot }'))
+      expect(json_ld('a.html')['author']).to include('sameAs' => ['https://ann.example.com/'], 'jobTitle' => 'Pilot')
+    end
+  end
+
   describe 'settings' do
     it 'warns once per build of an unknown or bad option, naming _config.yml' do
       log = logged(:warn) do

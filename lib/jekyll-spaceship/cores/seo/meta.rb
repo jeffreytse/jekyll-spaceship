@@ -9,7 +9,8 @@ module Jekyll::Spaceship
     # site's), `image` (a path or a map), `date`, `last_modified_at`, the
     # `seo:` map (`name`, `type`, `links`, `date_modified`), `lang`,
     # `locale`, `logo`, `social`, `twitter`, `canonical_url` and the
-    # paginator. Text is plain (Text); URLs follow Urls.
+    # paginator; besides, `video` (a URL or a map), the author's and
+    # `social:` `fediverse` handle. Text is plain (Text); URLs follow Urls.
     #
     # What differs, each a fix (README: "SEO"): a fallback description and
     # image from the content, JSON-LD types that fit the page, no build
@@ -25,6 +26,10 @@ module Jekyll::Spaceship
       PAGINATOR_MESSAGE = 'Page %<current>s of %<total>s for '
       MAX_WORDS = 100
       HANDLE = /\A@?\w{1,15}\z/.freeze
+      # a fediverse handle: @user@domain, the first @ optional
+      FEDIVERSE = /\A@?[\w.\-]+@[a-z0-9\-]+(?:\.[a-z0-9\-]+)+\z/i.freeze
+      VIDEO_TYPES = { '.mp4' => 'video/mp4', '.m4v' => 'video/mp4', '.webm' => 'video/webm', '.ogg' => 'video/ogg',
+                      '.ogv' => 'video/ogg' }.freeze
 
       attr_reader :site, :page, :paginator, :settings
 
@@ -135,6 +140,55 @@ module Jekyll::Spaceship
         twitter = author['twitter']
         twitter = author['name'] if twitter.nil? && author['name'].to_s.match?(HANDLE)
         twitter.is_a?(String) ? twitter.sub(/\A@/, '') : nil
+      end
+
+      # The fediverse handle of the author (`fediverse`), else of the
+      # site (`social: fediverse:`), as @user@domain; a handle of another
+      # form is warned of, and none is written
+      def fediverse_creator
+        memo(:fediverse_creator) do
+          own = author['fediverse']
+          handle = own.to_s.strip.empty? ? social['fediverse'] : own
+          handle = handle.to_s.strip
+          if handle.empty?
+            nil
+          elsif handle.match?(FEDIVERSE)
+            handle.start_with?('@') ? handle : "@#{handle}"
+          else
+            Seo.warn_once(@site, "the fediverse handle #{handle.inspect} is not @user@domain " \
+                                 '(e.g. @you@mastodon.social); no fediverse:creator is written')
+            nil
+          end
+        end
+      end
+
+      # The page's `video` (a URL, or a map of `url`, `secure_url`, `type`,
+      # `width` and `height`): { 'url' => escaped absolute URL,
+      # 'secure_url' => ..., 'type' => ..., 'width' => ..., 'height' => ... }
+      # without the keys it has none of, or nil
+      def video
+        memo(:video) do
+          value = @page['video']
+          hash = value.is_a?(Hash) ? value : { 'url' => value }
+          url = hash['url'].is_a?(String) && !hash['url'].strip.empty? ? absolute_url(hash['url'].strip) : nil
+          next nil unless url
+
+          secure = hash['secure_url'].is_a?(String) ? absolute_url(hash['secure_url'].strip) : nil
+          secure ||= url if url.start_with?('https:')
+          { 'url' => url, 'secure_url' => secure, 'type' => (hash['type'] || video_type(url))&.to_s,
+            'width' => hash['width'], 'height' => hash['height'] }.compact
+        end
+      end
+
+      # Plain text of a value (Text#plain), or nil
+      def plain(value)
+        @text.plain(value)
+      end
+
+      # The escaped absolute URL of a path of the site, a path relative to
+      # the page or a URL
+      def absolute_url(raw)
+        @text.uri_escape_text(image_url(raw))
       end
 
       # { 'path' => escaped absolute URL, ... the image map's keys }, or nil
@@ -277,10 +331,6 @@ module Jekyll::Spaceship
         @memo[key] = yield
       end
 
-      def plain(value)
-        @text.plain(value)
-      end
-
       def trimmed(text)
         Text.trim(text, @settings.description_length)
       end
@@ -344,6 +394,12 @@ module Jekyll::Spaceship
         root.empty? ? src : Addressable::URI.parse(root + src).normalize.to_s
       rescue URI::InvalidURIError, Addressable::URI::InvalidURIError
         src
+      end
+
+      def video_type(url)
+        VIDEO_TYPES[File.extname(Addressable::URI.parse(url).path.to_s).downcase]
+      rescue Addressable::URI::InvalidURIError
+        nil
       end
 
       # An absolute URL: a path of the site, or relative to the page

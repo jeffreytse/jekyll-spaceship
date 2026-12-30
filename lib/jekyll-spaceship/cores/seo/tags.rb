@@ -37,10 +37,12 @@ module Jekyll::Spaceship
         end
         list << meta_tag('property', 'og:site_name', meta.site_title) if meta.site_title
         list.concat(image(meta))
+        list.concat(video(meta))
         list.concat(type(meta))
         list << link('prev', meta.previous_url) if meta.previous_url
         list << link('next', meta.next_url) if meta.next_url
         list.concat(twitter(meta))
+        list << meta_tag('name', 'fediverse:creator', meta.fediverse_creator) if meta.fediverse_creator
         list.concat(facebook(meta.site.config['facebook']))
         list.concat(verifications(meta.site.config))
         list.concat(alternates(meta))
@@ -83,6 +85,17 @@ module Jekyll::Spaceship
         list = [meta_tag('property', 'og:image', image['path'])]
         %w[height width alt].each do |key|
           list << meta_tag('property', "og:image:#{key}", image[key]) if image[key]
+        end
+        list
+      end
+
+      def self.video(meta)
+        video = meta.video
+        return [] unless video
+
+        list = [meta_tag('property', 'og:video', video['url'])]
+        %w[secure_url type width height].each do |key|
+          list << meta_tag('property', "og:video:#{key}", video[key]) if video[key]
         end
         list
       end
@@ -132,7 +145,7 @@ module Jekyll::Spaceship
         end
       end
 
-      private_class_method :meta_tag, :link, :image, :type, :twitter, :facebook, :verifications, :alternates
+      private_class_method :meta_tag, :link, :image, :video, :type, :twitter, :facebook, :verifications, :alternates
     end
   end
 end

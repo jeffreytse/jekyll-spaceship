@@ -10,13 +10,15 @@ module Jekyll::Spaceship
     # - a <title>, a <meta> by its name and its property, a canonical, prev
     #   or next <link>, an alternate <link> by its hreflang, a JSON-LD
     #   <script>;
-    # - an image (og:image), the Twitter image and the type (og:type) with
-    #   their details: a head with its own image gets none of the details
-    #   of another one.
+    # - an image (og:image), a video (og:video), the Twitter image and the
+    #   type (og:type) with their details: a head with its own image gets
+    #   none of the details of another one.
     module Head
       GROUPS = {
         'property:og:image:height' => 'property:og:image', 'property:og:image:width' => 'property:og:image',
         'property:og:image:alt' => 'property:og:image', 'name:twitter:image:alt' => 'name:twitter:image',
+        'property:og:video:secure_url' => 'property:og:video', 'property:og:video:type' => 'property:og:video',
+        'property:og:video:width' => 'property:og:video', 'property:og:video:height' => 'property:og:video',
         'property:article:published_time' => 'property:og:type',
         'property:article:modified_time' => 'property:og:type'
       }.freeze

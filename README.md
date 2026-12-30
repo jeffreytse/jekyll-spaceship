@@ -3946,8 +3946,8 @@ The keys are jekyll-seo-tag's, with its defaults:
 
 | Where | Keys |
 |:--- |:--- |
-| `_config.yml` | `title` (or `name`), `tagline`, `description`, `url`, `baseurl`, `author`, `lang`, `locale`, `logo`, `social` (`name`, `links`), `twitter` (`username`, `card`), `facebook` (`admins`, `publisher`, `app_id`), `webmaster_verifications` (`google`, `bing`, `alexa`, `yandex`, `baidu`, `facebook`) or `google_site_verification`, `seo_paginator_message` |
-| front matter | `title`, `title_category`, `description`, `seo_description_max_words`, `image` (a path, or `path`, `width`, `height`, `alt`), `author` or `authors`, `date`, `last_modified_at`, `lang`, `locale`, `canonical_url`, `twitter` (`card`), `seo` (`name`, `type`, `links`, `date_modified`) |
+| `_config.yml` | `title` (or `name`), `tagline`, `description`, `url`, `baseurl`, `author`, `lang`, `locale`, `logo`, `social` (`name`, `links`, `fediverse`), `twitter` (`username`, `card`), `facebook` (`admins`, `publisher`, `app_id`), `webmaster_verifications` (`google`, `bing`, `alexa`, `yandex`, `baidu`, `facebook`) or `google_site_verification`, `seo_paginator_message` |
+| front matter | `title`, `title_category`, `description`, `seo_description_max_words`, `image` (a path, or `path`, `width`, `height`, `alt`), `video` (a URL, or `url`, `secure_url`, `type`, `width`, `height`), `author` or `authors`, `date`, `last_modified_at`, `lang`, `locale`, `canonical_url`, `twitter` (`card`), `seo` (`name`, `type`, `links`, `date_modified`) |
 
 - **Title**: the page's `title` and the site's title (`About | My blog`); a
   page without a title gets the site title and its tagline. Later pages of a
@@ -3958,6 +3958,25 @@ The keys are jekyll-seo-tag's, with its defaults:
 - **Author**: the page's `author` (a name or a map), else the first of its
   `authors`, else the site's `author`; a name is looked up in
   `_data/authors.yml` for its `twitter`, `url` and the rest.
+- **Author details** (JSON-LD): besides its `name`, `url` and `type`
+  (`Person`, or `Organization`), an author's schema.org attributes are
+  written: `sameAs` (its `links`, else its `social: links:`, as a list),
+  `image` (made absolute), `email` (only when given), `jobTitle` (or
+  `job_title`), `description` and `affiliation` (a name, or `name` and
+  `url`: an `Organization`). Other keys (`twitter`, `fediverse`, ...) are
+  left out of the JSON-LD.
+- **Fediverse creator**: `<meta name="fediverse:creator">`, which Mastodon
+  shows as the author of a shared link, is the author's `fediverse`, else
+  the site's `social: fediverse:`. A handle is `@user@domain`; the first `@`
+  may be left out. A handle of another form (a profile URL, ...) is named in
+  a warning, once per build, and none is written.
+- **Video**: a page's `video` (a URL, or a map) gives `og:video`,
+  `og:video:secure_url` (the `secure_url`, else an `https` URL itself),
+  `og:video:type` (the `type`, else from the extension: `.mp4`, `.m4v`,
+  `.webm`, `.ogg`, `.ogv`), `og:video:width` and `og:video:height`, and a JSON-LD
+  `VideoObject` as the page's `video`, with the page's title, description,
+  image (`thumbnailUrl`) and date (`uploadDate`). A relative URL is made
+  absolute, as an image's.
 - **Image**: a path relative to the page, a path of the site or a URL; a map
   adds its `width`, `height` and `alt`. With an image, the Twitter card is
   `summary_large_image` unless the page's or site's `twitter: card:` says
@@ -3968,6 +3987,34 @@ The keys are jekyll-seo-tag's, with its defaults:
   `og:type` `article` with its published and modified times.
 - **Canonical URL**: `canonical_url`, else the page's own URL, without
   `index.html`; absolute, with the site's `url` and `baseurl`.
+
+```yml
+# _config.yml
+social:
+  fediverse: "@blog@mastodon.social"  # the site's, for pages whose author has none
+
+# _data/authors.yml
+ann:
+  name: Ann Author
+  url: https://ann.example.com/
+  fediverse: ann@fosstodon.org        # fediverse:creator @ann@fosstodon.org
+  image: /img/ann.png
+  job_title: Engineer
+  affiliation: Spaceship Inc
+  links:                              # JSON-LD sameAs
+    - https://github.com/ann
+    - https://fosstodon.org/@ann
+```
+
+```yml
+# front matter of a page
+author: ann
+video: /media/launch.mp4              # or a map:
+# video:
+#   url: /media/launch.webm
+#   width: 1280
+#   height: 720
+```
 
 #### Filling the head
 
@@ -3980,8 +4027,9 @@ plugin's, is never changed:
 - a `<meta>` counts by its `name` and its `property`; a theme's
   `og:description` alone gets the `twitter:description` it lacks;
 - a head with its own `og:image` gets none of the image details
-  (`og:image:width`, ...) of another image, and one with its own `og:type`
-  no article times;
+  (`og:image:width`, ...) of another image, one with its own `og:video`
+  none of the video details, and one with its own `og:type` no article
+  times;
 - a JSON-LD script anywhere in the page is kept, and no other is added.
 
 Two `<meta>` or `<link>` elements with the same attributes are one too many:
@@ -4025,10 +4073,9 @@ Spaceship differs from jekyll-seo-tag here, each a fix:
   slash, and a relative `canonical_url` is made absolute (with the
   `baseurl`, unless it starts with it).
 - New: `separator`, `tagline: false`, `canonical: { drop_html: true }`,
-  hreflang links, the fallbacks, and the tags of themes without `{% seo %}`.
-
-`fediverse:creator`, `og:video` and author attributes beyond `name`, `url`
-and `type` in the JSON-LD are not written.
+  hreflang links, the fallbacks, `fediverse:creator`, `og:video` and its
+  `VideoObject`, the author's details in the JSON-LD, and the tags of
+  themes without `{% seo %}`.
 
 <!-- #endregion usage -->
 
