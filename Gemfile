@@ -20,3 +20,9 @@ install_if -> { Gem.win_platform? } do
   gem "tzinfo", "~> 1.2"
   gem "tzinfo-data"
 end
+
+group :test do
+  # specs record jekyll-sitemap's output and check spaceship steps aside
+  # while it is loaded (spec/fixtures/sitemap); never required by the plugin
+  gem "jekyll-sitemap", "~> 1.4"
+end
