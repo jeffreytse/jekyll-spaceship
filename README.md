@@ -1499,7 +1499,8 @@ element gets its own wrapper.
 
 ### 10. Search Index Usage
 
-The search processor writes a JSON index of your posts into the built site,
+The search processor writes a JSON index of your posts (and, if you like,
+other collections and pages) into the built site,
 for a client-side search box (for example with [Lunr](https://lunrjs.com/) or
 [Fuse.js](https://www.fusejs.io/)). It is not enabled by default: add
 `search-processor` to the processors you use.
@@ -1513,11 +1514,30 @@ jekyll-spaceship:
     filename: elastic-search.json             # written to the site root
     fields: [title, date, categories, tags]   # front matter to publish
     content_limit: 0                          # characters of content per post, 0 = all
+    collections: [posts]                      # collections to index, in this order
+    pages: false                              # true to index html pages too
 ```
 
 Each post becomes one entry: its `url` (including `baseurl`), its rendered
 `content` as plain text, and the listed front matter `fields`. Front matter
-that is not listed is never published. Dates are written in ISO 8601.
+that is not listed is never published. Dates are written in ISO 8601. The
+text of `<script>`, `<style>`, `<noscript>` and `<template>` elements is
+left out. Despite its default name, the file is a plain JSON array, not an
+Elasticsearch bulk file.
+
+To index a documentation site, list its collections and turn on `pages`.
+Only collections with `output: true` are indexed, since only they have
+URLs; pages are the ones written as HTML, sorted by URL.
+
+```yml
+collections:
+  docs:
+    output: true
+jekyll-spaceship:
+  search-processor:
+    collections: [docs, posts]
+    pages: true
+```
 
 The index holds the full text of every post, so it grows with your site. To
 keep it small, set `content_limit`: each post's content is cut to at most that
@@ -1536,8 +1556,10 @@ many characters, at the end of a word.
 ]
 ```
 
-Drafts are left out, even with `--drafts`. To leave a post out, add
-`search: false` to its front matter.
+Drafts are left out, even with `--drafts`. To leave a post, document or
+page out, add `search: false` to its front matter. With `pages: true`, do
+this for pages that only list other pages, such as a paginated home page
+(its other pages follow it) or `404.html`.
 
 
 ## Credits
