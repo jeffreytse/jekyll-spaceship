@@ -54,7 +54,8 @@ module Jekyll::Spaceship
           # delimiters, which kramdown otherwise treats as escaped brackets;
           # they write 4 because the gsub below collapses "\\" to "\" in its
           # replacement string. (No comments inside the chain: Ruby < 2.7
-          # rejects them before a leading-dot call.)
+          # rejects them before a leading-dot call.) The last gsub escapes
+          # _ and *, which kramdown reads as emphasis after a non-letter.
           escaped_expr = expr
             .gsub(/(?<!^)\\(?!\S$)/, '\\\\\\\\')
             .gsub(/(?<!\\)\$\$/, '\\\$\\\$')
@@ -62,6 +63,7 @@ module Jekyll::Spaceship
             .gsub(/\\ /, '\\\\\\ ')
             .sub(/\A\\(?=[(\[])/) { '\\' * 4 }
             .sub(/\\(?=[)\]]\z)/) { '\\' * 4 }
+            .gsub(/(?<!\\)[_*]/) { |c| "\\\\#{c}" }
           content = content.gsub(expr, escaped_expr)
         end
       end
