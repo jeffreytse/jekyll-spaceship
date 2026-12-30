@@ -38,33 +38,46 @@ module Jekyll::Spaceship
     end
 
     def on_handle_markdown(content)
-      # pre-handle mathjax expressions in markdown
+      # pre-handle mathjax expressions in markdown, in one pass so that
+      # nothing is escaped twice
       patterns = get_math_patterns()
-      patterns['include'].each do |pattern|
-        content.scan(pattern) do |result|
-          expr = result[0]
-          body = result[1]
-          next if body.size.zero?
-          is_excluded = false
-          patterns['exclude'].each do |pe|
-            break is_excluded = true if expr.match(pe)
-          end
-          next if is_excluded
-          # kramdown reads every \\ as an escaped \, so doubling each
-          # backslash gives MathJax the expression as written, and no \( or
-          # \[ delimiter is taken for an escaped bracket. A backslash ending
-          # a line gets a space, or kramdown would take \\ for a line break.
-          # $$ is escaped so kramdown leaves display math to MathJax, and _
-          # and * so they aren't emphasis; \_ and \* already are escaped.
-          escaped_expr = expr
-            .gsub(/\\(?![_*])/) { '\\\\' }
-            .gsub(/\\(?=\r?\n)/) { '\\ ' }
-            .gsub(/(?<!\\)\$\$/) { '\\$\\$' }
-            .gsub(/(?<!\\)[_*]/) { |c| "\\#{c}" }
-          content = content.gsub(expr) { escaped_expr }
-        end
+      content.gsub(markdown_math_pattern(patterns)) do |expr|
+        next '\\\\$' if expr == '\\$'
+
+        math_markdown(expr, patterns)
       end
-      content
+    end
+
+    # \$ outside math is a dollar sign; kramdown would drop its backslash,
+    # so it gets another one and MathJax's processEscapes shows a $. Then
+    # every expression, in the order of the patterns.
+    def markdown_math_pattern(patterns)
+      Regexp.union(ESCAPED_DOLLAR, *patterns['include'])
+    end
+
+    def math_markdown(expr, patterns)
+      return expr unless math_body?(expr, patterns)
+      return expr if patterns['exclude'].any? { |pe| expr.match?(pe) }
+
+      # kramdown reads every \\ as an escaped \, so doubling each
+      # backslash gives MathJax the expression as written, and no \( or
+      # \[ delimiter is taken for an escaped bracket. A backslash ending
+      # a line gets a space, or kramdown would take \\ for a line break.
+      # $$ is escaped so kramdown leaves display math to MathJax, and _
+      # and * so they aren't emphasis; \_ and \* already are escaped.
+      expr
+        .gsub(/\\(?![_*])/) { '\\\\' }
+        .gsub(/\\(?=\r?\n)/) { '\\ ' }
+        .gsub(/(?<!\\)\$\$/) { '\\$\\$' }
+        .gsub(/(?<!\\)[_*]/) { |c| "\\#{c}" }
+    end
+
+    # Whether the expression has a body, by the pattern matching all of it
+    def math_body?(expr, patterns)
+      patterns['include'].any? do |pattern|
+        match = pattern.match(expr)
+        match && match[0] == expr && !match[2].to_s.empty?
+      end
     end
 
     def markdown_may_apply?(content)
@@ -135,17 +148,16 @@ module Jekyll::Spaceship
     end
 
     def build_math_patterns
-      patterns = []
-      math_patterns = []
-      ['tex', 'tex2jax'].each do |t|
-        ['inlineMath', 'displayMath'].each do |m|
-          r = config.dig('config', t, m)
-          r&.each do |i|
-            btag = Regexp.escape(i[0])
-            etag = Regexp.escape(i[1])
-            patterns <<= /((?<!\\\\)#{btag}([\s\S]*?)(?<!\\\\)#{etag})/
-          end
-        end
+      delimiters = ['tex', 'tex2jax'].flat_map do |t|
+        ['inlineMath', 'displayMath'].flat_map { |m| config.dig('config', t, m) || [] }
+      end
+      # the longest opener first, so $$x$$ is taken as display math rather
+      # than as two empty $ expressions; not after a lone backslash, which
+      # escapes the delimiter
+      patterns = delimiters.sort_by { |open, _| -open.size }.map do |open, close|
+        btag = Regexp.escape(open)
+        etag = Regexp.escape(close)
+        /((?<!(?<!\\)\\)#{btag}([\s\S]*?)(?<!(?<!\\)\\)#{etag})/
       end
       config['optimize']['include'].each do |pattern|
         # group 1 is the expression, group 2 its body (here: all of it)
@@ -158,6 +170,8 @@ module Jekyll::Spaceship
     end
 
     # Elements whose text can't hold an expression for MathJax
+    # a dollar sign escaped for MathJax's processEscapes
+    ESCAPED_DOLLAR = /(?<!\\)\\\$/
     SKIPPED_ELEMENTS = ['code', 'pre', 'figure'].freeze
     # Children an element may have and still be scanned as one text:
     # inline elements, so a paragraph with bold or italic text counts,
