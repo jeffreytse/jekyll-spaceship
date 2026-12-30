@@ -60,6 +60,39 @@ RSpec.describe Jekyll::Spaceship::Cache do
     end
   end
 
+  describe '.page_key' do
+    page = Struct.new(:site, :path, :url_placeholders, :data)
+
+    let(:dependency) do
+      Class.new do
+        attr_accessor :value
+
+        def cache_dependency(_page, _event)
+          value
+        end
+      end.new
+    end
+    let(:item) { page.new(Struct.new(:config).new({}), 'a.md', { output_ext: '.html' }, {}) }
+
+    before do
+      allow(Jekyll::Spaceship::Manager).to receive(:processors).and_return([Object.new, dependency])
+    end
+
+    it "changes with a processor's cache dependency" do
+      dependency.value = 'images-1'
+      first = described_class.page_key(item, :post_render, 'html')
+      dependency.value = 'images-2'
+      expect(described_class.page_key(item, :post_render, 'html')).not_to eq(first)
+    end
+
+    it 'ignores a dependency that is nil' do
+      dependency.value = nil
+      without = described_class.page_key(item, :post_render, 'html')
+      allow(Jekyll::Spaceship::Manager).to receive(:processors).and_return([])
+      expect(described_class.page_key(item, :post_render, 'html')).to eq(without)
+    end
+  end
+
   context 'with a Jekyll disk cache directory', if: defined?(Jekyll::Cache) do
     let(:site) { Struct.new(:config).new({}) }
     let(:pack) { File.join(Jekyll::Cache.cache_dir, 'Jekyll--Spaceship', 'pack.marshal') }
