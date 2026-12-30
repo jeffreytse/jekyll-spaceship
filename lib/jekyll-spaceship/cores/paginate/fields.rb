@@ -12,9 +12,18 @@ module Jekyll::Spaceship
 
       # The value at a field path, with each name matched whatever its
       # case; nested fields are named `parent.child` (or `parent:child`).
-      # nil when missing. A document's `date` is its date.
+      # nil when missing. A document's `date` is its date, and its
+      # `collection` its collection's label.
       def self.dig(item, path)
-        value = item.data
+        value = data_at(item.data, path)
+        return value unless value.nil?
+        return item.date if path.to_s.casecmp?('date') && item.respond_to?(:date)
+        return item.collection&.label if path.to_s.casecmp?('collection') && item.respond_to?(:collection)
+
+        nil
+      end
+
+      def self.data_at(value, path)
         path.to_s.split(/[:.]/).each do |name|
           return nil unless value.is_a?(Hash)
 
@@ -24,9 +33,10 @@ module Jekyll::Spaceship
 
           value = value[key]
         end
-        value = item.date if value.nil? && path.to_s.casecmp?('date') && item.respond_to?(:date)
         value
       end
+
+      private_class_method :data_at
 
       # nil, an empty or blank string, an empty list or map
       def self.empty?(value)

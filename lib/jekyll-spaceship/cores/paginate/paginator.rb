@@ -16,17 +16,30 @@ module Jekyll::Spaceship
       FIELDS = %w[
         items page per_page total_items total_pages url first previous next last pages
         posts total_posts page_path previous_page previous_page_path next_page next_page_path
-        first_page first_page_path last_page last_page_path page_trail
+        first_page first_page_path last_page last_page_path page_trail group groups
       ].freeze
 
       # page: this page's number; per_page: the page sizes (the last one
-      # repeats); links: the URL of any page (Urls)
-      def initialize(page:, total_pages:, items:, per_page:, total_items:, links:)
+      # repeats); links: the URL of any page (Urls); group: the page's
+      # group (Groups::Group), on group pages
+      def initialize(page:, total_pages:, items:, per_page:, total_items:, links:, group: nil)
         super(:spaceship, {
           'page' => page, 'posts' => items, 'total_pages' => total_pages,
           'per_page' => per_page[page - 1] || per_page.last, 'total_posts' => total_items
         })
         self.links = links
+        @group = group
+      end
+
+      # What the page shows, for the build cache: its items (group
+      # entries with their counts) and its group navigation
+      def cache_parts
+        items = Array(posts).map do |item|
+          next item.values.join("\u0001") if item.is_a?(Hash)
+
+          item.respond_to?(:url) ? item.url : item.to_s
+        end
+        items + [@group.nil? ? '' : @group.path.map { |g| g.navigation.to_s }.join("\u0001")]
       end
 
       # Made when a page is rendered, not kept for every page; `pages` makes
@@ -40,7 +53,8 @@ module Jekyll::Spaceship
           'items' => posts, 'page' => num, 'per_page' => @fields['per_page'],
           'total_items' => @fields['total_posts'], 'total_pages' => total, 'url' => link(num),
           'first' => entry(1), 'previous' => entry(previous), 'next' => entry(following), 'last' => entry(total),
-          'pages' => Pages.new(self)
+          'pages' => Pages.new(self),
+          'group' => @group&.navigation, 'groups' => @group.nil? ? [] : @group.path.map(&:navigation)
         }
         values.merge(aliases(values, previous, following)).slice(*FIELDS)
       end

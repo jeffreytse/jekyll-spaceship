@@ -5,14 +5,18 @@ module Jekyll::Spaceship
     # Paginates the pages whose front matter has `paginate:` (Settings).
     #
     # A page's items go through one pipeline: collect, filter (Where),
-    # sort (Order), skip `offset`, split into pages of `per_page`
-    # (Paginate.split), then each page gets its URL (Urls::Nested), its
-    # `paginator` (Paginator) and `page.pagination`. Page 1 is the page
-    # itself; later pages are copies of it (Page).
+    # sort (Order), skip `offset`, split into groups (Groups), then each
+    # listing is split into pages of `per_page` (Paginate.split), and each
+    # page gets its URL (Urls::Nested), its `paginator` (Paginator),
+    # `page.pagination` and, with `formats: [json]`, a JSON file
+    # (Formats). Page 1 is the page itself; later pages are copies of it
+    # (Page).
     #
-    # The steps are separate so that other configs can be translated into
-    # Settings with their own URLs and paginator fields, and so that a
-    # list can be split into groups, each paginated the same way.
+    # A grouped page makes several listings: its own (every item, or its
+    # groups with `overview: true`) and one per group, each on a copy of
+    # the page at the group's URL. Pages defined in config (ConfigPage)
+    # and their group pages use a built-in list when they have no layout
+    # (Layouts).
     class Engine
       MODE = 'paginate'
       # where the site defaults are, for warnings
@@ -32,6 +36,7 @@ module Jekyll::Spaceship
       def run
         defaults = site_defaults
         templates = @site.pages.select { |page| Settings.page?(page) && Manager.page_uses?(page, @processor) }
+        Layouts.register(@site)
         templates.each { |template| paginate(template, defaults) }
         self
       end
@@ -49,45 +54,131 @@ module Jekyll::Spaceship
 
       def paginate(template, defaults)
         settings = Settings.new(template.data['paginate'], defaults)
-        settings.errors.each { |error| @logger.warn "#{template.path}: #{error}" }
+        settings.errors.each { |error| @logger.warn "#{source(template)}: #{error}" }
         return unless settings.valid?
 
         @claimed << template
         warn_conflict(template)
-        items = items(template, settings)
-        @logger.warn "#{template.path}: there is nothing to paginate" if items.empty?
-        pages(template, settings, items, Paginate.split(items, settings.per_page, settings.limit))
-      end
-
-      def items(template, settings)
-        items = Items.collect(@site, settings.items, template.path, @logger)
-        items = items.select { |item| settings.where.match?(item) }
-        settings.order.sort(items).drop(settings.offset)
-      end
-
-      def pages(template, settings, items, slices)
-        total = slices.size
-        urls = Urls::Nested.new(template.url, settings.permalink, @site.config['permalink'], total)
+        found = Items.collect(@site, settings.items, source(template), @logger).select { |item| settings.where.match?(item) }
+        items = settings.order.sort(found).drop(settings.offset)
+        @logger.warn "#{source(template)}: there is nothing to paginate" if items.empty?
+        @logger.warn "#{source(template)}: overview needs group; it is ignored" if settings.overview && settings.levels.empty?
         title = (template.data['title'] || @site.config['title']).to_s
+        asked = template.data['layout']
+        intro = template.content
+        groups = group(template, settings, items, found)
+        overview = settings.overview && !groups.empty?
+        Layouts.apply(template, asked, overview, @site) if template.is_a?(ConfigPage)
+        listing(template, settings, overview ? entries(groups) : items, title, nil)
+        group_pages(template, settings, groups, title, asked, intro)
+      end
+
+      # The groups of the items, with their URLs; collisions are warned of
+      def group(template, settings, items, found)
+        return [] if settings.levels.empty?
+
+        kept = items.to_h { |item| [item, true] }.compare_by_identity
+        warnings = []
+        groups = Groups.split(items, settings.levels, found_in: found.select { |item| kept.key?(item) }, warnings: warnings)
+        warnings.each { |warning| @logger.warn "#{source(template)}: group: #{warning}" }
+        place(template, settings, groups)
+        groups
+      end
+
+      def place(template, settings, groups)
+        groups.each do |group|
+          group.url = group_url(template, settings.levels[group.level - 1], group)
+          place(template, settings, group.children)
+        end
+      end
+
+      # A group's URL: its level's permalink (with :group, :group1, ...)
+      # relative to the parent page, or absolute. By default the first
+      # level is in a folder named after the field (/tags/ruby/), unless
+      # the page's URL ends with it; date groups are under the page by
+      # their date (/2024/05/); others under their parent (/books/fiction/).
+      def group_url(template, level, group)
+        pattern = level.permalink || default_permalink(template, level, group)
+        anchor = group.parent.nil? || (level.permalink.nil? && level.date?) ? template.url : group.parent.url
+        path = Groups.format(pattern, group)
+        unless path.start_with?('/')
+          path = File.join(Urls.trailing_slash(Urls.base(Jekyll::URL.unescape_path(anchor))), path)
+        end
+        Jekyll::URL.escape_path(Urls::Nested.ending(path.squeeze('/'), @site.config['permalink']))
+      end
+
+      def default_permalink(template, level, group)
+        return ':group/' if group.level > 1 || level.date? || level.by == 'letter'
+
+        folder = Jekyll::Utils.slugify(level.field)
+        base = Urls.base(Jekyll::URL.unescape_path(template.url))
+        base.chomp('/').end_with?("/#{folder}") ? ':group/' : "#{folder}/:group/"
+      end
+
+      # Overview items: { name, slug, url, count }
+      def entries(groups)
+        groups.map { |group| group.entry.slice('name', 'slug', 'url', 'count') }
+      end
+
+      def group_pages(template, settings, groups, parent_title, asked, intro)
+        groups.each do |group|
+          level = settings.levels[group.level - 1]
+          title = Groups.format(level.title || (parent_title.empty? ? ':name' : ':name - :title'), group, parent_title)
+          page = group_page(template, group, title)
+          page.content = intro
+          layout = level.layout || asked
+          page.data['layout'] = layout
+          children = settings.overview && group.level < settings.levels.size && !group.children.empty?
+          Layouts.apply(page, layout, children, @site) if layout || template.is_a?(ConfigPage)
+          listing(page, settings, children ? entries(group.children) : group.items, title, group)
+          group_pages(template, settings, group.children, title, asked, intro)
+        end
+      end
+
+      # The first page of a group, named after the page and the group,
+      # e.g. blog/index-tags-ruby.md
+      def group_page(template, group, title)
+        copy_at(template, group.path.map { |g| g.slug.tr('/', '-') }.join('-'), group.url, title)
+      end
+
+      # A listing (items, or groups) paginated from its first page
+      def listing(first, settings, listing, title, group)
+        slices = Paginate.split(listing, settings.per_page, settings.limit)
+        total = slices.size
+        urls = Urls::Nested.new(first.url, settings.permalink, @site.config['permalink'], total)
         slices.each_with_index do |slice, index|
           num = index + 1
-          page = num == 1 ? template : copy(template, urls, num, Urls.format(settings.title, num, total, title: title))
-          page.data['pagination'] = { 'source' => template.url, 'page' => num, 'total_pages' => total, 'mode' => MODE }
+          page = num == 1 ? first : copy(first, urls, num, Urls.format(settings.title, num, total, title: title))
+          page.data['pagination'] = { 'source' => first.url, 'page' => num, 'total_pages' => total, 'mode' => MODE }
           page.pager = Paginator.new(page: num, total_pages: total, items: slice, per_page: settings.per_page,
-                                     total_items: items.size, links: urls)
+                                     total_items: listing.size, links: urls, group: group)
+          add(Formats::JsonPage.new(page, settings.fields)) if settings.formats.include?('json')
         end
       end
 
       # A later page, named after the page, e.g. blog/index-page-2.md
       def copy(template, urls, num, title)
+        copy_at(template, "page-#{num}", urls.link(num), title)
+      end
+
+      # A copy of the page at a URL, named after it with a suffix
+      def copy_at(template, suffix, url, title)
         dir = File.dirname(template.relative_path)
-        name = "#{File.basename(template.relative_path, '.*')}-page-#{num}#{template.ext}"
-        page = Page.new(template, name, urls.link(num), relative_path: dir == '.' ? name : File.join(dir, name))
+        name = "#{File.basename(template.relative_path, '.*')}-#{suffix}#{template.ext}"
+        page = Page.new(template, name, url, relative_path: dir == '.' ? name : File.join(dir, name))
         page.data['title'] = title
         page.data['permalink'] = page.url if template.data['permalink']
+        add(page)
+      end
+
+      def add(page)
         @site.pages << page
         @generated << page
         page
+      end
+
+      def source(template)
+        template.respond_to?(:label) ? template.label : template.path
       end
 
       def warn_conflict(template)

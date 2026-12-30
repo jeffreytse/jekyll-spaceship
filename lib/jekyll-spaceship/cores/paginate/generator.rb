@@ -6,7 +6,8 @@ module Jekyll::Spaceship
     # before other plugins (sitemap, feed, SEO) and the render.
     #
     # Runs while `paginate-processor` is in the processors list, for pages
-    # with `paginate:` front matter (Engine), then for jekyll-paginate's
+    # with `paginate:` front matter or defined in the processor config
+    # (ConfigPage, Engine), then for jekyll-paginate's
     # `paginate` config or pages with jekyll-paginate-v2's
     # `pagination: enabled: true` front matter (Run). A page whose
     # `jekyll-spaceship` front matter turns the processor off is left
@@ -26,11 +27,13 @@ module Jekyll::Spaceship
         return if processor.nil?
 
         ignore_paginate_map(site)
+        config_pages = ConfigPage.read(site, processor.config['pages'], Logger.new('PaginateProcessor'))
+        site.pages.concat(config_pages)
         engine = Engine.new(site, processor).run
         run = Run.new(site, processor, claimed: engine.claimed)
         run.run
         # checked once every generator has added its pages
-        Collisions.expect(site, engine.generated + run.generated)
+        Collisions.expect(site, config_pages + engine.generated + run.generated)
       end
 
       private
