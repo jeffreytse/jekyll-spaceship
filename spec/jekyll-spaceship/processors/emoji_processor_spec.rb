@@ -22,6 +22,20 @@ RSpec.describe Jekyll::Spaceship::EmojiProcessor do
   end
 
   describe 'replacement' do
+    # #91: the spaces around an emoji used to be dropped
+    it 'keeps the spaces around an emoji' do
+      body = render('<p>Hello world! :smile: This is a test.</p>')
+      expect(body.at('p').text).to eq('Hello world!  This is a test.')
+      expect(body.at('img').previous_sibling.text).to end_with(' ')
+      expect(body.at('img').next_sibling.text).to start_with(' ')
+    end
+
+    it 'keeps the space between two emoji' do
+      body = render('<p>:smile: :tada:</p>')
+      expect(body.at('p').children.map { |node| node.text? ? node.text : node['alt'] })
+        .to eq([':smile:', ' ', ':tada:'])
+    end
+
     it 'replaces emoji markup in text nodes' do
       expect(emoji_alts(render('<p>hi :smile:</p>'))).to eq([':smile:'])
     end
