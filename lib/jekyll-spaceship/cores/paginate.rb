@@ -37,12 +37,6 @@ module Jekyll::Spaceship
       @index = nil
     end
 
-    # Items cut into pages of per_page; at most `limit` pages (0: all).
-    # An empty list still makes one (empty) page.
-    def self.slices(items, per_page, limit)
-      split(items, [per_page], limit)
-    end
-
     # Items cut into pages: the first page has sizes[0] items, the second
     # sizes[1], and so on, the last size repeating; at most `limit` pages
     # (0: all). An empty list still makes one (empty) page.
@@ -90,7 +84,6 @@ require_relative 'paginate/lists'
 require_relative 'paginate/navigation'
 require_relative 'paginate/more'
 require_relative 'paginate/seo'
-require_relative 'paginate/filter'
 require_relative 'paginate/pager'
 require_relative 'paginate/paginator'
 require_relative 'paginate/urls'
@@ -99,6 +92,9 @@ require_relative 'paginate/page'
 require_relative 'paginate/layouts'
 require_relative 'paginate/config_page'
 require_relative 'paginate/engine'
+require_relative 'paginate/compat'
+require_relative 'paginate/autopages'
+require_relative 'paginate/legacy'
 require_relative 'paginate/themes'
 require_relative 'paginate/tag'
 require_relative 'paginate/list_nav'

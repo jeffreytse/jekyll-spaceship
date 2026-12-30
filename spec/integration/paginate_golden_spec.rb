@@ -51,8 +51,9 @@ RSpec.describe 'pagination compatibility (golden)' do
 
   # --- autopages ---------------------------------------------------------
   #
-  # Proposed deviations from jekyll-paginate-v2's autopages, for the
-  # translator (#192) to confirm or drop. Generated file paths stay the
+  # Deviations from jekyll-paginate-v2's autopages, listed in the README:
+  # each fixes a jekyll-paginate-v2 bug, reported or (one_page_last_path) a
+  # link to a file that is never written. Generated file paths stay the
   # same, except for pages that are dropped.
 
   def self.autopages(golden)
@@ -143,13 +144,8 @@ RSpec.describe 'pagination compatibility (golden)' do
     'autopages-categories' => AUTOPAGES
   }.freeze
 
-  # The autopages fixtures are recorded; jekyll-spaceship doesn't make
-  # autopages yet. The deviations above say what it is expected to change.
-  PENDING = 'autopages translator not implemented yet (#192)'
-
   PaginateGolden.sites.each do |name, site|
-    pending = site['config'].key?('autopages') ? { skip: PENDING } : {}
-    context "#{name} (#{site['plugin']})", **pending do
+    context "#{name} (#{site['plugin']})" do
       before(:all) do
         config = PaginateGolden.config(site).merge('jekyll-spaceship' => { 'processors' => ['paginate-processor'] })
         @built = PaginateGolden.sorted_entries do

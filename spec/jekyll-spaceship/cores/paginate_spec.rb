@@ -83,9 +83,17 @@ RSpec.describe Jekyll::Spaceship::Paginate do
     end
   end
 
-  describe Jekyll::Spaceship::Paginate::Filter do
+  # jekyll-paginate-v2's category, tag and locale options, translated to
+  # where: conditions
+  describe 'Legacy.where' do
     def doc(data)
       instance_double(Jekyll::Document, data: data)
+    end
+
+    def matching(list, options)
+      where = Jekyll::Spaceship::Paginate::Where.new(Jekyll::Spaceship::Paginate::Legacy.where(options))
+      expect(where.errors).to eq([])
+      list.select { |item| where.match?(item) }
     end
 
     let(:docs) do
@@ -100,7 +108,7 @@ RSpec.describe Jekyll::Spaceship::Paginate do
     end
 
     def titles(options)
-      described_class.apply(docs, options).map { |d| d.data['title'] }
+      matching(docs, options).map { |d| d.data['title'] }
     end
 
     it 'keeps everything without filters' do
@@ -128,7 +136,14 @@ RSpec.describe Jekyll::Spaceship::Paginate do
 
     it 'matches locale like a category' do
       list = [doc('locale' => 'en'), doc('locale' => 'fr')]
-      expect(described_class.apply(list, 'locale' => 'fr')).to eq([list.last])
+      expect(matching(list, 'locale' => 'fr')).to eq([list.last])
+    end
+
+    it 'matches whole values in any case, special characters included' do
+      list = [doc('tags' => ['C++', 'machine learning']), doc('tags' => ['C', 'machine']), doc('locale' => 'en fr')]
+      expect(matching(list, 'tag' => 'c++')).to eq([list[0]])
+      expect(matching(list, 'tag' => 'Machine')).to eq([list[1]])
+      expect(matching(list, 'locale' => 'FR')).to eq([list[2]])
     end
   end
 
@@ -151,14 +166,14 @@ RSpec.describe Jekyll::Spaceship::Paginate do
     end
   end
 
-  describe '.slices' do
+  describe '.split' do
     it 'cuts items into pages and keeps an empty first page' do
-      expect(described_class.slices([1, 2, 3, 4, 5], 2, 0)).to eq([[1, 2], [3, 4], [5]])
-      expect(described_class.slices([], 2, 0)).to eq([[]])
+      expect(described_class.split([1, 2, 3, 4, 5], [2], 0)).to eq([[1, 2], [3, 4], [5]])
+      expect(described_class.split([], [2], 0)).to eq([[]])
     end
 
     it 'limits the number of pages (limit, as jekyll-paginate-v2)' do
-      expect(described_class.slices([1, 2, 3, 4, 5], 2, 2)).to eq([[1, 2], [3, 4]])
+      expect(described_class.split([1, 2, 3, 4, 5], [2], 2)).to eq([[1, 2], [3, 4]])
     end
   end
 

@@ -10,8 +10,10 @@ module Jekyll::Spaceship
     # jekyll-paginate-v2 are there too, with the same values, so existing
     # theme templates work.
     #
-    # The style says which fields Liquid sees: all of them here; a
-    # translated legacy config would show only its plugin's fields.
+    # The style says which fields Liquid sees: all of them (:spaceship), or
+    # with a translated jekyll-paginate or jekyll-paginate-v2 config (:v1,
+    # :v2) exactly that plugin's fields, in its order (Pager::V1_FIELDS,
+    # Pager::V2_FIELDS), as themes check for fields to tell them apart.
     class Paginator < Pager
       # the page's group (Groups::Group), on group pages
       attr_reader :group
@@ -25,15 +27,16 @@ module Jekyll::Spaceship
       # page: this page's number; per_page: the item count of each page
       # (the last one repeats), which `per_page` and #items_through read;
       # links: the URL of any page (Urls); group: the page's
-      # group (Groups::Group), on group pages
-      def initialize(page:, total_pages:, items:, per_page:, total_items:, links:, group: nil)
-        super(:spaceship, {
+      # group (Groups::Group), on group pages; style: :spaceship, :v1 or :v2
+      def initialize(page:, total_pages:, items:, per_page:, total_items:, links:, group: nil, style: :spaceship)
+        super(style, {
           'page' => page, 'posts' => items, 'total_pages' => total_pages,
           'per_page' => per_page[page - 1] || per_page.last, 'total_posts' => total_items
         })
         self.links = links
         @group = group
         @sizes = per_page
+        @fields.merge!(plugin_fields) unless style == :spaceship
       end
 
       # The items on this page and those before it
@@ -56,6 +59,8 @@ module Jekyll::Spaceship
       # Made when a page is rendered, not kept for every page; `pages` makes
       # only the entries a template reads
       def to_liquid
+        return super unless @style == :spaceship
+
         num = page
         total = total_pages
         previous = num > 1 ? num - 1 : nil
@@ -71,6 +76,22 @@ module Jekyll::Spaceship
       end
 
       private
+
+      # The paths of the plugin's fields, from its link builder (Urls::V1,
+      # V2, Canonical); page_trail is set once every page is made
+      def plugin_fields
+        num = page
+        total = total_pages
+        previous = num > 1 ? num - 1 : nil
+        following = num < total ? num + 1 : nil
+        {
+          'previous_page' => previous, 'previous_page_path' => previous && link(previous),
+          'next_page' => following, 'next_page_path' => following && link(following),
+          'page_path' => links.respond_to?(:page_path) ? links.page_path(num) : link(num),
+          'first_page' => 1, 'first_page_path' => link(1), 'last_page' => total, 'last_page_path' => link(total),
+          'page_trail' => nil
+        }
+      end
 
       def entry(num)
         num.nil? ? nil : { 'num' => num, 'url' => link(num) }

@@ -81,13 +81,9 @@ module Jekyll::Spaceship
     # <head> depend on the description and the number of pages.
     def cache_dependency(page, _event)
       pager = page.respond_to?(:pager) ? page.pager : nil
-      return Paginate::Lists.cache_key(page) unless pager.is_a?(Paginate::Pager)
+      return Paginate::Lists.cache_key(page) unless pager.is_a?(Paginate::Paginator)
 
-      parts = if pager.respond_to?(:cache_parts)
-                pager.cache_parts
-              else
-                Array(pager.posts).map { |item| item.respond_to?(:url) ? item.url : item.to_s }
-              end
+      parts = pager.cache_parts
       parts += ['head', page.data['description'].to_s] if seo['head'] == true
       parts += ['total', pager.total_pages.to_s] if seo['head'] == true || seo['rel_links'] == true
       "paginate:#{page.url}:#{pager.page}:#{Digest::SHA256.hexdigest(parts.join("\0"))}"

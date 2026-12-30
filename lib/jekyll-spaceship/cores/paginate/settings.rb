@@ -17,6 +17,7 @@ module Jekyll::Spaceship
     #     group_description: ":name - :description"         # of the first pages of groups (Seo)
     #     group: tags                    # a page set per tag (Groups)
     #     overview: true                 # the page lists the groups
+    #     index: false                   # only the group pages are written
     #     lists: true                    # items get their place in the list (Lists)
     #     stable: true                   # numbered pages keep their items (Paginate.stable_split)
     #
@@ -24,6 +25,9 @@ module Jekyll::Spaceship
     # paginate-processor: defaults:) gives the site defaults, checked once
     # per build with Settings.check. Bad values of the page's own options
     # are named in #errors; bad values use their defaults.
+    #
+    # A translated jekyll-paginate or jekyll-paginate-v2 config (Legacy)
+    # adds a Compat, with what that plugin does differently.
     class Settings
       DEFAULTS = {
         'collections' => 'posts',
@@ -38,6 +42,7 @@ module Jekyll::Spaceship
         'limit' => 0,
         'group' => nil,
         'overview' => false,
+        'index' => true,
         'lists' => false,
         'stable' => false
       }.freeze
@@ -48,7 +53,7 @@ module Jekyll::Spaceship
       RENAMED = { 'items' => 'collections' }.freeze
 
       attr_reader :errors, :collections, :per_page, :where, :order, :permalink, :title, :description, :group_description, :offset, :limit,
-                  :levels, :overview, :lists, :stable
+                  :levels, :overview, :index, :lists, :stable, :compat
 
       # A page's `paginate:` front matter uses the new config: a
       # collection name, a map, or true
@@ -69,14 +74,21 @@ module Jekyll::Spaceship
       end
 
       # front: the page's `paginate:`; site_defaults: options it doesn't
-      # set, whose problems Settings.check names
-      def initialize(front, site_defaults = {})
+      # set, whose problems Settings.check names; compat: a Compat
+      def initialize(front, site_defaults = {}, compat: nil)
         @errors = []
+        @compat = compat
         config = page_config(front)
         @valid = !config.nil?
         @own = config.to_h.keys
         site_defaults = site_defaults.is_a?(Hash) ? site_defaults.transform_keys(&:to_s) : {}
         read(DEFAULTS.merge(site_defaults).merge(config.to_h))
+        @order = compat.order if compat
+      end
+
+      # The `paginator` fields: :spaceship, or a plugin's (Compat)
+      def style
+        @compat ? @compat.style : :spaceship
       end
 
       def valid?
@@ -134,11 +146,8 @@ module Jekyll::Spaceship
         @levels = Array(specs).map { |spec| Groups::Level.new(spec) }
         @levels.each { |level| level.errors.each { |error| problem('group', "group: #{error}") } }
         @levels = @levels.select(&:valid?)
-        @overview = config['overview']
-        unless [true, false].include?(@overview)
-          problem 'overview', "overview must be true or false, not #{@overview.inspect}"
-          @overview = false
-        end
+        @overview = boolean(config, 'overview')
+        @index = boolean(config, 'index')
         @lists = lists_of(config['lists'])
         read_stable(config)
       end
@@ -153,6 +162,14 @@ module Jekyll::Spaceship
 
         problem %w[stable permalink group],
                 'permalink: with stable: true, :max (the number of pages) moves numbered pages as items are added'
+      end
+
+      def boolean(config, key)
+        value = config[key]
+        return value if [true, false].include?(value)
+
+        problem key, "#{key} must be true or false, not #{value.inspect}"
+        DEFAULTS[key]
       end
 
       # false, true (lists named after the page and the groups) or a name

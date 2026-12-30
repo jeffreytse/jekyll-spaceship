@@ -222,6 +222,37 @@ RSpec.describe 'pagination groups' do
     end
   end
 
+  describe 'group pages only (index: false)' do
+    it 'writes the group pages but not the declaring page' do
+      build(tagged.merge('tags/index.md' => page("group: tags\nindex: false\nper_page: 2\n", "title: Tags\n")))
+      expect(paginated_urls).to eq(%w[/tags/go/ /tags/ruby/ /tags/ruby/page/2/])
+      expect(page_at('/tags/')).to be_nil
+      expect(File.exist?(File.join(@built.dir, '_site/tags/index.html'))).to be(false)
+      expect(items_at('/tags/ruby/')).to eq(%w[Delta Bravo])
+    end
+
+    it "leaves a hand-written page at the declaring page's URL alone, from a page defined in config" do
+      config = { 'jekyll-spaceship' => { 'paginate-processor' => { 'pages' => [
+        { 'permalink' => '/tags/', 'layout' => 'list', 'paginate' => { 'group' => 'tags', 'index' => false } }
+      ] } } }
+      build(tagged.merge('tags.md' => "---\npermalink: /tags/\n---\nMine.\n"), config)
+      expect(@built.output('tags/index.html')).to include('Mine.')
+      expect(items_at('/tags/go/')).to eq(%w[Charlie Alpha])
+    end
+
+    it 'warns that index: false needs group, and paginates the page' do
+      warnings = capture_warnings { build(tagged.merge('index.md' => page("index: false\nper_page: 2\n"))) }
+      expect(warnings.join("\n")).to include('index.md: index: false needs group; it is ignored')
+      expect(paginated_urls).to eq(%w[/ /page/2/])
+    end
+
+    it 'names a value that is not true or false' do
+      warnings = capture_warnings { build(tagged.merge('index.md' => page("group: tags\nindex: nope\n"))) }
+      expect(warnings.join("\n")).to include('index must be true or false, not "nope"')
+      expect(paginated_urls).to include('/')
+    end
+  end
+
   describe 'pages defined in config' do
     it 'makes paginated pages without a source file, equivalent to front matter ones' do
       config = { 'defaults' => [{ 'scope' => { 'path' => 'tags' }, 'values' => { 'author' => 'Ann' } }],
