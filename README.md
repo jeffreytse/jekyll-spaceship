@@ -135,6 +135,7 @@ Spaceship is a minimalistic, powerful and extremely customizable [Jekyll](https:
   - [14. Content Tabs](#14-content-tabs)
   - [15. GitHub References](#15-github-references)
   - [16. Heading Anchors](#16-heading-anchors)
+  - [17. Kroki Diagrams](#17-kroki-diagrams)
 - [Credits](#credits)
 - [Contributing](#contributing)
 - [License](#license)
@@ -1941,6 +1942,93 @@ jekyll-spaceship:
 
 Headings matching a selector in `exclude`, or inside an element matching
 one, get no link.
+
+### 17. Kroki Diagrams
+
+[Kroki](https://kroki.io) renders many diagram languages through one HTTP
+API: Graphviz, D2, BPMN, Excalidraw, Vega and Vega-Lite, WaveDrom, Ditaa,
+Nomnoml, Pikchr, Structurizr and more. The Kroki processor turns fenced code
+blocks of these languages into diagrams. It is not enabled by default: add
+`kroki-processor` to the processors you use.
+
+```yml
+jekyll-spaceship:
+  processors:
+    # ... the processors you use
+    - kroki-processor
+```
+
+Then write a diagram in a code block named after its language:
+
+````
+```graphviz
+digraph G {
+  Hello -> World
+}
+```
+
+```d2
+server -> database: query
+```
+````
+
+A block becomes an image of the diagram on the Kroki server:
+
+```html
+<img class="kroki" src="https://kroki.io/graphviz/svg/eNpLyUwvSizIUHBXqOZSUPBIzcnJV9C1UwjPL8pJ4aoFAJPYCVo=">
+```
+
+The diagram source is compressed with deflate and encoded in URL-safe
+base64, as [Kroki expects](https://docs.kroki.io/kroki/setup/encode-diagram/).
+`dot` blocks are sent as `graphviz`. Other code blocks are left alone;
+PlantUML and Mermaid have their own processors (see above).
+
+The options and their defaults:
+
+```yml
+jekyll-spaceship:
+  kroki-processor:
+    mode: default            # or 'pre-fetch' to inline the SVG
+    src: https://kroki.io    # e.g. your own Kroki server
+    css:
+      class: kroki
+    languages:               # code block languages rendered with Kroki
+      - graphviz
+      - dot                  # sent as graphviz
+      - d2
+      - bpmn
+      - bytefield
+      - ditaa
+      - erd
+      - excalidraw
+      - nomnoml
+      - pikchr
+      - structurizr
+      - svgbob
+      - symbolator
+      - tikz
+      - vega
+      - vegalite
+      - wavedrom
+      - wireviz
+      - blockdiag
+      - seqdiag
+      - actdiag
+      - nwdiag
+      - packetdiag
+      - rackdiag
+      - umlet
+      - dbml
+```
+
+Set `languages` to the ones you write diagrams in, so a `dot` or `vega` code
+block you want shown as code is left alone; a list replaces the default one.
+
+With `mode: pre-fetch` each SVG is fetched while building and put into the
+page as an `<svg>` element, so links in diagrams work and readers don't
+depend on the Kroki server. Fetched diagrams are kept in the build cache. A
+diagram Kroki can't render, or a server that can't be reached, is reported as
+a warning and its code block is kept as it is; the build goes on.
 
 ## Credits
 
