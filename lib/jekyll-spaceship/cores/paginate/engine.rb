@@ -74,7 +74,8 @@ module Jekyll::Spaceship
         overview = settings.overview && !groups.empty?
         Layouts.apply(template, asked, overview, @site) if template.is_a?(ConfigPage)
         list = overview ? nil : list_of(template, settings, nil, title)
-        listing(template, settings, overview ? entries(groups) : items, title, nil, list)
+        listing(template, settings, overview ? entries(groups) : items, title, nil,
+                list: list, stable: settings.stable && !overview)
         group_pages(template, settings, groups, title, asked, intro)
       end
 
@@ -136,7 +137,9 @@ module Jekyll::Spaceship
           children = settings.overview && group.level < settings.levels.size && !group.children.empty?
           Layouts.apply(page, layout, children, @site) if layout || template.is_a?(ConfigPage)
           list = children ? nil : list_of(template, settings, group, group.name)
-          listing(page, settings, children ? entries(group.children) : group.items, title, group, list)
+          stable = !children && (level.stable.nil? ? settings.stable : level.stable)
+          listing(page, settings, children ? entries(group.children) : group.items, title, group,
+                  list: list, stable: stable)
           group_pages(template, settings, group.children, title, asked, intro)
         end
       end
@@ -148,17 +151,18 @@ module Jekyll::Spaceship
       end
 
       # A listing (items, or groups) paginated from its first page; list:
-      # [name, title, source] of a list whose items get their neighbours
-      def listing(first, settings, listing, title, group, list = nil)
-        slices = Paginate.split(listing, settings.per_page, settings.limit)
-        Neighbours.add(list[0], list[1], first.url, slices.flatten(1), list[2]) if list
-        total = slices.size
-        urls = Urls::Nested.new(first.url, settings.permalink, @site.config['permalink'], total)
-        slices.each_with_index do |slice, index|
+      # [name, title, source] of a list whose items get their neighbours;
+      # stable: numbered pages keep their items (Paginate.stable_split)
+      def listing(first, settings, listing, title, group, list: nil, stable: false)
+        pages = slices(settings, listing, stable)
+        Neighbours.add(list[0], list[1], first.url, pages.flat_map(&:first), list[2]) if list
+        total = pages.size
+        urls, max, sizes = links(first, settings, pages, stable)
+        pages.each_with_index do |(slice, number), index|
           num = index + 1
-          page = num == 1 ? first : copy(first, urls, num, Urls.format(settings.title, num, total, title: title))
+          page = num == 1 ? first : copy(first, urls.link(num), number, Urls.format(settings.title, number, max, title: title))
           page.data['pagination'] = { 'source' => first.url, 'page' => num, 'total_pages' => total, 'mode' => MODE }
-          page.pager = Paginator.new(page: num, total_pages: total, items: slice, per_page: settings.per_page,
+          page.pager = Paginator.new(page: num, total_pages: total, items: slice, per_page: sizes,
                                      total_items: listing.size, links: urls, group: group)
           add(Formats::JsonPage.new(page, settings.fields)) if settings.formats.include?('json')
         end
@@ -185,9 +189,30 @@ module Jekyll::Spaceship
         slug.empty? || slug == '/' ? 'index' : slug
       end
 
-      # A later page, named after the page, e.g. blog/index-page-2.md
-      def copy(template, urls, num, title)
-        copy_at(template, "page-#{num}", urls.link(num), title)
+      # [items, number] of each page, in order; the number is in the URL
+      def slices(settings, listing, stable)
+        return Paginate.stable_split(listing, settings.per_page, settings.limit) if stable
+
+        Paginate.split(listing, settings.per_page, settings.limit).each_with_index.map { |slice, i| [slice, i + 1] }
+      end
+
+      # [urls, :max, page sizes] of a listing's pages; stable pages hold
+      # the first size at least on page 1, then the last size
+      def links(first, settings, pages, stable)
+        permalink = @site.config['permalink']
+        unless stable
+          return [Urls::Nested.new(first.url, settings.permalink, permalink, pages.size), pages.size, settings.per_page]
+        end
+
+        numbers = pages.map(&:last)
+        [Urls::Stable.new(first.url, settings.permalink, permalink, numbers), numbers.compact.max || 1,
+         [settings.per_page.first, settings.per_page.last]]
+      end
+
+      # A later page, named after the page and its number in the URL, e.g.
+      # blog/index-page-2.md
+      def copy(template, url, number, title)
+        copy_at(template, "page-#{number}", url, title)
       end
 
       # A copy of the page at a URL, named after it with a suffix

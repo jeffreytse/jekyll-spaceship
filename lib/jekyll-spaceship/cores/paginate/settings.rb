@@ -18,6 +18,7 @@ module Jekyll::Spaceship
     #     formats: [html, json]          # also a JSON file per page (Formats)
     #     fields: [url, title]           # the fields of items in JSON
     #     neighbours: true               # items get their place in the list (Neighbours)
+    #     stable: true                   # numbered pages keep their items (Paginate.stable_split)
     #
     # `defaults:` in the processor config (jekyll-spaceship:
     # paginate-processor: defaults:) gives the site defaults, checked once
@@ -37,13 +38,14 @@ module Jekyll::Spaceship
         'overview' => false,
         'formats' => ['html'],
         'fields' => Formats::FIELDS,
-        'neighbours' => false
+        'neighbours' => false,
+        'stable' => false
       }.freeze
 
       KEYS = DEFAULTS.keys.freeze
 
       attr_reader :errors, :items, :per_page, :where, :order, :permalink, :title, :offset, :limit,
-                  :levels, :overview, :formats, :fields, :neighbours
+                  :levels, :overview, :formats, :fields, :neighbours, :stable
 
       # A page's `paginate:` front matter uses the new config: a
       # collection name, a map, or true
@@ -128,6 +130,18 @@ module Jekyll::Spaceship
         @errors.concat(errors)
         @fields = fields_of(config['fields'])
         @neighbours = neighbours_of(config['neighbours'])
+        read_stable(config)
+      end
+
+      def read_stable(config)
+        @stable = config['stable']
+        unless [true, false].include?(@stable)
+          problem 'stable', "stable must be true or false, not #{@stable.inspect}"
+          @stable = false
+        end
+        return unless (@stable || @levels.any? { |level| level.stable == true }) && @permalink.include?(':max')
+
+        @errors << 'permalink: with stable: true, :max (the number of pages) moves numbered pages as items are added'
       end
 
       # false, true (lists named after the page and the groups) or a name

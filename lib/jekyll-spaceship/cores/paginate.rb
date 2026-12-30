@@ -43,6 +43,27 @@ module Jekyll::Spaceship
       end
       pages.empty? ? [[]] : pages
     end
+
+    # Items (newest first) cut into stable pages: [items, number] per page
+    # in list order. Numbered pages hold sizes.last items each, counted
+    # from the oldest item: page n holds the n-th oldest of them, and keeps
+    # it as newer items arrive. The first page (number nil, the page itself)
+    # holds the newest items that don't fill a numbered page, joined by the
+    # fewest newest full pages needed to show at least sizes.first items
+    # with a list of sizes (at least one item otherwise). A full page gets
+    # its number once it is no longer shown whole on the first page, so a
+    # number never moves. At most `limit` pages (0: all), the oldest left
+    # out. An empty list still makes one (empty) page.
+    def self.stable_split(items, sizes, limit = 0)
+      size = sizes.last
+      least = sizes.size > 1 ? sizes.first : 1
+      full, rest = items.size.divmod(size)
+      joined = rest >= least ? 0 : [(least - rest + size - 1) / size, full].min
+      shown = rest + (joined * size)
+      numbered = (full - joined).downto(1).map { |num| [items[items.size - (num * size), size], num] }
+      numbered = numbered.first(limit - 1) if limit.positive?
+      [[items.first(shown), nil]] + numbered
+    end
   end
 end
 
