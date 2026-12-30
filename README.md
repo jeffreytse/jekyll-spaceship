@@ -146,6 +146,7 @@ valued**. I would appreciate your support! _Thank you!_
 - 📄 [Pagination](#23-pagination) of posts and collections on any page with `paginate:`, rich filters and sorting, clean URLs and a `{% pagination %}` navigation tag; [archives](#grouping-and-archives) by tag, category, date, letter or any field with group navigation and overview pages, [lists and series navigation](#lists-and-series-navigation), [stable page numbers](#stable-page-numbers), pages defined in `_config.yml`, a built-in list when there is no layout, an accessible [Load more](#load-more-and-infinite-scroll) or infinite scroll, and [search-friendly](#search-friendly-page-metadata) titles, descriptions, canonical and prev / next links for every page; jekyll-paginate's and jekyll-paginate-v2's config, autopages included, keeps working.
 - 🛰️ [Sitemap](#24-sitemap) and `robots.txt`, a drop-in replacement for jekyll-sitemap that leaves out unpublished, `noindex`, redirect and duplicate pages, with extra URLs, git dates, hreflang alternates and a sitemap index for large sites.
 - 📡 [Feeds](#25-feed), a drop-in replacement for jekyll-feed whose entries read well in any feed reader (no scripts or styles, absolute URLs, diagrams, maps, tabs and math that readers can show), with a feed per tag, category or any field, feeds of several collections with filters and sorting, and archives (RFC 5005).
+- 🔍 [SEO](#26-seo) tags, a drop-in replacement for jekyll-seo-tag with the same `{% seo %}`, that also fills the tags of themes without it, falls back to the page's own description and image, writes JSON-LD that fits each page and hreflang links, and shares one canonical URL rule with the sitemap and pagination.
 - ⚡ [Build cache and parallel processing](#%EF%B8%8F-configuration) for large sites.
 
 <!-- #endregion features -->
@@ -238,6 +239,11 @@ valued**. I would appreciate your support! _Thank you!_
     - [25.5 More Feeds](#more-feeds)
     - [25.6 Archived Feeds](#archived-feeds)
     - [25.7 Migrating from jekyll-feed](#migrating-from-jekyll-feed)
+  - [26. SEO](#26-seo)
+    - [26.1 SEO Options](#seo-options)
+    - [26.2 Config and Front Matter](#config-and-front-matter)
+    - [26.3 Filling the Head](#filling-the-head)
+    - [26.4 Migrating from jekyll-seo-tag](#migrating-from-jekyll-seo-tag)
 - [Credits](#-credits)
 - [Contributing](#-contributing)
 - [License](#-license)
@@ -3275,12 +3281,13 @@ every page at the page hides their items. So every page made for a
 - **canonical URL**: each page is its own canonical. A `canonical_url` in
   the page's front matter stays on that page only.
 
-[jekyll-seo-tag](https://github.com/jekyll/jekyll-seo-tag) reads these
-(`page.title`, `page.description`, `page.url`) and also writes
+The [SEO processor](#26-seo) and
+[jekyll-seo-tag](https://github.com/jekyll/jekyll-seo-tag) read these
+(`page.title`, `page.description`, `page.url`) and also write
 `<link rel="prev">` and `<link rel="next">` from `paginator`, so
-`{% seo %}` needs nothing more. It puts its own "Page 2 of 5 for " in front
-of the title; set `seo_paginator_message: ""` in `_config.yml` to number
-titles once.
+`{% seo %}` needs nothing more. The SEO processor numbers these titles
+once; jekyll-seo-tag puts its own "Page 2 of 5 for " in front of the title,
+so set `seo_paginator_message: ""` in `_config.yml` to number them once.
 
 Without an SEO plugin, the processor can add the tags to the `<head>` of
 paginated pages. Each is added only when the page doesn't have it already,
@@ -3296,7 +3303,10 @@ jekyll-spaceship:
 ```
 
 Both are off by default. URLs are absolute when the site has a `url`
-(`https://example.com/blog/page/2/`), else they start with the `baseurl`.
+(`https://example.com/blog/page/2/`), else they start with the `baseurl`;
+they follow the canonical URL rule of the [SEO processor](#seo-options)
+(escaped as Jekyll escapes URLs, no double slash, and no `.html` with
+`canonical: { drop_html: true }`), as the sitemap's do.
 Pages of jekyll-paginate's and jekyll-paginate-v2's config keep the titles
 and descriptions those plugins give them, and get the tags too.
 
@@ -3579,7 +3589,9 @@ In this order: the documents of every collection with `output: true` (posts
 included), the HTML pages, the HTML, XHTML and PDF static files, then the
 `include:` URLs. URLs are absolute when the site has a `url`, start with
 `baseurl`, end with `/` instead of `/index.html`, and are escaped as Jekyll
-escapes them.
+escapes them. They are the pages' canonical URLs, as the
+[SEO processor](#seo-options) writes them: no double slash when `url` ends
+with `/`, and no `.html` with its `canonical: { drop_html: true }`.
 
 Left out:
 
@@ -3672,6 +3684,8 @@ the `<head>` of your layout for browsers and readers to find it (themes such
 as minima already do); it writes the same `<link>` as jekyll-feed.
 `{% feed_meta /feed/tags/ruby.xml %}` (or a variable, `{% feed_meta
 page.feed %}`) links another feed of the site, titled as that feed is.
+Without feed-processor, `{% feed_meta %}` writes nothing, and the build says
+so once.
 
 A site that has its own file at a feed's path (a source file, a page with
 that permalink or a static file) keeps it.
@@ -3860,6 +3874,161 @@ JSON Feed and RSS are not written.
 
 **GitHub Pages** builds sites in safe mode with its own list of plugins, so
 build with CI instead (see the [installation tip](#%EF%B8%8F-installation)).
+
+### 26. SEO
+
+The SEO processor writes the tags search engines and link previews read, as
+jekyll-seo-tag does, from the same config and front matter, through the same
+`{% seo %}` tag, so themes such as minima need no change. It is not enabled
+by default: add `seo-processor` to the processors you use. Without it,
+`{% seo %}` writes nothing, and the build says so once.
+
+```yml
+url: https://example.com # needed for canonical and absolute URLs
+title: My blog
+jekyll-spaceship:
+  processors:
+    # ... the processors you use
+    - seo-processor
+```
+
+```liquid
+<head>
+  {% seo %}
+</head>
+```
+
+`{% seo %}` writes the `<title>`, the description, the canonical link, Open
+Graph (`og:*`) and Twitter (`twitter:*`) tags, the author, prev / next links
+of paginated pages, site verifications, hreflang links to translations and
+the JSON-LD (schema.org) of the page. `{% seo title=false %}` leaves out the
+`<title>`, for a theme that writes its own; `canonical=false` the canonical
+link; `tagline=false` the tagline in the home page's title.
+
+A theme without `{% seo %}` gets the tags too: once a page is rendered, the
+tags its `<head>` is missing are added (see
+[Filling the head](#filling-the-head)).
+
+#### SEO options
+
+```yml
+jekyll-spaceship:
+  seo-processor:
+    inject: true                  # fill the tags a <head> is missing
+    separator: " | "              # between page and site title
+    tagline: true                 # the tagline in the home page's title
+    canonical:
+      drop_html: false            # canonical URLs without .html
+    fallbacks:
+      description: true           # the excerpt's or first paragraph's text
+      image: true                 # the first image of the content
+    description_length: 160       # the most characters of a fallback description
+    hreflang: true                # links to the page's translations
+```
+
+| Option | Default | |
+|:--- |:--- |:--- |
+| `inject` | `true` | Adds the tags a page's `<head>` is missing, and removes exact duplicates. `false`: only `{% seo %}` writes tags. |
+| `separator` | `" \| "` | Between the page title and the site title (`About \| My blog`), and the title and its `title_category`. |
+| `tagline` | `true` | The site's `tagline` (else its `description`) after the site title on pages without their own title, such as the home page (`My blog \| Notes from orbit`). `false`: the site title alone. |
+| `canonical.drop_html` | `false` | Canonical URLs without `.html` (`/about` for `/about.html`), for servers that serve pages so (GitHub Pages, Netlify). The [sitemap](#24-sitemap) and the [pagination](#search-friendly-page-metadata) tags use the same URLs. |
+| `fallbacks.description` | `true` | A page without a `description` gets the text of its excerpt, else of its first paragraph, cut at a word near `description_length` characters. `false`: the excerpt, else the site's description, as jekyll-seo-tag. |
+| `fallbacks.image` | `true` | A page without an `image` gets the first image of its content, made absolute, for link previews. |
+| `description_length` | `160` | The most characters of a fallback description (50 or more). |
+| `hreflang` | `true` | `<link rel="alternate" hreflang="...">` to each translation of the page, itself included, with the [sitemap's convention](#translations-hreflang): pages sharing a `ref:` (or `translation_key:`), each with its `lang:`. Needs the site's `url`. |
+
+An unknown option or a bad value is named in a warning, once per build,
+which points to `_config.yml`, and the default is used.
+
+#### Config and front matter
+
+The keys are jekyll-seo-tag's, with its defaults:
+
+| Where | Keys |
+|:--- |:--- |
+| `_config.yml` | `title` (or `name`), `tagline`, `description`, `url`, `baseurl`, `author`, `lang`, `locale`, `logo`, `social` (`name`, `links`), `twitter` (`username`, `card`), `facebook` (`admins`, `publisher`, `app_id`), `webmaster_verifications` (`google`, `bing`, `alexa`, `yandex`, `baidu`, `facebook`) or `google_site_verification`, `seo_paginator_message` |
+| front matter | `title`, `title_category`, `description`, `seo_description_max_words`, `image` (a path, or `path`, `width`, `height`, `alt`), `author` or `authors`, `date`, `last_modified_at`, `lang`, `locale`, `canonical_url`, `twitter` (`card`), `seo` (`name`, `type`, `links`, `date_modified`) |
+
+- **Title**: the page's `title` and the site's title (`About | My blog`); a
+  page without a title gets the site title and its tagline. Later pages of a
+  paginator get "Page 2 of 5 for " in front (`seo_paginator_message`),
+  unless their title has its number already, as [pagination's](#23-pagination)
+  titles do. Markdown and HTML are stripped from titles and descriptions,
+  and the text escaped.
+- **Author**: the page's `author` (a name or a map), else the first of its
+  `authors`, else the site's `author`; a name is looked up in
+  `_data/authors.yml` for its `twitter`, `url` and the rest.
+- **Image**: a path relative to the page, a path of the site or a URL; a map
+  adds its `width`, `height` and `alt`. With an image, the Twitter card is
+  `summary_large_image` unless the page's or site's `twitter: card:` says
+  otherwise; without one, `summary`.
+- **Type** (JSON-LD `@type`): `seo: type:`, else `WebSite` on the home page,
+  `BlogPosting` for posts, and `WebPage` for every other page and document.
+  An article type (`BlogPosting`, `Article`, `NewsArticle`, ...) is an
+  `og:type` `article` with its published and modified times.
+- **Canonical URL**: `canonical_url`, else the page's own URL, without
+  `index.html`; absolute, with the site's `url` and `baseurl`.
+
+#### Filling the head
+
+Once a page is rendered, the processor reads its `<head>` and adds the tags
+it doesn't have: the description, canonical link, `og:*` and `twitter:*`
+tags, JSON-LD, hreflang and prev / next links, and the rest of what
+`{% seo %}` writes. A tag the head already has, the theme's or another
+plugin's, is never changed:
+
+- a `<meta>` counts by its `name` and its `property`; a theme's
+  `og:description` alone gets the `twitter:description` it lacks;
+- a head with its own `og:image` gets none of the image details
+  (`og:image:width`, ...) of another image, and one with its own `og:type`
+  no article times;
+- a JSON-LD script anywhere in the page is kept, and no other is added.
+
+Two `<meta>` or `<link>` elements with the same attributes are one too many:
+the second is removed. Redirects (`redirect_to:`) and pages without a
+`<head>` are left alone, and so are pages with `jekyll-spaceship: false`.
+
+#### Migrating from jekyll-seo-tag
+
+Remove `jekyll-seo-tag` from your Gemfile and from `plugins:` in
+`_config.yml`, and add `seo-processor` to the processors you use. Nothing
+else changes: `{% seo %}` stays, with the same options, keys and defaults,
+and writes the same tags. While jekyll-seo-tag is loaded, its `{% seo %}`
+writes the tags, spaceship only adds the ones it leaves out, and it logs how
+to switch.
+
+Spaceship differs from jekyll-seo-tag here, each a fix:
+
+- A page without a `description` gets its excerpt's or first paragraph's
+  text, cut near 160 characters; it used to get the site's description, so
+  every such page had the same one, which search engines flag. A post's
+  excerpt is cut too: a 100-word description is cut by search engines
+  anyway. The home page and paginated pages keep the site's description.
+- A page without an `image` gets its first image, so link previews have one.
+- Collection documents and pages with a `date:` are `WebPage`s, not
+  `BlogPosting`s and `og:type` `article`s; posts stay `BlogPosting`s. On
+  Jekyll 4, a document without a date used to be published at the time of
+  the build.
+- The about page is a `WebPage`; only the home page is the `WebSite`.
+- Every article type of `seo: type:` (`NewsArticle`, ...) is the main
+  entity of its page (`mainEntityOfPage`), not only `BlogPosting`.
+- JSON-LD text is plain text: `&` used to be written as `&amp;`, which
+  JSON-LD readers show as is.
+- An image with details is an `ImageObject`, as schema.org spells it.
+- The JSON-LD `publisher` is the site (`social: name:`, else its title), not
+  the author of the page.
+- `twitter:creator` is an author's `twitter`, or a name that is a Twitter
+  handle; a name with spaces (`@Ann Author`) is not one.
+- The home page's title has the `tagline` even when the site has no
+  `description`.
+- A URL with a trailing `/` (`url: https://example.com/`) gives no double
+  slash, and a relative `canonical_url` is made absolute (with the
+  `baseurl`, unless it starts with it).
+- New: `separator`, `tagline: false`, `canonical: { drop_html: true }`,
+  hreflang links, the fallbacks, and the tags of themes without `{% seo %}`.
+
+`fediverse:creator`, `og:video` and author attributes beyond `name`, `url`
+and `type` in the JSON-LD are not written.
 
 <!-- #endregion usage -->
 

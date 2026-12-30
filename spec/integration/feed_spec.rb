@@ -127,6 +127,18 @@ RSpec.describe 'feed (feed-processor)' do
       expect(@built.output('index.html')).to eq('[]')
       expect(written?('feed.xml')).to be(false)
     end
+
+    it 'says once per build why {% feed_meta %} writes nothing without feed-processor' do
+      warnings = []
+      allow(Jekyll.logger).to receive(:warn).and_wrap_original do |original, topic, message = nil|
+        warnings << message.to_s
+        original.call(topic, message)
+      end
+      build({ 'index.html' => "---\n---\n{% feed_meta %}", 'b.html' => "---\n---\n{% feed_meta %}" },
+            processors: ['table-processor'])
+      expect(warnings.grep(/\{% feed_meta %\} writes nothing/).size).to eq(1)
+      expect(warnings.grep(/\{% feed_meta %\}/).first).to include('feed-processor')
+    end
   end
 
   describe 'the feed' do

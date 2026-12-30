@@ -40,17 +40,12 @@ module Jekyll::Spaceship
         entries = items.filter_map do |item|
           next unless listed?(item)
 
-          loc = @filters.loc(Entries.path(item))
+          loc = @filters.loc(@filters.page_path(item.url))
           next if canonical_elsewhere?(item, loc)
 
           Entry.new(loc, lastmod(item), item, nil)
         end
         entries + @settings.pages.map { |url| Entry.new(@filters.loc(url), nil, nil, nil) }
-      end
-
-      # The URL path an item is listed at: a folder for its index.html
-      def self.path(item)
-        item.url.gsub('/index.html', '/')
       end
 
       private
@@ -102,7 +97,7 @@ module Jekyll::Spaceship
         canonical = item.respond_to?(:data) ? item.data['canonical_url'] : nil
         return false unless canonical.is_a?(String) && !canonical.strip.empty?
 
-        @filters.loc(canonical.strip.gsub('/index.html', '/')) != loc
+        @filters.loc(@filters.page_path(canonical.strip)) != loc
       end
 
       def lastmod(item)

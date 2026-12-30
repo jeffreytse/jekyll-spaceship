@@ -36,6 +36,17 @@ module Jekyll::Spaceship
       Jekyll.logger.warn TOPIC, content
     end
 
+    # True the first time it is asked about a key, e.g. [:topic, site.object_id,
+    # site.time] for once per build. Keeps the last keys only.
+    def self.once?(key)
+      @once ||= []
+      return false if @once.include?(key)
+
+      @once.shift if @once.size >= 64
+      @once << key
+      true
+    end
+
     def info(content)
       self.class.info prefixed(content)
     end

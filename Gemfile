@@ -27,4 +27,6 @@ group :test do
   gem "jekyll-sitemap", "~> 1.4"
   # the same for jekyll-feed (spec/fixtures/feed)
   gem "jekyll-feed", "~> 0.18"
+  # the same for jekyll-seo-tag (spec/fixtures/seo)
+  gem "jekyll-seo-tag", "~> 2.9"
 end
