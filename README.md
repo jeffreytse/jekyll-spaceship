@@ -135,6 +135,7 @@ Spaceship is a minimalistic, powerful and extremely customizable [Jekyll](https:
   - [14. Content Tabs](#14-content-tabs)
   - [15. GitHub References](#15-github-references)
   - [16. Heading Anchors](#16-heading-anchors)
+  - [21. Keyboard Keys](#21-keyboard-keys)
 - [Credits](#credits)
 - [Contributing](#contributing)
 - [License](#license)
@@ -1941,6 +1942,54 @@ jekyll-spaceship:
 
 Headings matching a selector in `exclude`, or inside an element matching
 one, get no link.
+
+### 21. Keyboard Keys
+
+The keys processor renders key combinations written as in MkDocs
+([pymdownx.keys](https://facelessuser.github.io/pymdown-extensions/extensions/keys/)),
+with the same markup. It is not enabled by default: add `keys-processor` to
+the processors you use.
+
+```yml
+jekyll-spaceship:
+  processors:
+    # ... the processors you use
+    - keys-processor
+```
+
+Write keys between `++`, separated by `+`:
+
+```markdown
+Press ++ctrl+alt+del++ to restart, or ++cmd+k++ in the editor.
+Use ++ctrl+"My Key"++ or ++"Any text"++ for keys with no name.
+```
+
+```html
+<span class="keys"><kbd class="key-control">Ctrl</kbd><span>+</span><kbd class="key-alt">Alt</kbd><span>+</span><kbd class="key-delete">Del</kbd></span>
+```
+
+Key names are those of pymdownx.keys, in any case: modifiers (`ctrl`,
+`alt`, `shift`, `cmd`, `option`, `win`, `fn`, `meta`, `super`, also with
+`left-`/`right-`), `enter`/`return`, `tab`, `esc`, `space`, `backspace`,
+`del`, `ins`, arrows (`up`, `arrow-up`, ...), `home`, `end`, `page-up`,
+`page-down`, `f1` to `f24`, letters, digits and punctuation names such as
+`minus` or `slash`. Other names are shown as written, with a capital first
+letter. Quoted text (in `"` or `'`, with `\"` for a quote) is shown as it
+is. Keys are not rendered in code, nor in `C++` or `a ++ b`; write `\++`
+for two plus signs that start no keys.
+
+Pages with keys get a small stylesheet for light and dark themes that also
+shows symbols next to key names, as MkDocs Material does (⌘ Cmd, ⇧ Shift,
+↑ Up, Enter ⏎, ...). It comes before your own stylesheets, so your CSS
+overrides it. The options and their defaults:
+
+```yml
+jekyll-spaceship:
+  keys-processor:
+    css: true       # false to style the keys yourself
+    class: keys     # class of the element holding the keys
+    separator: '+'  # text between keys; '' for none
+```
 
 ## Credits
 
