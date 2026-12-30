@@ -135,6 +135,7 @@ Spaceship is a minimalistic, powerful and extremely customizable [Jekyll](https:
   - [14. Content Tabs](#14-content-tabs)
   - [15. GitHub References](#15-github-references)
   - [16. Heading Anchors](#16-heading-anchors)
+  - [19. Figure Captions](#19-figure-captions)
 - [Credits](#credits)
 - [Contributing](#contributing)
 - [License](#license)
@@ -205,6 +206,7 @@ jekyll-spaceship:
     - alert-processor
     - code-processor
     - tabs-processor
+    - figure-processor
     - media-processor
     - emoji-processor
     - element-processor
@@ -1941,6 +1943,38 @@ jekyll-spaceship:
 
 Headings matching a selector in `exclude`, or inside an element matching
 one, get no link.
+
+### 19. Figure Captions
+
+Kramdown has no image captions. An image with a title, alone in its
+paragraph, becomes a figure whose caption is the title:
+
+```markdown
+![A cat asleep on a sofa](cat.png "My cat, Sunday afternoon")
+```
+
+```html
+<figure class="figure">
+<img src="cat.png" alt="A cat asleep on a sofa"><figcaption>My cat, Sunday afternoon</figcaption>
+</figure>
+```
+
+A linked image alone in its paragraph (`[![alt](cat.png "Caption")](big.png)`)
+becomes a figure too, with the link kept around the image. Inline images,
+images without a title and paragraphs with several images are left as they
+are, and so are emoji and media links, which become players. An id or class
+set on the paragraph with `{: #id .class}` moves to the figure, and the
+caption is plain text.
+
+The options and their defaults:
+
+```yaml
+jekyll-spaceship:
+  figure-processor:
+    class: figure     # class of the figures, '' for none
+    keep_title: false # true to keep the title on the image too
+    css: false        # true to add a small stylesheet for figures
+```
 
 ## Credits
 

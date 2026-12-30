@@ -13,6 +13,7 @@ module Jekyll::Spaceship
         'alert-processor',
         'code-processor',
         'tabs-processor',
+        'figure-processor',
         'media-processor',
         'emoji-processor',
         'element-processor'
