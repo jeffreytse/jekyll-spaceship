@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-require 'cgi'
-
 module Jekyll::Spaceship
   module Paginate
     # {% list_nav %}: an item's place in one of its lists (Lists),
@@ -14,8 +12,10 @@ module Jekyll::Spaceship
     # Options (DEFAULTS), each from the first that sets it: the tag's
     # arguments, then `list_nav:` in `_data/pagination.yml` (per language
     # under the page's or site's `lang`, or for every language).
-    # PaginateProcessor adds its styles.
+    # PaginateProcessor adds its styles (Styles).
     module ListNav
+      extend TagHelpers::Escape
+
       MARK = Marks::LIST_NAV
 
       DEFAULTS = {
@@ -51,43 +51,19 @@ module Jekyll::Spaceship
           %(<span class="#{p}-label">#{h(options[name])}</span> <span class="#{p}-title">#{h(item['title'])}</span></a></li>)
       end
 
-      # The styles of navs with class `p`; light: and dark: the colours of
-      # {% pagination %}; dark: :on, :auto or :off
-      def self.css(p, dark, light, dark_colors)
-        colors = ->(values) { values.map { |name, value| "--#{p}-#{name}:#{value};" }.join }
-        dark_rule = ".#{p}{#{colors.call(dark_colors)}background:#0d1117;padding:.25rem .5rem;border-radius:.5em}"
-        dark_css = { on: dark_rule, auto: "@media (prefers-color-scheme:dark){#{dark_rule}}" }.fetch(dark, '')
-        ".#{p}{#{colors.call(light).chomp(';')};margin:1.5rem 0}#{dark_css}" \
-          ".#{p}-position{margin:0 0 .5rem;color:var(--#{p}-muted)}" \
-          ".#{p}-position a{color:var(--#{p}-color)}" \
-          ".#{p}-list{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.5rem;list-style:none;margin:0;padding:0}" \
-          ".#{p}-item{margin:0;max-width:100%}.#{p}-next{margin-left:auto;text-align:right}" \
-          ".#{p}-link{display:inline-flex;flex-direction:column;justify-content:center;box-sizing:border-box;" \
-          "min-height:2.75em;padding:.25em .75em;border:1px solid var(--#{p}-border);border-radius:.375em;" \
-          "line-height:1.4;text-decoration:none;color:var(--#{p}-color)}" \
-          ".#{p}-label{font-size:.875em;color:var(--#{p}-muted)}" \
-          "a.#{p}-link:hover,a.#{p}-link:focus-visible{background:var(--#{p}-hover)}" \
-          "a.#{p}-link:focus-visible,.#{p}-position a:focus-visible{outline:2px solid var(--#{p}-accent);outline-offset:2px}"
-      end
-
-      def self.h(value)
-        CGI.escapeHTML(value.to_s)
-      end
-
-      private_class_method :step, :h
+      private_class_method :step
 
       # The Liquid tag
       class Tag < Liquid::Tag
+        include TagHelpers
+
         def initialize(name, markup, tokens)
           super
           token = markup[/\A\s*(#{Liquid::QuotedFragment})/o, 1]
           token = nil if token&.end_with?(':')
           @name = token
           @list = token && Liquid::Expression.parse(token)
-          @arguments = {}
-          markup.scan(Liquid::TagAttributes) { |key, value| @arguments[key] = Liquid::Expression.parse(value) }
-          unknown = @arguments.keys - DEFAULTS.keys
-          Logger.new('PaginateProcessor').warn "{% list_nav %}: unknown option `#{unknown.join('`, `')}` is ignored" unless unknown.empty?
+          read_arguments(markup, DEFAULTS.keys)
         end
 
         def render(context)
@@ -99,7 +75,7 @@ module Jekyll::Spaceship
           return '' unless place.is_a?(Hash) && place['url']
 
           base = site.config['baseurl'].to_s
-          options = labels(site, page).merge(arguments(context))
+          options = data_labels(site, page, LABELS, 'list_nav').merge(arguments(context))
           ListNav.render(place, options, ->(url) { File.join('/', base, url.to_s) })
         end
 
@@ -114,20 +90,6 @@ module Jekyll::Spaceship
           # a bare word names a list unless it is a Liquid value
           name = @name if name.nil? && @name.match?(/\A[^'"]/)
           lists[name.to_s]
-        end
-
-        def labels(site, page)
-          data = site.data['pagination']
-          return {} unless data.is_a?(Hash)
-
-          lang = page['lang'] || site.config['lang']
-          own = lang && data[lang.to_s].is_a?(Hash) ? data[lang.to_s]['list_nav'] : nil
-          [data['list_nav'], own].select { |values| values.is_a?(Hash) }.reduce({}, :merge)
-                                 .select { |key, value| LABELS.include?(key) && value.is_a?(String) }
-        end
-
-        def arguments(context)
-          @arguments.transform_values { |value| context.evaluate(value) }.reject { |_, value| value.nil? }
         end
       end
     end
