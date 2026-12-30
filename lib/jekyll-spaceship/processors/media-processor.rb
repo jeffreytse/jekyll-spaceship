@@ -371,8 +371,13 @@ module Jekyll::Spaceship
         "#{cfg['async'] ? ' async' : ''}>"\
         "</script>"\
         "</div>"
-      return if element.parent.nil?
-      element.replace(Html.fragment_for(element, html).children.first)
+      parent = element.parent
+      return if parent.nil?
+
+      # a <div> can't sit in a <p>: replace a paragraph holding only the link
+      alone = parent.name == 'p' && parent.children.all? { |n| n.equal?(element) || n.text.strip.empty? }
+      target = alone ? parent : element
+      target.replace(Html.fragment_for(target, html).children.first)
     end
 
     def h(value)

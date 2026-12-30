@@ -308,6 +308,20 @@ RSpec.describe Jekyll::Spaceship::MediaProcessor do
     end
   end
 
+  describe 'script embeds in paragraphs' do
+    it 'replaces a paragraph holding only the link, so no <div> is inside a <p>' do
+      doc = render('https://asciinema.org/a/335480')
+      expect(doc.at('p')).to be_nil
+      expect(doc.at('body > div > script')['src']).to eq('https://asciinema.org/a/335480.js')
+    end
+
+    it 'keeps the paragraph when it has other content' do
+      doc = process_html(processor, '<p>See <img src="https://asciinema.org/a/335480"> here</p>')
+      expect(doc.at('p').text).to include('See')
+      expect(doc.at('script')['src']).to eq('https://asciinema.org/a/335480.js')
+    end
+  end
+
   describe 'attributes' do
     let(:link) { 'https://vimeo.com/263856289' }
 
