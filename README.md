@@ -877,6 +877,25 @@ Then the plugin renders ` ```mermaid ` blocks, and no Mermaid script needs to
 be added to your pages. Only that exact name is matched, so ` ```mermaid! `
 blocks are left as code blocks.
 
+#### Font Awesome icons
+
+Mermaid shows Font Awesome icons written as `fa:fa-user`, for example
+`A((User<br>fa:fa-user))`. In the default mode, the diagram is an `<img>`, and
+browsers load no stylesheets or fonts for an SVG shown as an image, so the
+icons are left out. To show them, write the diagram's `<svg>` into the page:
+
+```yaml
+jekyll-spaceship:
+  mermaid-processor:
+    mode: pre-fetch
+```
+
+The SVG from mermaid.ink imports Font Awesome's stylesheet itself. With
+`pre-build-inline` (see below), also load Font Awesome in your layout, e.g.
+`<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.2.0/css/all.min.css">`.
+`pre-build` writes `.svg` files shown as images, so it can't show the icons
+either.
+
 #### Local pre-build rendering
 
 Diagrams can be rendered on your machine or CI runner with
