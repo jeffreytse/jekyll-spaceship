@@ -299,6 +299,55 @@ RSpec.describe Jekyll::Spaceship::TableProcessor do
     end
   end
 
+  describe 'nested html tables' do
+    # the reproduction from #97: a table in a cell, after a blank line
+    nested = <<~HTML
+      <table>
+        <tr>
+          <td>test</td>
+          <td>test</td>
+        </tr>
+        <tr>
+          <td>test</td>
+          <td>
+            <span>test</span>
+
+            <table>
+              <tr>
+                <td>a</td>
+                <td>b</td>
+                <td>c</td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+      </table>
+    HTML
+
+    it 'keeps a table nested in a cell' do
+      outer = render_markdown(processor, nested).at('table')
+      inner = outer.at('td table')
+      expect(inner).not_to be_nil
+      expect(inner.css('td').map(&:text)).to eq(%w(a b c))
+      expect(outer.text).not_to include('<table')
+    end
+
+    it "keeps the outer table's own rows and cells" do
+      outer = render_markdown(processor, nested).at('table')
+      rows = outer.xpath('./tbody/tr | ./tr')
+      expect(rows.map { |row| row.xpath('./td').size }).to eq([2, 2])
+      expect(rows.last.at_xpath('./td[2]/span').text).to eq('test')
+    end
+
+    it "handles a nested table's rows within that table" do
+      html = '<table><tr><td>x</td><td><table><tr><td>1</td></tr><tr><td>^^</td></tr></table></td></tr></table>'
+      outer = process_html(processor, html).at('table')
+      inner = outer.at('td table')
+      expect(inner.css('td').map { |td| [td.text, td['rowspan']] }).to eq([['1', '2']])
+      expect(outer.xpath('./tbody/tr | ./tr').size).to eq(1)
+    end
+  end
+
   describe 'skip checks' do
     it 'needs a pipe or an attribute list in markdown' do
       expect(['a | b', '{:r: .x}', 'plain'].map { |m| processor.markdown_may_apply?(m) })
