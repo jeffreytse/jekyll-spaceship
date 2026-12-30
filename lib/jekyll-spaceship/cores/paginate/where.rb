@@ -14,8 +14,10 @@ module Jekyll::Spaceship
     #     weight: { min: 1, max: 5 }     # numbers or dates
     #     author.name: Ann               # nested fields, or author: { name: Ann }
     #     or: [{ ... }, { ... }]         # groups; also and:
-    #     include: { pinned: true }      # items added whatever the rest says
-    #     exclude: { tags: old }         # items left out whatever the rest says
+    #
+    # Only `and` and `or`, in lower case, are reserved: a field of that
+    # name is written in another case (`Or: x`), as field names match in
+    # any case.
     #
     # Strings are read as dates only by date operations (a date compared
     # with a date, min and max), and only in ISO 8601 form. A bad
@@ -41,36 +43,22 @@ module Jekyll::Spaceship
 
       private
 
-      # Every condition of a map holds, or the item is included; an
-      # excluded item never matches.
+      # Every condition of a map holds
       def level(conditions, path)
         unless conditions.is_a?(Hash)
           @errors << "#{path || 'where'} must be a map of fields and conditions, not #{conditions.inspect}"
           return ALWAYS
         end
 
-        base = []
-        included = excluded = nil
-        conditions.each do |key, value|
+        tests = conditions.map do |key, value|
           key = key.to_s
           case key
-          when 'and' then base << all(groups(value, key, path))
-          when 'or' then base << any(groups(value, key, path))
-          when 'include' then included = any(alternatives(value, path))
-          when 'exclude' then excluded = any(alternatives(value, path))
-          else base << field(path ? "#{path}.#{key}" : ALIASES.fetch(key.downcase, key), value)
+          when 'and' then all(groups(value, key, path))
+          when 'or' then any(groups(value, key, path))
+          else field(path ? "#{path}.#{key}" : ALIASES.fetch(key.downcase, key), value)
           end
         end
-        combine(all(base), base.empty?, included, excluded)
-      end
-
-      def combine(base, no_base, included, excluded)
-        selected =
-          if included.nil? then base
-          elsif no_base then included
-          else ->(item) { base.call(item) || included.call(item) }
-          end
-        excluded.nil? ? selected : ->(item) { selected.call(item) && !excluded.call(item) }
+        all(tests)
       end
 
       # and: / or: a list of maps (a map is a list of its entries)
@@ -80,13 +68,6 @@ module Jekyll::Spaceship
 
         @errors << "#{key} must be a list of conditions, not #{value.inspect}"
         []
-      end
-
-      # include: / exclude: any of its conditions
-      def alternatives(value, path)
-        value = value.map { |k, v| { k => v } } if value.is_a?(Hash)
-        value = [value] unless value.is_a?(Array)
-        value.map { |group| level(group, path) }
       end
 
       def all(tests)

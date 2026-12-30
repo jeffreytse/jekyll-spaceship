@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-require 'json'
-
 # Stable page numbers: with `stable: true`, numbered pages are filled from
 # the oldest item, so a numbered page keeps its items as newer ones arrive.
 RSpec.describe 'stable pagination' do
@@ -192,14 +190,13 @@ RSpec.describe 'stable pagination' do
     end
   end
 
-  describe 'JSON and neighbours' do
-    it 'writes JSON per page with the links in page order, and keeps list order for neighbours' do
-      build(posts(1..5).merge('blog/index.md' => page("per_page: 2\nstable: true\nformats: [html, json]\nneighbours: true\n")))
-      json = JSON.parse(@built.output('blog/page/2/index.json'))
-      expect(json['items'].map { |i| i['title'] }).to eq(%w[P4 P3])
-      expect(json['pagination']).to include('page' => 2, 'total_pages' => 3, 'url' => '/blog/page/2/')
-      expect(json['pagination']['previous']['json']).to eq('/blog/index.json')
-      expect(json['pagination']['next']['json']).to eq('/blog/page/1/index.json')
+  describe 'links and lists' do
+    it 'links the pages in page order, and keeps list order for lists' do
+      build(posts(1..5).merge('blog/index.md' => page("per_page: 2\nstable: true\nlists: true\n")))
+      paginator = page_at('/blog/page/2/').pager.to_liquid
+      expect(paginator['items'].map { |i| i.data['title'] }).to eq(%w[P4 P3])
+      expect(paginator.values_at('page', 'total_pages', 'url')).to eq([2, 3, '/blog/page/2/'])
+      expect([paginator['previous']['url'], paginator['next']['url']]).to eq(['/blog/', '/blog/page/1/'])
       p4 = @built.site.posts.docs.find { |d| d.data['title'] == 'P4' }.data['lists']['blog']
       expect(p4.values_at('index', 'total')).to eq([2, 5])
       expect(p4['previous']['title']).to eq('P5')

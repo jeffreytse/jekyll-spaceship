@@ -14,8 +14,7 @@ module Jekyll::Spaceship
     # of its `[data-paginate-items]` element are appended to this page's,
     # so a theme keeps its own item markup; its page links replace these.
     module More
-      MARK = 'data-paginate-style'
-      SCRIPT_MARK = 'pagination-more'
+      MARK = Marks::STYLE
       SCRIPT = File.read(File.join(__dir__, 'more.js')).freeze
     end
   end

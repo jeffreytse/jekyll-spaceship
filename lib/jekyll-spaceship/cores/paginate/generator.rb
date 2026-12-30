@@ -326,7 +326,7 @@ module Jekyll::Spaceship
     # (jekyll serve).
     Jekyll::Hooks.register(:site, :after_reset) do |site|
       Paginate.reset_index
-      Neighbours.reset
+      Lists.reset
       Themes.restore(site)
       Collisions.expect(site, [])
       Run.reset_warning

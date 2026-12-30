@@ -101,18 +101,26 @@ RSpec.describe 'pagination engine' do
       expect(match?(conditions, 'tags' => ['ruby'], 'draft' => true)).to be(false)
     end
 
-    it 'adds items with include and leaves items out with exclude, which wins' do
-      conditions = { 'category' => 'news', 'include' => { 'pinned' => true }, 'exclude' => [{ 'tags' => 'old' }, { 'author' => 'bot' }] }
+    it 'adds and leaves out items with or and none' do
+      conditions = { 'or' => [{ 'category' => 'news' }, { 'pinned' => true }], 'tags' => { 'none' => ['old'] } }
       expect(match?(conditions, 'categories' => ['news'])).to be(true)
       expect(match?(conditions, 'pinned' => true)).to be(true)
       expect(match?(conditions, 'categories' => ['tech'])).to be(false)
       expect(match?(conditions, 'categories' => ['news'], 'tags' => ['old'])).to be(false)
-      expect(match?(conditions, 'pinned' => true, 'author' => 'bot')).to be(false)
     end
 
-    it 'lists only the included items when include is the only condition' do
-      expect(match?({ 'include' => { 'pinned' => true } }, 'pinned' => true)).to be(true)
-      expect(match?({ 'include' => { 'pinned' => true } }, {})).to be(false)
+    it 'reserves only and / or: include and exclude are fields' do
+      expect(match?({ 'include' => 'yes' }, 'include' => 'yes')).to be(true)
+      expect(match?({ 'include' => 'yes' }, {})).to be(false)
+      expect(match?({ 'exclude' => { 'missing' => true } }, 'pinned' => true)).to be(true)
+      expect(match?({ 'exclude' => { 'missing' => true } }, 'exclude' => 'x')).to be(false)
+    end
+
+    it 'reads And, OR and the like as fields, as field names match in any case' do
+      expect(match?({ 'Or' => 'x' }, 'or' => 'x')).to be(true)
+      expect(match?({ 'OR' => %w[a b] }, 'or' => 'b')).to be(true)
+      expect(match?({ 'And' => { 'missing' => true } }, 'and' => 1)).to be(false)
+      expect(errors('Or' => 'x')).to eq('')
     end
 
     it 'names bad conditions and leaves them out instead of failing' do
@@ -223,59 +231,68 @@ RSpec.describe 'pagination engine' do
     it 'reads a collection name, with the defaults' do
       s = settings('posts')
       expect(s.errors).to eq([])
-      expect([s.items, s.per_page, s.permalink, s.title, s.offset, s.limit])
+      expect([s.collections, s.per_page, s.permalink, s.title, s.offset, s.limit])
         .to eq([['posts'], [10], 'page/:num', ':title - page :num', 0, 0])
     end
 
     it 'reads a map over the site defaults' do
-      s = settings({ 'items' => 'docs, notes', 'per_page' => [5, 10] }, { 'per_page' => 3, 'title' => ':title (:num)' })
-      expect([s.items, s.per_page, s.title]).to eq([%w[docs notes], [5, 10], ':title (:num)'])
+      s = settings({ 'collections' => 'docs, notes', 'per_page' => [5, 10] }, { 'per_page' => 3, 'title' => ':title (:num)' })
+      expect([s.collections, s.per_page, s.title]).to eq([%w[docs notes], [5, 10], ':title (:num)'])
     end
 
     it 'turns on with the defaults for true' do
-      expect(settings(true).items).to eq(['posts'])
+      expect(settings(true).collections).to eq(['posts'])
     end
 
     it 'names every unknown key in one warning' do
-      expect(settings({ 'items' => 'posts', 'colour' => 1, 'sortt' => 2 }).errors)
+      expect(settings({ 'collections' => 'posts', 'colour' => 1, 'sortt' => 2 }).errors)
         .to eq(['unknown paginate options `colour`, `sortt` are ignored'])
     end
 
+    it 'names the new name of a renamed option' do
+      s = settings({ 'items' => 'docs', 'colour' => 1 })
+      expect(s.errors).to eq(['unknown paginate options `items`, `colour` are ignored; use collections: for items:'])
+      expect(s.collections).to eq(['posts'])
+    end
+
     it 'warns about bad values and uses the defaults' do
-      s = settings({ 'per_page' => 'lots', 'items' => 5, 'permalink' => 'page', 'title' => [], 'offset' => -1, 'limit' => 'x' })
+      s = settings({ 'per_page' => 'lots', 'collections' => 5, 'permalink' => 'page', 'title' => [], 'offset' => -1, 'limit' => 'x' })
       expect(s.errors.join("\n")).to include(
         'per_page must be a positive number or a list of them, not "lots"',
-        'items must be a collection name or a list of them, not 5',
+        'collections must be a collection name or a list of them, not 5',
         'permalink must have :num, not "page"',
         'title must be text, not []',
         'offset must be 0 or more, not -1',
         'limit must be 0 or more, not "x"'
       )
-      expect([s.per_page, s.items, s.permalink, s.offset, s.limit]).to eq([[10], ['posts'], 'page/:num', 0, 0])
+      expect([s.per_page, s.collections, s.permalink, s.offset, s.limit]).to eq([[10], ['posts'], 'page/:num', 0, 0])
     end
 
-    it 'reads group levels, overview, formats and fields, off by default' do
+    it 'reads group levels and overview, off by default' do
       s = settings('posts')
-      expect([s.levels, s.overview, s.formats, s.fields]).to eq([[], false, ['html'], %w[url title date excerpt]])
-      s = settings({ 'group' => ['category', { 'on' => 'date', 'by' => 'year' }], 'overview' => true,
-                     'formats' => %w[html json], 'fields' => 'url, tags' })
+      expect([s.levels, s.overview]).to eq([[], false])
+      s = settings({ 'group' => ['category', { 'on' => 'date', 'by' => 'year' }], 'overview' => true })
       expect(s.errors).to eq([])
       expect(s.levels.map { |l| [l.field, l.by] }).to eq([['category', nil], %w[date year]])
-      expect([s.overview, s.formats, s.fields]).to eq([true, %w[html json], %w[url tags]])
+      expect(s.overview).to be(true)
     end
 
-    it 'names bad group, overview and formats values, leaving them out' do
-      s = settings({ 'group' => [{ 'by' => 'year' }, 'tags'], 'overview' => 'yes', 'formats' => 'xml' })
+    it 'names bad group and overview values, leaving them out' do
+      s = settings({ 'group' => [{ 'by' => 'year' }, 'tags'], 'overview' => 'yes' })
       expect(s.errors).to eq(['group: group needs a field name in on:, not nil',
-                              'overview must be true or false, not "yes"',
-                              'formats: unknown format `xml` is ignored'])
-      expect([s.levels.map(&:field), s.overview, s.formats]).to eq([['tags'], false, ['html']])
+                              'overview must be true or false, not "yes"'])
+      expect([s.levels.map(&:field), s.overview]).to eq([['tags'], false])
+    end
+
+    it 'has no JSON output: formats and fields are unknown' do
+      expect(settings({ 'formats' => %w[html json], 'fields' => 'url' }).errors)
+        .to eq(['unknown paginate options `formats`, `fields` are ignored'])
     end
 
     it "names only the page's own bad values; the site defaults are checked once (Settings.check)" do
-      s = settings({ 'items' => 'posts' }, { 'per_page' => 'lots', 'sort' => 7 })
+      s = settings({ 'collections' => 'posts' }, { 'per_page' => 'lots', 'sort' => 7 })
       expect(s.errors).to eq([])
-      expect([s.per_page, s.items]).to eq([[10], ['posts']])
+      expect([s.per_page, s.collections]).to eq([[10], ['posts']])
       expect(settings({ 'per_page' => 0 }, { 'per_page' => 'lots' }).errors)
         .to eq(['per_page must be a positive number or a list of them, not 0'])
       expect(described_class.check({ 'per_page' => 'lots', 'widht' => 1 })).to eq(

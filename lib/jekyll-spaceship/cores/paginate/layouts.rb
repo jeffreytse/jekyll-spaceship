@@ -18,7 +18,7 @@ module Jekyll::Spaceship
     # styles of {% pagination %} (More).
     module Layouts
       NAME = 'spaceship-paginate'
-      MARK = 'data-spaceship="paginate-list"'
+      MARK = Marks::LIST
 
       ITEMS = '<ol class="spaceship-list-items" data-paginate-items>{% for item in paginator.items %}<li class="spaceship-list-item">' \
               '<article><h2 class="spaceship-list-item-title"><a href="{{ item.url | relative_url }}">' \

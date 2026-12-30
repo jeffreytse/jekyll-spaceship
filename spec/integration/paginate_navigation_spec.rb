@@ -37,6 +37,8 @@ RSpec.describe 'the {% pagination %} tag' do
     build(posts(12).merge('index.md' => NAV_INDEX), 'baseurl' => '/sub', 'permalink' => 'pretty')
     nav = nav('page/6/index.html')
     expect(nav['aria-label']).to eq('Pagination')
+    expect(nav.key?('data-paginate-nav')).to be(true)
+    expect(nav['data-spaceship']).to be_nil
     expect(items(nav)).to eq([
       ['Previous', '/sub/page/5/'], ['1', '/sub/'], ['…', nil], ['4', '/sub/page/4/'], ['5', '/sub/page/5/'],
       ['6', '/sub/page/6/'], ['7', '/sub/page/7/'], ['8', '/sub/page/8/'], ['…', nil], ['12', '/sub/page/12/'],

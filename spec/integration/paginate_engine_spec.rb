@@ -56,7 +56,7 @@ RSpec.describe 'pagination with the paginate: config' do
     end
 
     it 'takes a map of options in front matter' do
-      build(posts(5).merge('index.md' => page("items: posts\nper_page: 2\nsort: title\ntitle: ':title (:num of :max)'\n", "title: Blog\n")))
+      build(posts(5).merge('index.md' => page("collections: posts\nper_page: 2\nsort: title\ntitle: ':title (:num of :max)'\n", "title: Blog\n")))
       expect(pages_of('index.md').map { |p| [p.data['title'], titles(p)] }).to eq(
         [['Blog', ['Post 1', 'Post 2']], ['Blog (2 of 3)', ['Post 3', 'Post 4']], ['Blog (3 of 3)', ['Post 5']]]
       )
@@ -72,7 +72,7 @@ RSpec.describe 'pagination with the paginate: config' do
 
     it 'lists any collection, or several' do
       build(posts(1).merge('_docs/x.md' => "---\ntitle: X\n---\n", '_notes/y.md' => "---\ntitle: Y\n---\n",
-                           'index.md' => page("items: [docs, notes, posts]\nsort: title\n")),
+                           'index.md' => page("collections: [docs, notes, posts]\nsort: title\n")),
             'collections' => { 'docs' => { 'output' => true }, 'notes' => { 'output' => false } })
       expect(titles(pages_of('index.md').first)).to eq(['Post 1', 'X', 'Y'])
     end
@@ -156,7 +156,7 @@ RSpec.describe 'pagination with the paginate: config' do
           'a.md' => page("per_page: lots\ncolour: red\nsortt: title\n"),
           'b.md' => page("where: { title: '/[/' }\nsort: 5\n"),
           'c.md' => page('42'),
-          'd.md' => page("items: nope\n")
+          'd.md' => page("collections: nope\n")
         ), 'jekyll-spaceship' => { 'paginate-processor' => { 'defaults' => { 'widht' => 1 } } })
       end
       expect(warnings.scan(/a.md: unknown paginate options `colour`, `sortt` are ignored/).size).to eq(1)
@@ -253,7 +253,8 @@ RSpec.describe 'pagination with the paginate: config' do
       expect(list("date: { min: 2024-01-02 }\n")).to eq(['C', 'Release 2'])
       expect(list("author.name: bob\n")).to eq(%w[B])
       expect(list("or:\n  - author: { name: Ann }\n  - weight: { max: 1 }\n")).to eq(%w[A B])
-      expect(list("categories: tech\ninclude: { tags: go }\nexclude: { pinned: true }\n")).to eq(%w[B C])
+      expect(list("or:\n  - categories: tech\n  - tags: go\npinned: { none: [true] }\n")).to eq(%w[B C])
+      expect(list("include: { exists: true }\n")).to eq([])
     end
 
     describe 'category and tag, as Jekyll collects them into categories and tags' do
@@ -285,10 +286,10 @@ RSpec.describe 'pagination with the paginate: config' do
         '_docs/b.md' => "---\ntitle: B\npublished_on: March 2, 2024\n---\n",
         '_docs/c.md' => "---\ntitle: C\npublished_on: 2024-03-05\n---\n"
       }
-      build(files.merge('index.md' => page("items: docs\nsort: title\nwhere: { published_on: { min: 2024-03-01 } }\n")),
+      build(files.merge('index.md' => page("collections: docs\nsort: title\nwhere: { published_on: { min: 2024-03-01 } }\n")),
             'collections' => { 'docs' => { 'output' => false } })
       expect(titles(pages_of('index.md').first)).to eq(%w[A C])
-      build(files.merge('index.md' => page("items: docs\nwhere: { code: '2024-03-01' }\n")),
+      build(files.merge('index.md' => page("collections: docs\nwhere: { code: '2024-03-01' }\n")),
             'collections' => { 'docs' => { 'output' => false } })
       expect(titles(pages_of('index.md').first)).to eq(%w[A])
     end
@@ -315,7 +316,7 @@ RSpec.describe 'pagination with the paginate: config' do
     it "keeps a collection's manual order with sort: none" do
       skip 'collection order needs Jekyll 4' if Jekyll::VERSION.start_with?('3')
       build({ '_docs/a.md' => "---\ntitle: A\n---\n", '_docs/b.md' => "---\ntitle: B\n---\n",
-              '_docs/c.md' => "---\ntitle: C\n---\n", 'index.md' => page("items: docs\nsort: none\n") },
+              '_docs/c.md' => "---\ntitle: C\n---\n", 'index.md' => page("collections: docs\nsort: none\n") },
             'collections' => { 'docs' => { 'output' => true, 'order' => %w[c.md a.md b.md] } })
       expect(titles(pages_of('index.md').first)).to eq(%w[C A B])
     end

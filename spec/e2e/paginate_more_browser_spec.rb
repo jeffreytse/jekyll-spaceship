@@ -46,7 +46,7 @@ RSpec.describe 'the "Load more" script in a browser', :browser do
       layout: null
       ---
       <!DOCTYPE html><html><head><title>Cross</title></head><body><ol data-paginate-items><li>One</li></ol>
-      <nav class="pagination" data-spaceship="pagination" data-paginate-style="more" data-paginate-more="Load more">
+      <nav class="pagination" data-paginate-nav data-paginate-style="more" data-paginate-button="Load more">
       <ul class="pagination-list"><li><a href="https://example.com/page/2/" rel="next">Next</a></li></ul></nav></body></html>
     HTML
   end

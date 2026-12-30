@@ -4,7 +4,7 @@ require 'cgi'
 
 module Jekyll::Spaceship
   module Paginate
-    # {% list_nav %}: an item's place in one of its lists (Neighbours),
+    # {% list_nav %}: an item's place in one of its lists (Lists),
     # with links to the items before and after it.
     #
     #   {% list_nav %}                   # the item's only list
@@ -16,7 +16,7 @@ module Jekyll::Spaceship
     # under the page's or site's `lang`, or for every language).
     # PaginateProcessor adds its styles.
     module ListNav
-      MARK = 'data-spaceship="list-nav"'
+      MARK = Marks::LIST_NAV
 
       DEFAULTS = {
         'class' => 'list-nav',
