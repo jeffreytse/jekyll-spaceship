@@ -21,6 +21,8 @@ module Jekyll::Spaceship
       ].freeze
 
       attr_reader :fields
+      # what gives the link to any page (Urls), for {% pagination %}
+      attr_accessor :links
 
       # style: :v1 or :v2, the plugin whose field order to use
       def initialize(style, fields)
@@ -38,6 +40,14 @@ module Jekyll::Spaceship
 
       def posts
         @fields['posts']
+      end
+
+      def total_pages
+        @fields['total_pages']
+      end
+
+      def link(num)
+        @links&.link(num)
       end
 
       def page_trail=(trail)

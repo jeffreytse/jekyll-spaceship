@@ -143,7 +143,7 @@ valued**. I would appreciate your support! _Thank you!_
 - 🗺️ [Maps and 3D models](#20-maps-and-3d-models) from GeoJSON, TopoJSON and STL blocks.
 - ⌨️ [Keyboard keys](#21-keyboard-keys) such as `++ctrl+alt+del++`.
 - 📝 [Wiki links](#22-wiki-links) such as `[[Page Name]]` and `![[image.png]]`, as Obsidian writes them.
-- 📄 [Pagination](#23-pagination) of posts and collections, with jekyll-paginate's and jekyll-paginate-v2's config and `paginator`.
+- 📄 [Pagination](#23-pagination) of posts and collections on any page with `paginate:`, rich filters and sorting, clean URLs and a `{% pagination %}` navigation tag; jekyll-paginate's and jekyll-paginate-v2's config keeps working.
 - ⚡ [Build cache and parallel processing](#%EF%B8%8F-configuration) for large sites.
 
 <!-- #endregion features -->
@@ -206,6 +206,13 @@ valued**. I would appreciate your support! _Thank you!_
   - [21. Keyboard Keys](#21-keyboard-keys)
   - [22. Wiki Links](#22-wiki-links)
   - [23. Pagination](#23-pagination)
+    - [23.1 Quick Start](#quick-start)
+    - [23.2 Config](#config)
+    - [23.3 `where`](#where)
+    - [23.4 `sort`](#sort)
+    - [23.5 The `paginator` Object](#the-paginator-object)
+    - [23.6 The `{% pagination %}` Tag](#the--pagination--tag)
+    - [23.7 Migrating from jekyll-paginate or jekyll-paginate-v2](#migrating-from-jekyll-paginate-or-jekyll-paginate-v2)
 - [Credits](#-credits)
 - [Contributing](#-contributing)
 - [License](#-license)
@@ -2451,12 +2458,281 @@ jekyll-spaceship:
 ### 23. Pagination
 
 The paginate processor splits a list of posts (or of any collection's items)
-across numbered pages, the way [jekyll-paginate](https://github.com/jekyll/jekyll-paginate)
-and [jekyll-paginate-v2](https://github.com/sverrirs/jekyll-paginate-v2) do,
-with their config and their `paginator` object, so themes work unchanged. It is
-enabled by default but does nothing until your site has pagination config.
-Unlike the other processors it makes pages: they are added before other
-plugins run, so sitemap, feed and SEO plugins see them.
+across numbered pages. Add `paginate:` to the front matter of any page,
+Markdown or HTML, in any folder. It is enabled by default but does nothing
+until your site has pagination config. Unlike the other processors it makes
+pages: they are added before other plugins run, so sitemap, feed and SEO
+plugins see them.
+
+Sites using [jekyll-paginate](https://github.com/jekyll/jekyll-paginate) or
+[jekyll-paginate-v2](https://github.com/sverrirs/jekyll-paginate-v2) can
+switch by removing the gem: their config keeps working (see
+[Migrating](#migrating-from-jekyll-paginate-or-jekyll-paginate-v2)).
+
+#### Quick start
+
+```yml
+---
+title: Blog
+paginate: posts
+---
+```
+
+```liquid
+{% for post in paginator.items %}
+  <h2><a href="{{ post.url | relative_url }}">{{ post.title }}</a></h2>
+{% endfor %}
+
+{% pagination %}
+```
+
+That's all: the posts, newest first, 10 per page. Page 1 is the page itself
+(`/blog/`); later pages are nested under it (`/blog/page/2/`), and
+`{% pagination %}` renders the page navigation.
+
+#### Config
+
+`paginate:` is a collection name, or a map of options:
+
+```yml
+paginate:
+  items: [posts, notes]          # collection names
+  per_page: [5, 10]              # 5 on page 1, then 10 per page
+  where: { category: news }      # which items (see below)
+  sort: [-pinned, -date]         # their order (see below)
+  permalink: page/:num           # later pages
+  title: ":title - page :num"    # titles of later pages
+```
+
+| Option | Default | Meaning |
+|:--- |:--- |:--- |
+| `items` | `posts` | Collection(s) to list: a name, a list, or `a, b`. |
+| `per_page` | `10` | Items per page, or a list of sizes: `[5, 10]` puts 5 items on page 1 and 10 on each later page (the last size repeats). Counts and links take it into account. |
+| `where` | | Only the items matching these conditions ([`where`](#where)). |
+| `sort` | `-date` | The order of the items ([`sort`](#sort)). |
+| `permalink` | `page/:num` | URL of later pages, relative to the page, or absolute when it starts with `/`. `:num` is the page number, `:max` the number of pages. |
+| `title` | `:title - page :num` | Title of later pages (`:title`, `:num`, `:max`). Page 1 keeps its title. |
+| `offset` | `0` | Items to skip at the start of the list. |
+| `limit` | `0` | Most pages to make (0: all). |
+
+**Site defaults:** `paginate:` in `_config.yml` **as a map** gives every
+page's defaults; a page's own options override them. `paginate:` **as a
+number** is still jekyll-paginate's config (posts per page of `index.html`),
+so the type tells the two apart and no other key is needed:
+
+```yml
+# _config.yml
+paginate:            # a map: defaults of `paginate:` front matter
+  per_page: 5
+  sort: -date
+
+# paginate: 5        # a number: jekyll-paginate's config
+```
+
+(The jekyll-paginate gem itself reads `paginate:` as a number, so remove it
+from your `Gemfile` before using a map.)
+
+**URLs:** page 1 is the page's own URL. Later pages are nested under it and
+end in the site's `permalink` style: `/blog/page/2/` with `pretty` (or any
+permalink ending with `/`), `/blog/page/2.html` with the default `date`
+style, and `/blog/page/2` for extensionless permalinks. A `permalink` ending
+with `/` or an extension keeps its own ending. The `baseurl` is added by
+`relative_url` and by `{% pagination %}`.
+
+**Items** are those Jekyll publishes (drafts, `published: false` and future
+items follow your `future`, `unpublished` and `--drafts` settings), without
+those with `hidden: true`. Filters and `offset` apply before counting, so
+totals are right.
+
+**Generated pages** are copies of the page (front matter, defaults, layout
+and content). `page.pagination` holds `source` (the URL of page 1), `page`,
+`total_pages` and `mode` (`paginate`), and each later page has a file name
+that says where it comes from, e.g. `blog/index-page-2.md`. Two pages written
+to the same file stop the build with an error.
+
+**Problems are warnings:** an unknown option is named in one warning per page,
+a bad value is named with the page's path and its default is used, and an
+empty list makes one empty page.
+
+A page with `paginate:` front matter is paginated by it only: its
+`pagination:` front matter (jekyll-paginate-v2) or `paginate:` in
+`_config.yml` (jekyll-paginate, if it is that plugin's `index.html`) doesn't
+apply to it, and the build warns once, naming the page. A page's
+`jekyll-spaceship` front matter can turn pagination off for it, as for any
+processor.
+
+#### `where`
+
+Every condition must hold. Field names match in any case, and nested fields
+are written with dots (`author.name`) or as nested maps.
+
+```yml
+where:
+  category: news                 # exact value (any case), or an item of a list field
+  tags: [ruby, go]               # any of these
+  series: { all: [a, b] }        # all of these; also { any: [...] } and { none: [...] }
+  title: /^Release \d/i          # a regular expression; also { regex: "^Release" }
+  image: { exists: true }        # set and not empty; also { missing: true }
+  weight: { min: 1, max: 5 }     # numbers, inclusive
+  date: { min: 2024-01-01 }      # dates, inclusive
+  author.name: Ann               # a nested field, as author: { name: Ann }
+  or:                            # any of these groups; also and:
+    - { featured: true }
+    - { tags: { any: [news] } }
+  include: { pinned: true }      # also items matching any of these
+  exclude: { tags: draft-notes } # never items matching any of these
+```
+
+| Condition | Matches |
+|:--- |:--- |
+| `field: value` | The value, or a list field containing it. Strings compare in any case; numbers, `true` and `false` only match the same type (`3` doesn't match `"3"`). `field: ~` matches a missing field. |
+| `field: [a, b]`, `{ any: [...] }` | Any of the values. |
+| `{ all: [...] }`, `{ none: [...] }` | All of them, or none of them. |
+| `field: /regex/flags`, `{ regex: ... }` | A regular expression (`i`, `m`, `x` flags). List values can be regular expressions too. `{ is: "/text/" }` matches a value literally. |
+| `{ exists: true }`, `{ missing: true }` | A field that is set, or missing; empty values (`""`, `[]`) count as missing. |
+| `{ min: ..., max: ... }` | Numbers, or dates, inclusive. |
+| `and: [...]`, `or: [...]` | All, or any, of the groups (each a map of conditions). |
+| `include: ...` | Items matching any of these conditions are listed too; on its own, only those. |
+| `exclude: ...` | Items matching any of these conditions are left out, whatever the others say. |
+
+**Dates:** a string is read as a date only in a date operation (`min`, `max`,
+or compared with a date such as `date: 2024-05-01`) and only in ISO 8601
+form (`2024-05-01`, `2024-05-01T10:00:00+02:00`); other strings are never
+read as dates. A date without a time compares by day.
+
+#### `sort`
+
+```yml
+sort: title                      # one field, ascending
+sort: -date                      # a leading - for descending
+sort: [-pinned, -date, title]    # by pinned, then date, then title
+sort: { by: [series, title], empty: first, reverse: true }
+sort: none                       # the collection's own order, e.g. its manual `order:` (Jekyll 4)
+```
+
+Sorting is stable: items equal on every field keep Jekyll's order. Strings
+sort in natural order (`Post 9` before `Post 10`), ignoring case and
+accents. Empty values go last whatever the direction; `empty: first` puts
+them first. `reverse: true` turns every field around.
+
+#### The `paginator` object
+
+| Field | Value |
+|:--- |:--- |
+| `items` | The items of this page. |
+| `page` | This page's number. |
+| `per_page` | The size of this page (with `per_page: [5, 10]`, 5 on page 1 and 10 later). |
+| `total_items`, `total_pages` | Items and pages in all. |
+| `url` | This page's URL. |
+| `first`, `previous`, `next`, `last` | `{ num, url }` of that page, or `nil` (no previous page on page 1, no next on the last). |
+| `pages` | Every page: `{ num, url, current }`. |
+
+**Every URL leaves out the `baseurl`**, as `page.url` and `post.url` do: pipe
+it through `relative_url` (or `absolute_url`).
+
+```liquid
+{% if paginator.previous %}
+  <a href="{{ paginator.previous.url | relative_url }}" rel="prev">Newer</a>
+{% endif %}
+{% for p in paginator.pages %}
+  <a href="{{ p.url | relative_url }}" {% if p.current %}aria-current="page"{% endif %}>{{ p.num }}</a>
+{% endfor %}
+```
+
+The names of jekyll-paginate and jekyll-paginate-v2 are there too, with the
+same values, so theme templates written for those plugins work unchanged:
+`posts`, `total_posts`, `page_path`, `previous_page`, `previous_page_path`,
+`next_page`, `next_page_path`, `first_page`, `first_page_path`, `last_page`,
+`last_page_path` and `page_trail` (every page: `num`, `path`, `title`).
+While such a page renders, `site.paginate` (the page size, unless
+`_config.yml` sets `paginate:`) and `site.paginate_path` (the pattern of its
+later pages) are set as jekyll-paginate would set them, for themes that read
+them (Minimal Mistakes, Chirpy, minima).
+
+#### The `{% pagination %}` tag
+
+```liquid
+{% pagination %}
+{% pagination window: 1, ends: false, previous: "Newer", next: "Older" %}
+```
+
+It renders the navigation of the page's `paginator`, with either config, and
+nothing on pages that aren't paginated or have one page:
+
+```html
+<nav class="pagination" aria-label="Pagination" data-spaceship="pagination">
+  <ul class="pagination-list">
+    <li class="pagination-item pagination-previous"><a class="pagination-link" href="/blog/" rel="prev">Previous</a></li>
+    <li class="pagination-item"><a class="pagination-link" href="/blog/">1</a></li>
+    <li class="pagination-item"><a class="pagination-link pagination-current" href="/blog/page/2/" aria-current="page">2</a></li>
+    <li class="pagination-item"><a class="pagination-link" href="/blog/page/3/">3</a></li>
+    <li class="pagination-item pagination-gap"><span>…</span></li>
+    <li class="pagination-item"><a class="pagination-link" href="/blog/page/9/">9</a></li>
+    <li class="pagination-item pagination-next"><a class="pagination-link" href="/blog/page/3/" rel="next">Next</a></li>
+  </ul>
+</nav>
+```
+
+| Option | Default | Meaning |
+|:--- |:--- |:--- |
+| `window` | `2` | Pages shown on each side of the current one. A gap of one page shows that page. |
+| `ends` | `true` | Always show the first and last page. |
+| `disabled` | `span` | Previous / Next that lead nowhere: a disabled `<span>`, or `hide`. |
+| `class` | `pagination` | Class of the `nav`, and prefix of its parts' classes. |
+| `previous`, `next`, `label`, `gap` | `Previous`, `Next`, `Pagination`, `…` | Labels; `label` is the `aria-label`. |
+
+Options are taken from the tag's arguments (Liquid values such as
+`page.older` work), then labels in `_data/pagination.yml`, then site
+defaults in the processor config:
+
+```yml
+# _data/pagination.yml: for every language, or per `lang` of the page or site
+previous: Previous
+fr:
+  previous: Précédent
+  next: Suivant
+```
+
+```yml
+# _config.yml
+jekyll-spaceship:
+  paginate-processor:
+    css: true          # the default styles
+    navigation:
+      window: 1
+      label: Pages
+```
+
+Pages using the tag get small default styles, with a dark variant, once per
+page and before your own stylesheets so they can override them. Turn them
+off with `css: false`.
+
+#### Migrating from jekyll-paginate or jekyll-paginate-v2
+
+**Their config still works.** Remove the gem from your `Gemfile` and from
+`plugins:` in `_config.yml`; nothing else changes. The same files, page URLs,
+`paginator` values and theme navigation (Minimal Mistakes, Chirpy, Beautiful
+Jekyll, minima) are checked against what both plugins produce. While either
+plugin is still loaded, jekyll-spaceship leaves that config to it and logs a
+warning. `{% pagination %}` works with that config too.
+
+To move to the new config, replace the old options with their equivalents:
+
+| jekyll-paginate / jekyll-paginate-v2 | `paginate:` |
+|:--- |:--- |
+| `paginate: 5` (`_config.yml`) | `paginate: { per_page: 5 }` in the front matter of the page to paginate, or in `_config.yml` as defaults |
+| `paginate_path: /page:num/` | `permalink: page/:num` (relative to the page) or `/page/:num/` |
+| `pagination: { enabled: true }` | `paginate: posts` |
+| `collection: docs, notes` | `items: [docs, notes]` |
+| `category: news` / `tag: [a, b]` | `where: { categories: news }` / `where: { tags: { all: [a, b] } }` |
+| `locale: fr` | `where: { locale: fr }` |
+| `sort_field: title`, `sort_reverse: true` | `sort: -title` |
+| `sort_field: none` | `sort: none` |
+| `offset`, `limit`, `title` | the same |
+| `trail: { before: 2, after: 2 }` | `{% pagination window: 2 %}`, or `paginator.pages` |
+| `indexpage`, `extension` | the page's own URL and the site's permalink style |
+| `paginator.previous_page_path` | `paginator.previous.url` (the old name still works) |
+| `paginator.posts`, `total_posts` | `paginator.items`, `total_items` (the old names still work) |
 
 **jekyll-paginate's config** paginates your `index.html` (the one deepest in
 the folders of `paginate_path`):
@@ -2485,9 +2761,7 @@ pagination:
   category: news
 ```
 
-A page's `jekyll-spaceship` front matter can turn pagination off for it, as for
-any processor, and `pagination: enabled: false` in `_config.yml` turns it off
-for the site.
+`pagination: enabled: false` in `_config.yml` turns it off for the site.
 
 | Option | Default | Meaning |
 |:--- |:--- |:--- |
@@ -2506,29 +2780,9 @@ for the site.
 | `extension` | `html` | Extension of the pages' files. |
 | `debug` | `false` | Log the options used for the page. |
 
-Items are those Jekyll publishes (drafts, `published: false` and future items
-follow your `future`, `unpublished` and `--drafts` settings), without the ones
-with `hidden: true`. Filters and `offset` apply before counting, so
-`total_posts` and `total_pages` are right. Strings sort in natural order
-(`Post 9` before `Post 10`), ignoring case and accents. An unknown option, a
-bad value or an empty list logs a warning naming the page; two pages written
-to the same file stop the build with an error.
-
-#### Spaceship additions
-
-These options are not in either plugin, so a site that uses them needs
-jekyll-spaceship:
-
-| Option | Meaning |
-|:--- |:--- |
-| `category_any`, `tag_any`, `locale_any` | Items with any of these. |
-| `category_none`, `tag_none`, `locale_none` | Items with none of these. |
-| `where` | Items whose fields have these values, e.g. `where: { author: ann }`; a list value matches any of its items. |
-| `year`, `date_from`, `date_to` | Items of a year (or a list of years), or between two dates (inclusive). |
-| `sort_field: none` | Keep the collection's order, e.g. its manual `order:` (Jekyll 4). |
-| `canonical_urls: true` | The first page keeps the page's own URL (e.g. `/blog.html`) and later pages are nested under it (`/blog/page2/`); otherwise the pages get jekyll-paginate-v2's URLs. |
-
-#### The `paginator` object
+With these configs, `paginator` has exactly the fields of the plugin whose
+config is used, in the same order, as themes (Minimal Mistakes, for one)
+check for fields to tell the plugins apart:
 
 | Field | jekyll-paginate config | `pagination:` config |
 |:--- |:---:|:---:|
@@ -2539,46 +2793,26 @@ jekyll-spaceship:
 | `page_path`, `first_page`, `first_page_path`, `last_page`, `last_page_path` | | ✓ |
 | `page_trail`: `num`, `path` and `title` of each page of the trail | | ✓ |
 
-Paths don't include the `baseurl`: use `relative_url` or `absolute_url`, as
-themes do. Every path comes from the same place, so the trail and the other
-paths always agree. With jekyll-paginate's config the object has only that
-plugin's fields, as themes (Minimal Mistakes, for one) check for the others to
-tell the plugins apart.
+Paths don't include the `baseurl`, as with the plugins. Every path comes
+from the same place, so the trail and the other paths always agree.
 
-```liquid
-{% for post in paginator.posts %}
-  <h2><a href="{{ post.url | relative_url }}">{{ post.title }}</a></h2>
-{% endfor %}
+##### Spaceship additions
 
-{% if paginator.total_pages > 1 %}
-<nav class="pagination">
-  {% if paginator.previous_page %}
-    <a href="{{ paginator.previous_page_path | relative_url }}">Newer</a>
-  {% endif %}
-  {% for trail in paginator.page_trail %}
-    <a href="{{ trail.path | relative_url }}"
-       {% if trail.num == paginator.page %}aria-current="page"{% endif %}>{{ trail.num }}</a>
-  {% endfor %}
-  {% if paginator.next_page %}
-    <a href="{{ paginator.next_page_path | relative_url }}">Older</a>
-  {% endif %}
-</nav>
-{% endif %}
-```
+These options of the `pagination:` config are not in jekyll-paginate-v2, so
+a site that uses them needs jekyll-spaceship:
 
-#### Migrating from jekyll-paginate or jekyll-paginate-v2
+| Option | Meaning |
+|:--- |:--- |
+| `category_any`, `tag_any`, `locale_any` | Items with any of these. |
+| `category_none`, `tag_none`, `locale_none` | Items with none of these. |
+| `where` | Items whose fields have these values, e.g. `where: { author: ann }`; a list value matches any of its items. (The `paginate:` config's [`where`](#where) does more.) |
+| `year`, `date_from`, `date_to` | Items of a year (or a list of years), or between two dates (inclusive). |
+| `sort_field: none` | Keep the collection's order, e.g. its manual `order:` (Jekyll 4). |
+| `canonical_urls: true` | The first page keeps the page's own URL (e.g. `/blog.html`) and later pages are nested under it (`/blog/page2/`); otherwise the pages get jekyll-paginate-v2's URLs. |
 
-**From jekyll-paginate:** remove the gem from your `Gemfile` and from
-`plugins:` in `_config.yml`; nothing else changes.
+##### Differences from the plugins
 
-**From jekyll-paginate-v2:** remove the gem from your `Gemfile` and from
-`plugins:` in `_config.yml`; nothing else changes.
-
-While either plugin is still loaded, jekyll-spaceship leaves pagination to it
-and logs a warning. The same files, page URLs, `paginator` values and theme
-navigation (Minimal Mistakes, Chirpy, Beautiful Jekyll, minima) are checked
-against what both plugins produce. Where they had reported bugs, spaceship
-differs:
+Where the plugins had reported bugs, spaceship differs:
 
 - `paginator.page_path` and the `page_trail` paths no longer end with
   `index.html` (`/blog/page2/`, not `/blog/page2/index.html`), so they match

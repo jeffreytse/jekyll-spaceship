@@ -109,6 +109,45 @@ module Jekyll::Spaceship
         end
       end
 
+      # The new config's URLs: the first page is the page's own URL, later
+      # pages nest under it (`page/:num` relative to the page, or an
+      # absolute pattern), ending in the site's permalink style (pretty:
+      # `/`, extensionless, or `.html`) unless the pattern gives its own.
+      class Nested
+        # the absolute pattern of later pages, e.g. /blog/page/:num/
+        attr_reader :pattern
+
+        def initialize(url, pattern, permalink, total = nil)
+          @url = url
+          @total = total
+          base = url.end_with?('/') ? url : url.sub(%r{/index\.[^/.]*\z}, '/').sub(%r{\.[^/.]*\z}, '')
+          later = pattern.start_with?('/') ? pattern : File.join(Urls.trailing_slash(base), pattern)
+          @pattern = Nested.ending(later.squeeze('/'), permalink)
+        end
+
+        def link(num)
+          num <= 1 ? @url : Urls.format(@pattern, num, @total)
+        end
+
+        def self.ending(path, permalink)
+          return path if path.end_with?('/') || File.basename(path).include?('.')
+
+          path + suffix(permalink.to_s)
+        end
+
+        # The ending Jekyll gives pages with this `permalink` setting
+        def self.suffix(style)
+          case style
+          when 'pretty' then '/'
+          when '', 'date', 'ordinal', 'weekdate', 'none' then '.html'
+          else
+            return '/' if style.end_with?('/')
+
+            style.end_with?(':output_ext') || File.basename(style).include?('.') ? '.html' : ''
+          end
+        end
+      end
+
       # canonical_urls: the first page keeps the page's own URL; later
       # pages are nested under it, e.g. /blog.html -> /blog/page2/.
       class Canonical
