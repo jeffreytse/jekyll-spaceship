@@ -52,8 +52,24 @@ module Jekyll::Spaceship
       doc.at('body') || (doc.is_a?(Nokogiri::XML::DocumentFragment) ? doc : nil)
     end
 
+    VOID_ELEMENTS = %w(area base br col embed hr img input link meta param
+                       source track wbr).freeze
+    # a void element's start tag as serialized: attribute values are
+    # always double-quoted, with no " inside them
+    VOID_TAG = /<(#{VOID_ELEMENTS.join('|')})((?:\s+[^\s"'>\/=]+(?:="[^"]*")?)*)>/.freeze
+    # raw text, where a tag is text, not an element
+    RAW_TEXT = %r{(<(script|style)\b[^>]*>.*?</\2>)}mi.freeze
+
+    # Serialize, closing void elements as Kramdown writes them (<img />),
+    # so a page the plugin changed keeps the style of the rest of the
+    # site, and tools expecting XHTML-style tags can still read it
     def self.serialize(doc)
-      doc.to_html
+      html = doc.to_html
+      return html unless html.include?('<')
+
+      html.split(RAW_TEXT).each_slice(3).map do |text, raw, _name|
+        "#{text.gsub(VOID_TAG, '<\\1\\2 />')}#{raw}"
+      end.join
     end
   end
 end
