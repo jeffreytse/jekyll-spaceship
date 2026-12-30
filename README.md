@@ -135,6 +135,7 @@ Spaceship is a minimalistic, powerful and extremely customizable [Jekyll](https:
   - [14. Content Tabs](#14-content-tabs)
   - [15. GitHub References](#15-github-references)
   - [16. Heading Anchors](#16-heading-anchors)
+  - [18. Image Sizes and Lazy Loading](#18-image-sizes-and-lazy-loading)
 - [Credits](#credits)
 - [Contributing](#contributing)
 - [License](#license)
@@ -1941,6 +1942,60 @@ jekyll-spaceship:
 
 Headings matching a selector in `exclude`, or inside an element matching
 one, get no link.
+
+### 18. Image Sizes and Lazy Loading
+
+An image without `width` and `height` takes no space until it has loaded,
+so the page jumps as images arrive (layout shift, part of Core Web Vitals).
+Images far down a page are also loaded before anyone scrolls to them.
+
+The image processor reads the size of your local images (PNG, GIF, JPEG,
+WebP and SVG) at build time and sets `width` and `height` on their `<img>`
+elements. It also adds `loading="lazy"` and `decoding="async"` to every image
+after the first one, which is often at the top of the page. It is not
+enabled by default: add `image-processor` to the processors you use.
+
+```yml
+jekyll-spaceship:
+  processors:
+    # ... the processors you use
+    - image-processor
+  image-processor:
+    sizes: true     # false to leave width and height alone
+    lazy: true      # false to leave loading and decoding alone
+    skip_first: 1   # images at the top of the page that load right away
+    exclude: []     # CSS selectors, e.g. ['.hero', '.no-lazy']
+```
+
+With `width` and `height` set, the browser reserves the space of an image
+from its aspect ratio. If your theme's CSS limits the width of images (e.g.
+`max-width: 100%`) but sets no `height: auto`, a scaled-down image keeps
+its full height and looks squashed. Add this to your stylesheet if images
+look distorted:
+
+```css
+img {
+  max-width: 100%;
+  height: auto;
+}
+```
+
+An image is local when its source is a file of your site: a path such as
+`/assets/photo.png` (with your `baseurl`), a path relative to the page, or a
+full URL on your site's own `url`. Remote images get `loading` and `decoding`
+but no size, since nothing is requested over the network. Files whose format
+is unknown are skipped.
+
+- When only one of `width` and `height` is set, the other is computed from
+  the image's aspect ratio. Sizes and `loading`/`decoding` that are set are
+  never changed.
+- Images in `pre` and `code`, emoji images and images matching a selector of
+  `exclude` (or inside an element matching one) are left alone. Images in a
+  `<picture>` get no size, as its sources can have another aspect ratio.
+- SVG sizes come from the `width` and `height` attributes of the `<svg>`
+  element in pixels, otherwise from its `viewBox`.
+- Sizes are cached by file and modification time. With the build cache,
+  pages are processed again when an image of the site changes.
 
 ## Credits
 
