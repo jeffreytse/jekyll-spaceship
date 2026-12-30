@@ -1182,6 +1182,7 @@ It allows us to polyfill features for extending markdown syntax.
 **For now, these polyfill features are provided:**
 
 - Escape ordered list
+- Highlight text with `==text==`
 
 #### 7.1 Escape Ordered List
 
@@ -1215,6 +1216,33 @@ Escaped:
 1. List item Apple.
 3. List item Banana.
 10. List item Cafe.
+```
+
+#### 7.2 Highlight
+
+Wrap text in `==` to highlight it, as in Typora, Obsidian and other editors:
+
+```markdown
+Remember: ==the meeting moved to Friday==, and ==**bring** the [slides](/slides)==.
+```
+
+Code above would be parsed as:
+
+```html
+<p>Remember: <mark>the meeting moved to Friday</mark>, and <mark><strong>bring</strong> the <a href="/slides">slides</a></mark>.</p>
+```
+
+The markers must touch the highlighted text (`a == b == c` stays as it is),
+a highlight stays within one paragraph, and code is never changed. Write
+`\==` for two equals signs that shouldn't start or end a highlight. Browsers
+show `<mark>` with a yellow background; style it with CSS as you like.
+
+To turn it off:
+
+```yaml
+jekyll-spaceship:
+  polyfill-processor:
+    highlight: false
 ```
 
 ### 8. Emoji Usage
