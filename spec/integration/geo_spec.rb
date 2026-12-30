@@ -54,6 +54,19 @@ RSpec.describe 'maps and 3D models in a site (geo-processor)' do
     built&.cleanup
   end
 
+  it 'renders the blocks on a page without a layout' do
+    built = build_site(
+      { 'bare.md' => GEO_PAGE.sub("layout: default\n", "") },
+      config: { 'jekyll-spaceship' => { 'processors' => ['geo-processor'] } }
+    )
+    html = built.output('bare.html')
+    expect(html).to include('class="geo-map"', 'class="stl-model"', 'data-spaceship="geo"')
+    stray = Nokogiri::HTML5(html).css('.language-geojson').reject { |n| n.ancestors('noscript').any? }
+    expect(stray).to be_empty
+  ensure
+    built&.cleanup
+  end
+
   it 'is off with the default processors' do
     built = build_site({ 'index.md' => GEO_PAGE })
     doc = built.html('index.html')

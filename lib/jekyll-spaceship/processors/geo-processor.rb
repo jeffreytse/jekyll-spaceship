@@ -60,20 +60,26 @@ module Jekyll::Spaceship
 
     private
 
+    # A page rendered without a layout is a fragment, which can't create
+    # elements itself; its owning document can
+    def element(doc, *args)
+      doc.document.create_element(*args)
+    end
+
     def replace(doc, node, lang)
       value = lang == 'stl' ? stl(node.text) : json(node.text, lang)
       return false if value.nil?
 
-      container = doc.create_element('div')
+      container = element(doc, 'div')
       if lang == 'stl'
         container['class'] = 'stl-model'
       else
         container['class'] = 'geo-map'
         container['data-type'] = lang
       end
-      script = doc.create_element('script', safe_json(value))
+      script = element(doc, 'script', safe_json(value))
       script['type'] = 'application/json'
-      fallback = doc.create_element('noscript')
+      fallback = element(doc, 'noscript')
       node.replace(container)
       container.add_child(script)
       container.add_child(fallback)
@@ -111,7 +117,7 @@ module Jekyll::Spaceship
       head = doc.at('head')
       return if (head || root).at('[data-spaceship="geo"]')
 
-      style = doc.create_element('style', css)
+      style = element(doc, 'style', css)
       style['data-spaceship'] = 'geo'
       first_style = head&.at('link[rel~="stylesheet"], style')
       first_style ? first_style.add_previous_sibling(style) : append(head, root, style)
@@ -137,13 +143,13 @@ module Jekyll::Spaceship
 
     def add_map_assets(doc, head, root, found)
       leaflet = config['leaflet'] || {}
-      link = doc.create_element('link', rel: 'stylesheet', href: leaflet['css'].to_s)
+      link = element(doc, 'link', rel: 'stylesheet', href: leaflet['css'].to_s)
       append(head, root, link)
-      append(head, root, doc.create_element('script', src: leaflet['js'].to_s))
+      append(head, root, element(doc, 'script', src: leaflet['js'].to_s))
       if found.include?('topojson')
-        append(head, root, doc.create_element('script', src: config['topojson'].to_s))
+        append(head, root, element(doc, 'script', src: config['topojson'].to_s))
       end
-      init = doc.create_element('script', map_script)
+      init = element(doc, 'script', map_script)
       init['data-spaceship'] = 'geo-map'
       append(head, root, init)
     end
@@ -157,12 +163,12 @@ module Jekyll::Spaceship
           'three/addons/' => "#{base}examples/jsm/"
         }
       }
-      map = doc.create_element('script', safe_json(imports))
+      map = element(doc, 'script', safe_json(imports))
       map['type'] = 'importmap'
       # an import map must come before any module script
       first_script = head&.at('script')
       first_script ? first_script.add_previous_sibling(map) : append(head, root, map)
-      init = doc.create_element('script', MODEL_SCRIPT)
+      init = element(doc, 'script', MODEL_SCRIPT)
       init['type'] = 'module'
       init['data-spaceship'] = 'stl-model'
       append(head, root, init)
