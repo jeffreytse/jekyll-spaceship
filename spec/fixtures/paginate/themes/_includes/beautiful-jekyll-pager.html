@@ -1,0 +1,25 @@
+{% comment %}
+Vendored for pagination compatibility specs, unchanged (only the pager, lines 103-122).
+Source: https://github.com/daattali/beautiful-jekyll/blob/7286eb8478fbd4265a6d2497c2e0f84d9a9326ba/_layouts/home.html
+MIT License, Copyright (c) 2023 Dean Attali
+{% endcomment %}
+{% if paginator.total_pages > 1 %}
+<ul class="pagination main-pager">
+  {% if paginator.previous_page %}
+  <li class="page-item previous">
+    <a class="page-link" href="{{ paginator.previous_page_path | absolute_url }}">
+      <i class="fas fa-arrow-left" alt="Newer Posts"></i>
+      <span class="d-none d-sm-inline-block">Newer Posts</span>
+    </a>
+  </li>
+  {% endif %}
+  {% if paginator.next_page %}
+  <li class="page-item next">
+    <a class="page-link" href="{{ paginator.next_page_path | absolute_url }}">
+      <span class="d-none d-sm-inline-block">Older Posts</span>
+      <i class="fas fa-arrow-right" alt="Older Posts"></i>
+    </a>
+  </li>
+  {% endif %}
+</ul>
+{% endif %}
