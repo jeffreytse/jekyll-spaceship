@@ -5,11 +5,12 @@ module Jekyll::Spaceship
     # Paginates the site's pages: a Jekyll generator, so the pages exist
     # before other plugins (sitemap, feed, SEO) and the render.
     #
-    # Runs while `paginate-processor` is in the processors list, and only
-    # for a site with jekyll-paginate's `paginate` config or pages with
-    # jekyll-paginate-v2's `pagination: enabled: true` front matter. A page
-    # whose `jekyll-spaceship` front matter turns the processor off is
-    # left alone.
+    # Runs while `paginate-processor` is in the processors list, for pages
+    # with `paginate:` front matter (Engine), then for jekyll-paginate's
+    # `paginate` config or pages with jekyll-paginate-v2's
+    # `pagination: enabled: true` front matter (Run). A page whose
+    # `jekyll-spaceship` front matter turns the processor off is left
+    # alone.
     class Generator < Jekyll::Generator
       safe true
       # before the generators of other plugins, which see the pages
@@ -18,8 +19,14 @@ module Jekyll::Spaceship
       PROCESSOR = 'Jekyll::Spaceship::PaginateProcessor'
 
       def generate(site)
+        Paginate.reset_index
+        Themes.restore(site)
         processor = Manager.processors.find { |p| p.class.name == PROCESSOR }
-        Run.new(site, processor).run unless processor.nil?
+        return if processor.nil?
+
+        engine = Engine.new(site, processor).run
+        Run.new(site, processor, claimed: engine.claimed).run
+        Collisions.check(site, engine.generated)
       end
     end
 
@@ -30,9 +37,11 @@ module Jekyll::Spaceship
         'jekyll-paginate-v2' => -> { defined?(::Jekyll::PaginateV2) }
       }.freeze
 
-      def initialize(site, processor)
+      # claimed: the pages paginated with `paginate:` front matter
+      def initialize(site, processor, claimed: [])
         @site = site
         @processor = processor
+        @claimed = claimed.to_h { |page| [page, true] }.compare_by_identity
         @logger = Logger.new('PaginateProcessor')
         @generated = []
       end
@@ -55,7 +64,8 @@ module Jekyll::Spaceship
 
       def v1_per_page
         value = @site.config['paginate']
-        return nil if value.nil? || value == false || value.to_s.strip.downcase == 'off'
+        # a map is the defaults of `paginate:` front matter
+        return nil if value.nil? || value == false || value.is_a?(Hash) || value.to_s.strip.downcase == 'off'
 
         per_page = value.to_i
         return per_page if per_page.positive?
@@ -69,6 +79,11 @@ module Jekyll::Spaceship
         if template.nil?
           @logger.warn 'paginate is set, but there is no index.html in the folders of ' \
                        "paginate_path (#{@site.config['paginate_path']}) to paginate; nothing is paginated"
+          return
+        end
+        if @claimed.key?(template)
+          @logger.warn "#{template.path} uses paginate: front matter; `paginate: #{@site.config['paginate']}` " \
+                       'in _config.yml does not apply to it'
           return
         end
         # its own `pagination:` front matter wins
@@ -123,7 +138,7 @@ module Jekyll::Spaceship
       def v2_templates
         return [] if Options.site_disabled?(@site)
 
-        @site.pages.select { |page| Options.enabled?(page) }
+        @site.pages.select { |page| Options.enabled?(page) && !@claimed.key?(page) }
       end
 
       def paginate_v2(template)
@@ -220,23 +235,11 @@ module Jekyll::Spaceship
 
       def collections(names, source)
         names = names.is_a?(String) ? names.split(/[;,\s]/) : Array(names)
-        docs = names.map { |name| name.to_s.downcase.strip }.reject(&:empty?).uniq.flat_map do |name|
-          if name == 'all'
-            @site.collections.reject { |label, _| label == 'posts' }.values.flat_map(&:docs)
-          elsif @site.collections.key?(name)
-            @site.collections[name].docs
-          else
-            @logger.warn "#{source}: there is no collection #{name.inspect}"
-            []
-          end
-        end
-        visible(docs.reject { |doc| doc.data.key?('pagination') })
+        Items.collect(@site, names, source, @logger)
       end
 
-      # Published (Jekyll's rules: `published`, `future`, drafts) and not
-      # `hidden: true`
       def visible(docs)
-        docs.select { |doc| !doc.data['hidden'] && @site.publisher.publish?(doc) }
+        Items.visible(@site, docs)
       end
 
       # --- shared --------------------------------------------------------
@@ -255,7 +258,7 @@ module Jekyll::Spaceship
           'first_page' => 1, 'first_page_path' => urls.link(1),
           'last_page' => total, 'last_page_path' => urls.link(total),
           'page_trail' => nil
-        })
+        }).tap { |pager| pager.links = urls }
       end
 
       def step_aside?
@@ -286,35 +289,8 @@ module Jekyll::Spaceship
         @logger.info "#{template.path}: #{options.reject { |k, _| k == 'debug' }.inspect}"
       end
 
-      # Two pages writing the same file is an error, never an overwrite.
       def check_collisions
-        return if @generated.empty?
-
-        generated = @generated.to_h { |page| [page, true] }.compare_by_identity
-        seen = {}
-        writers.each do |item|
-          path = item.destination(@site.dest)
-          other = seen[path]
-          seen[path] = item
-          next if other.nil? || !(generated.key?(item) || generated.key?(other))
-
-          raise PaginateError, "pagination: #{describe(item)} and #{describe(other)} " \
-                               "would both be written to #{path.delete_prefix(@site.dest)}"
-        end
-      end
-
-      def writers
-        @site.pages + @site.docs_to_write + @site.static_files.select(&:write?)
-      end
-
-      def describe(item)
-        if item.is_a?(Page)
-          "page #{item.pager.page} of #{item.source_page.path}"
-        elsif item.respond_to?(:pager) && item.pager.is_a?(Pager)
-          "page #{item.pager.page} of #{item.path}"
-        else
-          item.respond_to?(:relative_path) ? item.relative_path.to_s : item.path.to_s
-        end
+        Collisions.check(@site, @generated)
       end
     end
   end

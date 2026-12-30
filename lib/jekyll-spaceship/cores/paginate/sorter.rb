@@ -28,17 +28,7 @@ module Jekyll::Spaceship
       # The field's value, with the field name matched whatever its case;
       # nested fields are named `parent:child` (or `parent.child`).
       def self.value(item, field)
-        value = item.data
-        field.split(/[:.]/).each do |name|
-          return nil unless value.is_a?(Hash)
-
-          key = name.strip
-          key = value.keys.find { |k| k.to_s.casecmp?(key) } unless value.key?(key)
-          return nil if key.nil?
-
-          value = value[key]
-        end
-        value = item.date if value.nil? && field.casecmp?('date') && item.respond_to?(:date)
+        value = Fields.dig(item, field)
         value.is_a?(Hash) ? nil : value
       end
 
