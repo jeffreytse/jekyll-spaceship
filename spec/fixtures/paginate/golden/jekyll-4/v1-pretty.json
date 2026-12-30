@@ -1,0 +1,110 @@
+{
+  "generated_by": {
+    "plugin": "jekyll-paginate 1.1.0",
+    "jekyll": "4.4.1",
+    "ruby": "3.3.4"
+  },
+  "files": [
+    "2024/01/02/bravo/index.html",
+    "2024/01/04/delta/index.html",
+    "2024/01/05/foxtrot/index.html",
+    "2024/01/07/hotel/index.html",
+    "index.html",
+    "news/2024/01/01/alpha/index.html",
+    "news/2024/01/03/charlie/index.html",
+    "news/2024/01/05/echo/index.html",
+    "news/tech/2024/01/06/golf/index.html",
+    "page/2/index.html",
+    "page/3/index.html",
+    "page/4/index.html"
+  ],
+  "pages": [
+    {
+      "url": "/",
+      "name": "index.html",
+      "dir": "/",
+      "path": "index.html",
+      "title": "Home",
+      "paginator": {
+        "page": 1,
+        "per_page": 2,
+        "posts": [
+          "/2024/01/07/hotel/",
+          "/news/tech/2024/01/06/golf/"
+        ],
+        "total_posts": 7,
+        "total_pages": 4,
+        "previous_page": null,
+        "previous_page_path": null,
+        "next_page": 2,
+        "next_page_path": "/page/2/"
+      },
+      "output": "<html><head><title>Home</title></head><body> <ol id=\"items\"><li>/2024/01/07/hotel/</li><li>/news/tech/2024/01/06/golf/</li></ol> <nav id=\"mm\"> <nav class=\"pagination\" aria-label=\"Pagination\"> <ul> <li><a href=\"#\" class=\"disabled\"><span aria-hidden=\"true\">Previous</span></a></li> <li><a href=\"#\" class=\"disabled current\">1</a></li> <li><a href=\"/page/2/\">2</a></li> <li><a href=\"/page/3/\">3</a></li> <li><a href=\"/page/4/\">4</a></li> <li><a href=\"/page/2/\">Next</a></li> </ul> </nav> </nav> <nav id=\"chirpy\"> <!-- The paginator for post list on HomePage. --> <nav aria-label=\"Page Navigation\"> <ul class=\"pagination align-items-center mt-4 mb-0\"> <!-- left arrow --> <li class=\"page-item disabled\"> <a class=\"page-link\" href=\"#\" aria-label=\"previous-page\"> <i class=\"fas fa-angle-left\"></i> </a> </li> <!-- page numbers --> <!-- show number --> <li class=\"page-item active\"> <a class=\"page-link\" href=\"/\" >1</a> </li> <!-- show number --> <li class=\"page-item \"> <a class=\"page-link\" href=\"/page/2/\" >2</a> </li> <!-- show number --> <li class=\"page-item \"> <a class=\"page-link\" href=\"/page/3/\" >3</a> </li> <!-- show number --> <li class=\"page-item \"> <a class=\"page-link\" href=\"/page/4/\" >4</a> </li> <!-- mobile pagination --> <li class=\"page-index align-middle\"> <span>1</span> <span class=\"text-muted\">/ 4</span> </li> <!-- right arrow --> <li class=\"page-item \"> <a class=\"page-link\" href=\"/page/2/\" aria-label=\"next-page\"> <i class=\"fas fa-angle-right\"></i> </a> </li> </ul> </nav> <!-- .pagination --> </nav> <nav id=\"bj\"> <ul class=\"pagination main-pager\"> <li class=\"page-item next\"> <a class=\"page-link\" href=\"https://example.com/page/2/\"> <span class=\"d-none d-sm-inline-block\">Older Posts</span> <i class=\"fas fa-arrow-right\" alt=\"Older Posts\"></i> </a> </li> </ul> </nav> <div id=\"minima\"> <ul class=\"post-list\"><li> <span class=\"post-meta\">Jan 7, 2024</span> <h3> <a class=\"post-link\" href=\"/2024/01/07/hotel/\"> Hotel </a> </h3></li><li> <span class=\"post-meta\">Jan 6, 2024</span> <h3> <a class=\"post-link\" href=\"/news/tech/2024/01/06/golf/\"> Golf </a> </h3></li></ul> <div class=\"pager\"> <ul class=\"pagination\"> <li><div class=\"pager-edge\">•</div></li> <li><div class=\"current-page\">1</div></li> <li> <a href=\"/page/2/\" class=\"next-page\" title=\"Go to Page 2\"> 2 </a> </li> </ul> </div></div> Body. </body></html>"
+    },
+    {
+      "url": "/page/2/",
+      "name": "index.html",
+      "dir": "/page/2/",
+      "path": "index.html",
+      "title": "Home",
+      "paginator": {
+        "page": 2,
+        "per_page": 2,
+        "posts": [
+          "/2024/01/05/foxtrot/",
+          "/news/2024/01/05/echo/"
+        ],
+        "total_posts": 7,
+        "total_pages": 4,
+        "previous_page": 1,
+        "previous_page_path": "/",
+        "next_page": 3,
+        "next_page_path": "/page/3/"
+      },
+      "output": "<html><head><title>Home</title></head><body> <ol id=\"items\"><li>/2024/01/05/foxtrot/</li><li>/news/2024/01/05/echo/</li></ol> <nav id=\"mm\"> <nav class=\"pagination\" aria-label=\"Pagination\"> <ul> <li><a href=\"/page/\">Previous</a></li> <li><a href=\"/page/\">1</a></li> <li><a href=\"/page/2/\" class=\"disabled current\">2</a></li> <li><a href=\"/page/3/\">3</a></li> <li><a href=\"/page/4/\">4</a></li> <li><a href=\"/page/3/\">Next</a></li> </ul> </nav> </nav> <nav id=\"chirpy\"> <!-- The paginator for post list on HomePage. --> <nav aria-label=\"Page Navigation\"> <ul class=\"pagination align-items-center mt-4 mb-0\"> <!-- left arrow --> <li class=\"page-item \"> <a class=\"page-link\" href=\"/\" aria-label=\"previous-page\"> <i class=\"fas fa-angle-left\"></i> </a> </li> <!-- page numbers --> <!-- show number --> <li class=\"page-item \"> <a class=\"page-link\" href=\"/\" >1</a> </li> <!-- show number --> <li class=\"page-item active\"> <a class=\"page-link\" href=\"/page/2/\" >2</a> </li> <!-- show number --> <li class=\"page-item \"> <a class=\"page-link\" href=\"/page/3/\" >3</a> </li> <!-- show number --> <li class=\"page-item \"> <a class=\"page-link\" href=\"/page/4/\" >4</a> </li> <!-- mobile pagination --> <li class=\"page-index align-middle\"> <span>2</span> <span class=\"text-muted\">/ 4</span> </li> <!-- right arrow --> <li class=\"page-item \"> <a class=\"page-link\" href=\"/page/3/\" aria-label=\"next-page\"> <i class=\"fas fa-angle-right\"></i> </a> </li> </ul> </nav> <!-- .pagination --> </nav> <nav id=\"bj\"> <ul class=\"pagination main-pager\"> <li class=\"page-item previous\"> <a class=\"page-link\" href=\"https://example.com/\"> <i class=\"fas fa-arrow-left\" alt=\"Newer Posts\"></i> <span class=\"d-none d-sm-inline-block\">Newer Posts</span> </a> </li> <li class=\"page-item next\"> <a class=\"page-link\" href=\"https://example.com/page/3/\"> <span class=\"d-none d-sm-inline-block\">Older Posts</span> <i class=\"fas fa-arrow-right\" alt=\"Older Posts\"></i> </a> </li> </ul> </nav> <div id=\"minima\"> <ul class=\"post-list\"><li> <span class=\"post-meta\">Jan 5, 2024</span> <h3> <a class=\"post-link\" href=\"/2024/01/05/foxtrot/\"> Foxtrot </a> </h3></li><li> <span class=\"post-meta\">Jan 5, 2024</span> <h3> <a class=\"post-link\" href=\"/news/2024/01/05/echo/\"> Echo </a> </h3></li></ul> <div class=\"pager\"> <ul class=\"pagination\"> <li> <a href=\"/\" class=\"previous-page\" title=\"Go to Page 1\"> 1 </a> </li> <li><div class=\"current-page\">2</div></li> <li> <a href=\"/page/3/\" class=\"next-page\" title=\"Go to Page 3\"> 3 </a> </li> </ul> </div></div> Body. </body></html>"
+    },
+    {
+      "url": "/page/3/",
+      "name": "index.html",
+      "dir": "/page/3/",
+      "path": "index.html",
+      "title": "Home",
+      "paginator": {
+        "page": 3,
+        "per_page": 2,
+        "posts": [
+          "/news/2024/01/03/charlie/",
+          "/2024/01/02/bravo/"
+        ],
+        "total_posts": 7,
+        "total_pages": 4,
+        "previous_page": 2,
+        "previous_page_path": "/page/2/",
+        "next_page": 4,
+        "next_page_path": "/page/4/"
+      },
+      "output": "<html><head><title>Home</title></head><body> <ol id=\"items\"><li>/news/2024/01/03/charlie/</li><li>/2024/01/02/bravo/</li></ol> <nav id=\"mm\"> <nav class=\"pagination\" aria-label=\"Pagination\"> <ul> <li><a href=\"/page/2/\">Previous</a></li> <li><a href=\"/page/\">1</a></li> <li><a href=\"/page/2/\">2</a></li> <li><a href=\"/page/3/\" class=\"disabled current\">3</a></li> <li><a href=\"/page/4/\">4</a></li> <li><a href=\"/page/4/\">Next</a></li> </ul> </nav> </nav> <nav id=\"chirpy\"> <!-- The paginator for post list on HomePage. --> <nav aria-label=\"Page Navigation\"> <ul class=\"pagination align-items-center mt-4 mb-0\"> <!-- left arrow --> <li class=\"page-item \"> <a class=\"page-link\" href=\"/page/2/\" aria-label=\"previous-page\"> <i class=\"fas fa-angle-left\"></i> </a> </li> <!-- page numbers --> <!-- show number --> <li class=\"page-item \"> <a class=\"page-link\" href=\"/\" >1</a> </li> <!-- show number --> <li class=\"page-item \"> <a class=\"page-link\" href=\"/page/2/\" >2</a> </li> <!-- show number --> <li class=\"page-item active\"> <a class=\"page-link\" href=\"/page/3/\" >3</a> </li> <!-- show number --> <li class=\"page-item \"> <a class=\"page-link\" href=\"/page/4/\" >4</a> </li> <!-- mobile pagination --> <li class=\"page-index align-middle\"> <span>3</span> <span class=\"text-muted\">/ 4</span> </li> <!-- right arrow --> <li class=\"page-item \"> <a class=\"page-link\" href=\"/page/4/\" aria-label=\"next-page\"> <i class=\"fas fa-angle-right\"></i> </a> </li> </ul> </nav> <!-- .pagination --> </nav> <nav id=\"bj\"> <ul class=\"pagination main-pager\"> <li class=\"page-item previous\"> <a class=\"page-link\" href=\"https://example.com/page/2/\"> <i class=\"fas fa-arrow-left\" alt=\"Newer Posts\"></i> <span class=\"d-none d-sm-inline-block\">Newer Posts</span> </a> </li> <li class=\"page-item next\"> <a class=\"page-link\" href=\"https://example.com/page/4/\"> <span class=\"d-none d-sm-inline-block\">Older Posts</span> <i class=\"fas fa-arrow-right\" alt=\"Older Posts\"></i> </a> </li> </ul> </nav> <div id=\"minima\"> <ul class=\"post-list\"><li> <span class=\"post-meta\">Jan 3, 2024</span> <h3> <a class=\"post-link\" href=\"/news/2024/01/03/charlie/\"> Charlie </a> </h3></li><li> <span class=\"post-meta\">Jan 2, 2024</span> <h3> <a class=\"post-link\" href=\"/2024/01/02/bravo/\"> Bravo </a> </h3></li></ul> <div class=\"pager\"> <ul class=\"pagination\"> <li> <a href=\"/page/2/\" class=\"previous-page\" title=\"Go to Page 2\"> 2 </a> </li> <li><div class=\"current-page\">3</div></li> <li> <a href=\"/page/4/\" class=\"next-page\" title=\"Go to Page 4\"> 4 </a> </li> </ul> </div></div> Body. </body></html>"
+    },
+    {
+      "url": "/page/4/",
+      "name": "index.html",
+      "dir": "/page/4/",
+      "path": "index.html",
+      "title": "Home",
+      "paginator": {
+        "page": 4,
+        "per_page": 2,
+        "posts": [
+          "/news/2024/01/01/alpha/"
+        ],
+        "total_posts": 7,
+        "total_pages": 4,
+        "previous_page": 3,
+        "previous_page_path": "/page/3/",
+        "next_page": null,
+        "next_page_path": null
+      },
+      "output": "<html><head><title>Home</title></head><body> <ol id=\"items\"><li>/news/2024/01/01/alpha/</li></ol> <nav id=\"mm\"> <nav class=\"pagination\" aria-label=\"Pagination\"> <ul> <li><a href=\"/page/3/\">Previous</a></li> <li><a href=\"/page/\">1</a></li> <li><a href=\"/page/2/\">2</a></li> <li><a href=\"/page/3/\">3</a></li> <li><a href=\"#\" class=\"disabled current\">4</a></li> <li><a href=\"#\" class=\"disabled\"><span aria-hidden=\"true\">Next</span></a></li> </ul> </nav> </nav> <nav id=\"chirpy\"> <!-- The paginator for post list on HomePage. --> <nav aria-label=\"Page Navigation\"> <ul class=\"pagination align-items-center mt-4 mb-0\"> <!-- left arrow --> <li class=\"page-item \"> <a class=\"page-link\" href=\"/page/3/\" aria-label=\"previous-page\"> <i class=\"fas fa-angle-left\"></i> </a> </li> <!-- page numbers --> <!-- show number --> <li class=\"page-item \"> <a class=\"page-link\" href=\"/\" >1</a> </li> <!-- show number --> <li class=\"page-item \"> <a class=\"page-link\" href=\"/page/2/\" >2</a> </li> <!-- show number --> <li class=\"page-item \"> <a class=\"page-link\" href=\"/page/3/\" >3</a> </li> <!-- show number --> <li class=\"page-item active\"> <a class=\"page-link\" href=\"/page/4/\" >4</a> </li> <!-- mobile pagination --> <li class=\"page-index align-middle\"> <span>4</span> <span class=\"text-muted\">/ 4</span> </li> <!-- right arrow --> <li class=\"page-item disabled\"> <a class=\"page-link\" href=\"#\" aria-label=\"next-page\"> <i class=\"fas fa-angle-right\"></i> </a> </li> </ul> </nav> <!-- .pagination --> </nav> <nav id=\"bj\"> <ul class=\"pagination main-pager\"> <li class=\"page-item previous\"> <a class=\"page-link\" href=\"https://example.com/page/3/\"> <i class=\"fas fa-arrow-left\" alt=\"Newer Posts\"></i> <span class=\"d-none d-sm-inline-block\">Newer Posts</span> </a> </li> </ul> </nav> <div id=\"minima\"> <ul class=\"post-list\"><li> <span class=\"post-meta\">Jan 1, 2024</span> <h3> <a class=\"post-link\" href=\"/news/2024/01/01/alpha/\"> Alpha </a> </h3></li></ul> <div class=\"pager\"> <ul class=\"pagination\"> <li> <a href=\"/page/3/\" class=\"previous-page\" title=\"Go to Page 3\"> 3 </a> </li> <li><div class=\"current-page\">4</div></li> <li><div class=\"pager-edge\">•</div></li> </ul> </div></div> Body. </body></html>"
+    }
+  ]
+}

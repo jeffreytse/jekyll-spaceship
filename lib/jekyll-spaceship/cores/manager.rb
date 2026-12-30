@@ -289,6 +289,8 @@ module Jekyll::Spaceship
 
     def self.ext(page)
       return unless page.respond_to? :path
+      # generated pages whose path is not their source's (pagination)
+      return page.source_ext if page.respond_to? :source_ext
 
       ext = page.path.match(/\.[^.]+$/)
       ext.to_s.rstrip

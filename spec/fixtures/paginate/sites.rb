@@ -1,0 +1,178 @@
+# frozen_string_literal: true
+
+# Sites built by the golden compatibility specs (spec/integration/
+# paginate_golden_spec.rb) and by generate.rb, which builds the same sites
+# with jekyll-paginate or jekyll-paginate-v2 and records what they produced
+# in golden/. Plain Ruby, no RSpec: generate.rb loads it without the suite.
+module PaginateGolden
+  THEMES = File.expand_path('themes', __dir__)
+
+  # Every paginated page renders the vendored theme navigations, so the
+  # golden output shows what each theme links to.
+  LIST_LAYOUT = <<~HTML
+    <html><head><title>{{ page.title }}</title></head><body>
+    <ol id="items">{% for post in paginator.posts %}<li>{{ post.url }}</li>{% endfor %}</ol>
+    <nav id="mm">{% include paginator.html %}</nav>
+    <nav id="chirpy">{% include chirpy-post-paginator.html %}</nav>
+    <nav id="bj">{% include beautiful-jekyll-pager.html %}</nav>
+    <div id="minima">{% include minima-home-posts.html %}</div>
+    {{ content }}
+    </body></html>
+  HTML
+
+  def self.post(date, slug, front = {})
+    front = { 'title' => slug.capitalize }.merge(front)
+    yaml = front.map { |k, v| "#{k}: #{v}" }.join("\n")
+    ["_posts/#{date}-#{slug}.md", "---\n#{yaml}\n---\nPost #{slug}.\n"]
+  end
+
+  # Seven listed posts (two share a date), one hidden and one in the future.
+  POSTS = [
+    post('2024-01-01', 'alpha', 'categories' => '[news]', 'tags' => '[ruby]', 'author' => 'ann'),
+    post('2024-01-02', 'bravo', 'tags' => '[go]', 'author' => 'bob'),
+    post('2024-01-03', 'charlie', 'categories' => '[news]', 'tags' => '[ruby, go]'),
+    post('2024-01-04', 'delta', 'hidden' => true),
+    post('2024-01-05', 'echo', 'categories' => '[news]', 'author' => 'ann'),
+    post('2024-01-05', 'foxtrot', 'tags' => '[ruby]'),
+    post('2024-01-06', 'golf', 'categories' => '[news, tech]'),
+    post('2024-01-07', 'hotel', 'tags' => '[ruby]'),
+    post('2099-01-01', 'future')
+  ].to_h.freeze
+
+  def self.page(front, body = "Body.\n")
+    yaml = front.map { |k, v| "#{k}: #{v}" }.join("\n")
+    "---\nlayout: list\n#{yaml}\n---\n#{body}"
+  end
+
+  V1 = {
+    'v1-default' => {
+      'config' => { 'paginate' => 2 },
+      'files' => { 'index.html' => page('title' => 'Home'), 'about.md' => "---\ntitle: About\n---\nAbout.\n" }
+    },
+    'v1-custom-path-baseurl' => {
+      'config' => { 'paginate' => 3, 'paginate_path' => '/blog/page:num/', 'baseurl' => '/sub' },
+      'files' => { 'index.html' => "---\ntitle: Home\n---\nHome.\n", 'blog/index.html' => page('title' => 'Blog') }
+    },
+    'v1-pretty' => {
+      'config' => { 'paginate' => 2, 'paginate_path' => '/page/:num/', 'permalink' => 'pretty' },
+      'files' => { 'index.html' => page('title' => 'Home') }
+    }
+  }.freeze
+
+  def self.v2(site, front, extra = {})
+    {
+      'config' => { 'title' => 'Golden', 'pagination' => { 'enabled' => true }.merge(site) }.merge(extra),
+      'front' => front
+    }
+  end
+
+  V2 = {
+    # an untitled page with a trail
+    'v2-basic' => v2(
+      { 'per_page' => 2, 'sort_reverse' => true, 'trail' => { 'before' => 1, 'after' => 1 } },
+      'index.html' => {}
+    ),
+    # page options override site options
+    'v2-options' => v2(
+      { 'per_page' => 5, 'sort_field' => 'date', 'sort_reverse' => true, 'title' => ':title - page :num of :max' },
+      'blog/index.html' => {
+        'title' => 'Blog', 'per_page' => 2, 'permalink' => '/p:num/', 'category' => 'news',
+        'trail' => { 'before' => 2, 'after' => 0 }, 'limit' => 2
+      },
+      'tags/index.html' => { 'title' => 'Ruby', 'tag' => 'ruby', 'per_page' => 1, 'offset' => 1, 'sort_reverse' => true }
+    ),
+    # a collection, sorted by title, a custom index page and the deprecated title_suffix
+    'v2-collection' => v2(
+      { 'per_page' => 2, 'sort_reverse' => false },
+      { 'recipes/index.html' => {
+        'title' => 'Recipes', 'collection' => 'recipes', 'sort_field' => 'title',
+        'indexpage' => 'list', 'extension' => 'html', 'permalink' => '/archive/:num/',
+        'title_suffix' => ' (page :num)', 'debug' => true
+      } },
+      'collections' => { 'recipes' => { 'output' => true } }
+    ),
+    # the template's own permalink, baseurl, pretty permalinks; no
+    # sort_reverse: jekyll-paginate-v2 lists oldest first (deviation #230)
+    'v2-permalink-default-sort' => v2(
+      { 'per_page' => 3 },
+      { 'news.html' => { 'title' => 'News', 'permalink_front' => '/news/' } },
+      'baseurl' => '/sub', 'permalink' => 'pretty'
+    )
+  }.freeze
+
+  RECIPES = {
+    '_recipes/apple.md' => "---\ntitle: Apple pie\norder: 3\n---\nA.\n",
+    '_recipes/bread.md' => "---\ntitle: bread\norder: 1\n---\nB.\n",
+    '_recipes/cake.md' => "---\ntitle: Cake\norder: 2\n---\nC.\n",
+    '_recipes/dumpling.md' => "---\ntitle: Dumpling\nhidden: true\n---\nD.\n",
+    '_recipes/eclair.md' => "---\ntitle: Eclair\n---\nE.\n"
+  }.freeze
+
+  def self.yaml(value, indent = 0)
+    pad = ' ' * indent
+    value.map do |k, v|
+      v.is_a?(Hash) ? "#{pad}#{k}:\n#{yaml(v, indent + 2)}" : "#{pad}#{k}: #{v.is_a?(String) ? v.inspect : v}"
+    end.join("\n")
+  end
+
+  # name => { 'plugin', 'config', 'files' }
+  def self.sites
+    sites = V1.to_h { |name, site| [name, site.merge('plugin' => 'jekyll-paginate')] }
+    V2.each do |name, site|
+      files = site['front'].to_h do |path, front|
+        front = front.dup
+        permalink = front.delete('permalink_front')
+        title = front.delete('title')
+        head = { 'title' => title, 'permalink' => permalink }.compact
+        pagination = yaml({ 'pagination' => { 'enabled' => true }.merge(front) })
+        [path, "---\nlayout: list\n#{yaml(head)}\n#{pagination}\n---\nBody.\n".gsub("\n\n", "\n")]
+      end
+      files.merge!(RECIPES) if site['config'].key?('collections')
+      sites[name] = { 'plugin' => 'jekyll-paginate-v2', 'config' => site['config'], 'files' => files }
+    end
+    sites
+  end
+
+  # All files of a site: its own, the posts, the layout and the themes.
+  def self.files(site)
+    themes = Dir.glob('_includes/*', base: THEMES).to_h { |f| [f, File.read(File.join(THEMES, f))] }
+    { '_layouts/list.html' => LIST_LAYOUT }.merge(POSTS).merge(themes).merge(site['files'])
+  end
+
+  def self.config(site)
+    { 'url' => 'https://example.com' }.merge(site['config'])
+  end
+
+  # What the specs compare: the written files, every page in site.pages
+  # order, and for paginated pages their paginator and rendered output.
+  def self.dump(site)
+    dest = site.dest
+    files = Dir.glob('**/*', base: dest).select { |f| File.file?(File.join(dest, f)) }.sort
+    { 'files' => files, 'pages' => site.pages.map { |page| page_entry(page) } }
+  end
+
+  def self.page_entry(page)
+    entry = {
+      'url' => page.url, 'name' => page.name, 'dir' => page.dir,
+      'path' => page.path, 'title' => page.data['title']
+    }
+    pager = page.respond_to?(:pager) ? page.pager : nil
+    return entry unless pager
+
+    entry['paginator'] = plain(pager.to_liquid)
+    entry['output'] = page.output.to_s.gsub(/\s+/, ' ').strip
+    entry
+  end
+
+  def self.plain(value)
+    case value
+    when Hash then value.to_h { |k, v| [k.to_s, plain(v)] }
+    when Array then value.map { |v| plain(v) }
+    when String, Numeric, NilClass, TrueClass, FalseClass then value
+    when Jekyll::Document then value.url
+    else
+      liquid = value.to_liquid
+      liquid.equal?(value) && !value.is_a?(Hash) ? value['url'] : plain(liquid)
+    end
+  end
+end

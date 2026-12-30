@@ -1,0 +1,82 @@
+{
+  "generated_by": {
+    "plugin": "jekyll-paginate-v2 3.0.0",
+    "jekyll": "3.10.0",
+    "ruby": "3.3.4"
+  },
+  "files": [
+    "2024/01/02/bravo.html",
+    "2024/01/04/delta.html",
+    "2024/01/05/foxtrot.html",
+    "2024/01/07/hotel.html",
+    "news/2024/01/01/alpha.html",
+    "news/2024/01/03/charlie.html",
+    "news/2024/01/05/echo.html",
+    "news/tech/2024/01/06/golf.html",
+    "recipes/apple.html",
+    "recipes/archive/2/list.html",
+    "recipes/bread.html",
+    "recipes/cake.html",
+    "recipes/dumpling.html",
+    "recipes/eclair.html",
+    "recipes/list.html"
+  ],
+  "pages": [
+    {
+      "url": "/recipes/list.html",
+      "name": "list.html",
+      "dir": "/recipes/",
+      "path": "list.html",
+      "title": "Recipes",
+      "paginator": {
+        "per_page": 2,
+        "posts": [
+          "/recipes/apple.html",
+          "/recipes/bread.html"
+        ],
+        "total_posts": 4,
+        "total_pages": 2,
+        "page": 1,
+        "page_path": "/recipes/list.html",
+        "previous_page": null,
+        "previous_page_path": null,
+        "next_page": 2,
+        "next_page_path": "/recipes/archive/2/list.html",
+        "first_page": 1,
+        "first_page_path": "/recipes/list.html",
+        "last_page": 2,
+        "last_page_path": "/recipes/archive/2/list.html",
+        "page_trail": null
+      },
+      "output": "<html><head><title>Recipes</title></head><body> <ol id=\"items\"><li>/recipes/apple.html</li><li>/recipes/bread.html</li></ol> <nav id=\"mm\"> <nav class=\"pagination\" aria-label=\"Pagination\"> <ul> <li><a href=\"#\" class=\"disabled\"><span aria-hidden=\"true\">Previous</span></a></li> <li><a href=\"#\" class=\"disabled current\">1</a></li> <li><a href=\"/recipes/archive/2/list.html\">2</a></li> <li><a href=\"/recipes/archive/2/list.html\">Next</a></li> </ul> </nav> </nav> <nav id=\"chirpy\"> <!-- The paginator for post list on HomePage. --> <nav aria-label=\"Page Navigation\"> <ul class=\"pagination align-items-center mt-4 mb-0\"> <!-- left arrow --> <li class=\"page-item disabled\"> <a class=\"page-link\" href=\"#\" aria-label=\"previous-page\"> <i class=\"fas fa-angle-left\"></i> </a> </li> <!-- page numbers --> <!-- show number --> <li class=\"page-item active\"> <a class=\"page-link\" href=\"/\" >1</a> </li> <!-- show number --> <li class=\"page-item \"> <a class=\"page-link\" href=\"/page2\" >2</a> </li> <!-- mobile pagination --> <li class=\"page-index align-middle\"> <span>1</span> <span class=\"text-muted\">/ 2</span> </li> <!-- right arrow --> <li class=\"page-item \"> <a class=\"page-link\" href=\"/recipes/archive/2/list.html\" aria-label=\"next-page\"> <i class=\"fas fa-angle-right\"></i> </a> </li> </ul> </nav> <!-- .pagination --> </nav> <nav id=\"bj\"> <ul class=\"pagination main-pager\"> <li class=\"page-item next\"> <a class=\"page-link\" href=\"https://example.com/recipes/archive/2/list.html\"> <span class=\"d-none d-sm-inline-block\">Older Posts</span> <i class=\"fas fa-arrow-right\" alt=\"Older Posts\"></i> </a> </li> </ul> </nav> <div id=\"minima\"> <ul class=\"post-list\"><li> <span class=\"post-meta\">Jan 7, 2024</span> <h3> <a class=\"post-link\" href=\"/2024/01/07/hotel.html\"> Hotel </a> </h3></li><li> <span class=\"post-meta\">Jan 6, 2024</span> <h3> <a class=\"post-link\" href=\"/news/tech/2024/01/06/golf.html\"> Golf </a> </h3></li><li> <span class=\"post-meta\">Jan 5, 2024</span> <h3> <a class=\"post-link\" href=\"/2024/01/05/foxtrot.html\"> Foxtrot </a> </h3></li><li> <span class=\"post-meta\">Jan 5, 2024</span> <h3> <a class=\"post-link\" href=\"/news/2024/01/05/echo.html\"> Echo </a> </h3></li><li> <span class=\"post-meta\">Jan 4, 2024</span> <h3> <a class=\"post-link\" href=\"/2024/01/04/delta.html\"> Delta </a> </h3></li><li> <span class=\"post-meta\">Jan 3, 2024</span> <h3> <a class=\"post-link\" href=\"/news/2024/01/03/charlie.html\"> Charlie </a> </h3></li><li> <span class=\"post-meta\">Jan 2, 2024</span> <h3> <a class=\"post-link\" href=\"/2024/01/02/bravo.html\"> Bravo </a> </h3></li><li> <span class=\"post-meta\">Jan 1, 2024</span> <h3> <a class=\"post-link\" href=\"/news/2024/01/01/alpha.html\"> Alpha </a> </h3></li></ul> </div> Body. </body></html>"
+    },
+    {
+      "url": "/recipes/archive/2/list.html",
+      "name": "list.html",
+      "dir": "/recipes/archive/2/",
+      "path": "list.html",
+      "title": "Recipes - page 2",
+      "paginator": {
+        "per_page": 2,
+        "posts": [
+          "/recipes/cake.html",
+          "/recipes/eclair.html"
+        ],
+        "total_posts": 4,
+        "total_pages": 2,
+        "page": 2,
+        "page_path": "/recipes/archive/2/list.html",
+        "previous_page": 1,
+        "previous_page_path": "/recipes/list.html",
+        "next_page": null,
+        "next_page_path": null,
+        "first_page": 1,
+        "first_page_path": "/recipes/list.html",
+        "last_page": 2,
+        "last_page_path": "/recipes/archive/2/list.html",
+        "page_trail": null
+      },
+      "output": "<html><head><title>Recipes - page 2</title></head><body> <ol id=\"items\"><li>/recipes/cake.html</li><li>/recipes/eclair.html</li></ol> <nav id=\"mm\"> <nav class=\"pagination\" aria-label=\"Pagination\"> <ul> <li><a href=\"/recipes/list.html\">Previous</a></li> <li><a href=\"/recipes/list.html\">1</a></li> <li><a href=\"#\" class=\"disabled current\">2</a></li> <li><a href=\"#\" class=\"disabled\"><span aria-hidden=\"true\">Next</span></a></li> </ul> </nav> </nav> <nav id=\"chirpy\"> <!-- The paginator for post list on HomePage. --> <nav aria-label=\"Page Navigation\"> <ul class=\"pagination align-items-center mt-4 mb-0\"> <!-- left arrow --> <li class=\"page-item \"> <a class=\"page-link\" href=\"/recipes/list.html\" aria-label=\"previous-page\"> <i class=\"fas fa-angle-left\"></i> </a> </li> <!-- page numbers --> <!-- show number --> <li class=\"page-item \"> <a class=\"page-link\" href=\"/\" >1</a> </li> <!-- show number --> <li class=\"page-item active\"> <a class=\"page-link\" href=\"/page2\" >2</a> </li> <!-- mobile pagination --> <li class=\"page-index align-middle\"> <span>2</span> <span class=\"text-muted\">/ 2</span> </li> <!-- right arrow --> <li class=\"page-item disabled\"> <a class=\"page-link\" href=\"#\" aria-label=\"next-page\"> <i class=\"fas fa-angle-right\"></i> </a> </li> </ul> </nav> <!-- .pagination --> </nav> <nav id=\"bj\"> <ul class=\"pagination main-pager\"> <li class=\"page-item previous\"> <a class=\"page-link\" href=\"https://example.com/recipes/list.html\"> <i class=\"fas fa-arrow-left\" alt=\"Newer Posts\"></i> <span class=\"d-none d-sm-inline-block\">Newer Posts</span> </a> </li> </ul> </nav> <div id=\"minima\"> <ul class=\"post-list\"><li> <span class=\"post-meta\">Jan 7, 2024</span> <h3> <a class=\"post-link\" href=\"/2024/01/07/hotel.html\"> Hotel </a> </h3></li><li> <span class=\"post-meta\">Jan 6, 2024</span> <h3> <a class=\"post-link\" href=\"/news/tech/2024/01/06/golf.html\"> Golf </a> </h3></li><li> <span class=\"post-meta\">Jan 5, 2024</span> <h3> <a class=\"post-link\" href=\"/2024/01/05/foxtrot.html\"> Foxtrot </a> </h3></li><li> <span class=\"post-meta\">Jan 5, 2024</span> <h3> <a class=\"post-link\" href=\"/news/2024/01/05/echo.html\"> Echo </a> </h3></li><li> <span class=\"post-meta\">Jan 4, 2024</span> <h3> <a class=\"post-link\" href=\"/2024/01/04/delta.html\"> Delta </a> </h3></li><li> <span class=\"post-meta\">Jan 3, 2024</span> <h3> <a class=\"post-link\" href=\"/news/2024/01/03/charlie.html\"> Charlie </a> </h3></li><li> <span class=\"post-meta\">Jan 2, 2024</span> <h3> <a class=\"post-link\" href=\"/2024/01/02/bravo.html\"> Bravo </a> </h3></li><li> <span class=\"post-meta\">Jan 1, 2024</span> <h3> <a class=\"post-link\" href=\"/news/2024/01/01/alpha.html\"> Alpha </a> </h3></li></ul> </div> Body. </body></html>"
+    }
+  ]
+}

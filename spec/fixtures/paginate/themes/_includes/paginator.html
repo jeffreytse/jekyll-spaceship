@@ -1,0 +1,13 @@
+{% comment %}
+Vendored for pagination compatibility specs, unchanged.
+Source: https://github.com/mmistakes/minimal-mistakes/blob/fc49a0a119f2d447665f4f2f5a6c3d0ca8e13b14/_includes/paginator.html
+MIT License, Copyright (c) 2013-2024 Michael Rose and contributors
+{% endcomment %}
+{% assign locale = include.locale | default: site.locale %}
+{% if paginator.total_pages > 1 %}
+  {% if site.paginate %}
+    {% include paginator-v1.html locale=locale %}
+  {% elsif site.pagination.enabled %}
+    {% include paginator-v2.html locale=locale %}
+  {% endif %}
+{% endif %}
