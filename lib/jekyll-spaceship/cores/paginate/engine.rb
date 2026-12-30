@@ -2,7 +2,9 @@
 
 module Jekyll::Spaceship
   module Paginate
-    # Paginates the pages whose front matter has `paginate:` (Settings).
+    # Paginates the pages whose front matter has `paginate:` (Settings),
+    # and those of a translated jekyll-paginate or jekyll-paginate-v2
+    # config (Legacy), whose Settings have a Compat.
     #
     # A page's items go through one pipeline: collect, filter (Where),
     # sort (Order), skip `offset`, split into groups (Groups), then each
@@ -12,8 +14,9 @@ module Jekyll::Spaceship
     # copies of it (Page).
     #
     # A grouped page makes several listings: its own (every item, or its
-    # groups with `overview: true`) and one per group, each on a copy of
-    # the page at the group's URL. Pages defined in config (ConfigPage)
+    # groups with `overview: true`; none with `index: false`, which leaves
+    # the page out of the site) and one per group, each on a copy of the
+    # page at the group's URL. Pages defined in config (ConfigPage)
     # and their group pages use a built-in list when they have no layout
     # (Layouts).
     class Engine
@@ -40,8 +43,39 @@ module Jekyll::Spaceship
         templates = @site.pages.select { |page| Settings.page?(page) && Manager.page_uses?(page, @processor) }
                          .sort_by { |page| [page.url.to_s, page.path.to_s] }
         Layouts.register(@site)
-        templates.each { |template| paginate(template, defaults) }
+        templates.each do |template|
+          settings = Settings.new(template.data['paginate'], defaults)
+          settings.errors.each { |error| @logger.warn "#{source(template)}: #{error}" }
+          next unless settings.valid?
+
+          warn_conflict(template)
+          paginate(template, settings)
+        end
         self
+      end
+
+      # Paginates a page with its settings
+      def paginate(template, settings)
+        @claimed << template
+        skip = settings.compat ? settings.compat.method(:skip?) : Items.method(:template?)
+        found = Items.collect(@site, settings.collections, source(template), @logger, skip: skip)
+                     .select { |item| settings.where.match?(item) }
+        items = settings.order.sort(found).drop(settings.offset)
+        @logger.warn "#{source(template)}: there is nothing to paginate" if items.empty?
+        if settings.levels.empty?
+          @logger.warn "#{source(template)}: overview needs group; it is ignored" if settings.overview
+          @logger.warn "#{source(template)}: index: false needs group; it is ignored" unless settings.index
+        end
+        title = (template.data['title'] || @site.config['title']).to_s
+        asked = template.data['layout']
+        intro = template.content
+        groups = group(template, settings, items, found)
+        if settings.index || settings.levels.empty?
+          own_listing(template, settings, items, groups, title, asked)
+        else
+          remove(template)
+        end
+        group_pages(template, settings, groups, title, asked, intro)
       end
 
       private
@@ -55,27 +89,13 @@ module Jekyll::Spaceship
         defaults.is_a?(Hash) ? defaults : {}
       end
 
-      def paginate(template, defaults)
-        settings = Settings.new(template.data['paginate'], defaults)
-        settings.errors.each { |error| @logger.warn "#{source(template)}: #{error}" }
-        return unless settings.valid?
-
-        @claimed << template
-        warn_conflict(template)
-        found = Items.collect(@site, settings.collections, source(template), @logger).select { |item| settings.where.match?(item) }
-        items = settings.order.sort(found).drop(settings.offset)
-        @logger.warn "#{source(template)}: there is nothing to paginate" if items.empty?
-        @logger.warn "#{source(template)}: overview needs group; it is ignored" if settings.overview && settings.levels.empty?
-        title = (template.data['title'] || @site.config['title']).to_s
-        asked = template.data['layout']
-        intro = template.content
-        groups = group(template, settings, items, found)
+      # The page's own listing: its items, or its groups with `overview`
+      def own_listing(template, settings, items, groups, title, asked)
         overview = settings.overview && !groups.empty?
         Layouts.apply(template, asked, overview, @site) if template.is_a?(ConfigPage)
         list = overview ? nil : list_of(template, settings, nil, title)
         listing(template, settings, overview ? entries(groups) : items, title, nil,
                 list: list, stable: settings.stable && !overview)
-        group_pages(template, settings, groups, title, asked, intro)
       end
 
       # The groups of the items, with their URLs; collisions are warned of
@@ -157,15 +177,36 @@ module Jekyll::Spaceship
         Lists.add(list[0], list[1], first.url, pages.flat_map(&:first), list[2]) if list
         total = pages.size
         urls, max, sizes = links(first, settings, pages, stable)
-        pages.each_with_index do |(slice, number), index|
+        made = pages.each_with_index.map do |(slice, number), index|
           num = index + 1
-          page = num == 1 ? first : copy(first, urls.link(num), number, Urls.format(settings.title, number, max, title: title))
-          page.data['paginated'] = { 'source' => first.url, 'page' => num, 'total_pages' => total, 'mode' => MODE }
-          # the numbers of its URL and title, which differ when stable
-          page.data['paginated'].merge!('number' => number, 'max' => max) if stable
+          page = if settings.compat
+                   translated(first, settings.compat.page(first, urls, num, total, group), num)
+                 else
+                   own_page(first, urls, num, total, number, max, settings.title, title, stable)
+                 end
           page.pager = Paginator.new(page: num, total_pages: total, items: slice, per_page: sizes,
-                                     total_items: listing.size, links: urls, group: group)
+                                     total_items: listing.size, links: urls, group: group, style: settings.style)
+          page
         end
+        settings.compat&.finish(made)
+      end
+
+      # Page `num` of a listing; number: the number in its URL and title
+      def own_page(first, urls, num, total, number, max, pattern, title, stable)
+        page = num == 1 ? first : copy(first, urls.link(num), number, Urls.format(pattern, number, max, title: title))
+        page.data['paginated'] = { 'source' => first.url, 'page' => num, 'total_pages' => total, 'mode' => MODE }
+        # the numbers of its URL and title, which differ when stable
+        page.data['paginated'].merge!('number' => number, 'max' => max) if stable
+        page
+      end
+
+      # A page of a translated config (Compat#page); a first page that
+      # isn't the listing's own replaces it
+      def translated(first, page, num)
+        return page if page.equal?(first)
+
+        remove(first) if num == 1
+        add(page)
       end
 
       # [name, title, source] of a list of items with `lists:`, or nil. The
@@ -200,6 +241,8 @@ module Jekyll::Spaceship
       # of `per_page`, except on stable pages: page 1 holds what is left
       # over (or more, Paginate.stable_split), so each page's real count
       def links(first, settings, pages, stable)
+        return [settings.compat.links(first, pages.size), pages.size, settings.per_page] if settings.compat
+
         permalink = @site.config['permalink']
         unless stable
           return [Urls::Nested.new(first.url, settings.permalink, permalink, pages.size), pages.size, settings.per_page]
@@ -233,6 +276,12 @@ module Jekyll::Spaceship
         page
       end
 
+      # A page taken out of the site, not written
+      def remove(page)
+        @site.pages.delete_if { |other| other.equal?(page) }
+        @generated.delete_if { |other| other.equal?(page) }
+      end
+
       def source(template)
         template.respond_to?(:label) ? template.label : template.path
       end
@@ -246,10 +295,10 @@ module Jekyll::Spaceship
     end
 
     # The items of collections that Jekyll publishes, but pagination
-    # templates: those with `paginate:` or `pagination: { enabled: true }`.
-    # legacy: as jekyll-paginate-v2, any item with `pagination:` is left out
+    # templates: those with `paginate:` or `pagination: { enabled: true }`,
+    # or those `skip` says to leave out (Compat#skip?)
     module Items
-      def self.collect(site, names, source, logger, legacy: false)
+      def self.collect(site, names, source, logger, skip: method(:template?))
         docs = names.map { |name| name.to_s.downcase.strip }.reject(&:empty?).uniq.flat_map do |name|
           if name == 'all'
             site.collections.reject { |label, _| label == 'posts' }.values.flat_map(&:docs)
@@ -260,7 +309,7 @@ module Jekyll::Spaceship
             []
           end
         end
-        visible(site, docs.reject { |doc| legacy ? doc.data.key?('pagination') : template?(doc) })
+        visible(site, docs.reject { |doc| skip.call(doc) })
       end
 
       def self.template?(doc)

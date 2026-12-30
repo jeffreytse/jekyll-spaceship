@@ -143,7 +143,7 @@ valued**. I would appreciate your support! _Thank you!_
 - 🗺️ [Maps and 3D models](#20-maps-and-3d-models) from GeoJSON, TopoJSON and STL blocks.
 - ⌨️ [Keyboard keys](#21-keyboard-keys) such as `++ctrl+alt+del++`.
 - 📝 [Wiki links](#22-wiki-links) such as `[[Page Name]]` and `![[image.png]]`, as Obsidian writes them.
-- 📄 [Pagination](#23-pagination) of posts and collections on any page with `paginate:`, rich filters and sorting, clean URLs and a `{% pagination %}` navigation tag; [archives](#grouping-and-archives) by tag, category, date, letter or any field with group navigation and overview pages, [lists and series navigation](#lists-and-series-navigation), [stable page numbers](#stable-page-numbers), pages defined in `_config.yml`, a built-in list when there is no layout, an accessible [Load more](#load-more-and-infinite-scroll) or infinite scroll, and [search-friendly](#search-friendly-page-metadata) titles, descriptions, canonical and prev / next links for every page; jekyll-paginate's and jekyll-paginate-v2's config keeps working.
+- 📄 [Pagination](#23-pagination) of posts and collections on any page with `paginate:`, rich filters and sorting, clean URLs and a `{% pagination %}` navigation tag; [archives](#grouping-and-archives) by tag, category, date, letter or any field with group navigation and overview pages, [lists and series navigation](#lists-and-series-navigation), [stable page numbers](#stable-page-numbers), pages defined in `_config.yml`, a built-in list when there is no layout, an accessible [Load more](#load-more-and-infinite-scroll) or infinite scroll, and [search-friendly](#search-friendly-page-metadata) titles, descriptions, canonical and prev / next links for every page; jekyll-paginate's and jekyll-paginate-v2's config, autopages included, keeps working.
 - ⚡ [Build cache and parallel processing](#%EF%B8%8F-configuration) for large sites.
 
 <!-- #endregion features -->
@@ -2529,6 +2529,7 @@ paginate:
 | `limit` | `0` | Most pages to make (0: all). |
 | `group` | | Split the list into groups, each with its own pages ([grouping](#grouping-and-archives)). |
 | `overview` | `false` | With `group`, the page lists its groups instead of its items ([overview pages](#overview-pages)). |
+| `index` | `true` | `false`: with `group`, only the group pages are written, not the page itself ([overview pages](#overview-pages)). |
 | `lists` | `false` | `true` or a list name: each item gets its place in the list and its groups' lists ([lists](#lists-and-series-navigation)). |
 | `stable` | `false` | Numbered pages keep their items as new ones arrive ([stable page numbers](#stable-page-numbers)). |
 
@@ -3053,6 +3054,18 @@ level lists its child groups too (`/category/books/` lists its
 subcategories). It is opt-in per page; without it, the page lists every
 item and the group pages are made alongside it.
 
+With `index: false`, the page itself is not written, only its group pages:
+`/tags/ruby/` and `/tags/go/`, but no `/tags/`. Use it when another page
+(your own `tags.md`, say) is at that URL, or when there should be none:
+
+```yml
+jekyll-spaceship:
+  paginate-processor:
+    pages:
+      - permalink: /tag/
+        paginate: { group: { on: tags, layout: tag }, index: false }
+```
+
 ```yml
 ---
 title: Tags
@@ -3299,27 +3312,22 @@ To move to the new config, replace the old options with their equivalents:
 | `paginator.previous_page_path` | `paginator.previous.url` (the old name still works) |
 | `paginator.posts`, `total_posts` | `paginator.items`, `total_items` (the old names still work) |
 
-**jekyll-paginate-v2's `autopages:`** (_planned: translated automatically in
-a later release_; until then, write the grouping config yourself). Each
-enabled kind is a [page defined in config](#pages-defined-in-config)
-grouping the items by that field:
+**jekyll-paginate-v2's `autopages:`** are translated to
+[grouping](#grouping-and-archives) too, so they need no change (see
+[below](#autopages)). To move them to the new config, each enabled kind is
+a [page defined in config](#pages-defined-in-config) grouping the items by
+that field, with `index: false` (only its group pages are written):
 
 | `autopages:` | Grouping config |
 |:--- |:--- |
-| `tags: { enabled: true, layouts: [autopage_tags.html] }` | under `jekyll-spaceship: paginate-processor:`, `pages: [{ permalink: /tag/, paginate: { group: { on: tags, permalink: "/tag/:group/", layout: autopage_tags } } }]` |
+| `tags: { enabled: true, layouts: [autopage_tags.html] }` | under `jekyll-spaceship: paginate-processor:`, `pages: [{ permalink: /tag/, paginate: { group: { on: tags, permalink: "/tag/:group/", layout: autopage_tags, sort: none, slugify: none }, index: false } }]` |
 | `categories: { enabled: true }` | `group: { on: categories, permalink: "/category/:group/" }` |
-| `collections: { enabled: true }` | `group: { on: collection, permalink: "/collection/:group/" }` with `collections: all` |
+| `collections: { enabled: true }` | `group: { on: collection, permalink: "/collection/:group/" }` with `collections: [posts, docs]`, every collection by name (`all` leaves posts out) |
 | `permalink: /tag/:tag` (`:cat`, `:coll`) | `permalink: "/tag/:group/"` |
 | `title: 'Posts tagged with :tag'` | `title: "Posts tagged with :name"` (the name as written, not its slug) |
-| `slugify: { mode: ascii, cased: true }` | `slugify: { mode: ascii, cased: true }` |
+| `slugify: { mode: ascii }` | `slugify: ascii` (`none`, jekyll-paginate-v2's default: the name lower-cased) |
 | `pagination:` front matter of the autopage layout | the page's `paginate:` options (`per_page`, `sort`) |
-
-The page that declares the grouping (`/tag/`) is written too, and can list
-the tags with `overview: true`; jekyll-paginate-v2 writes no such page.
-Unlike jekyll-paginate-v2, a tag whose posts are all hidden gets no page, a
-kind without its layout uses the [built-in list](#pages-without-layout-files),
-titles use the name as written, URLs are escaped, and values with the same
-slug get unique URLs.
+| no page at `/tag/` | `index: false`, or `overview: true` for a `/tag/` page listing the tags |
 
 **jekyll-paginate's config** paginates your `index.html` (the one deepest in
 the folders of `paginate_path`):
@@ -3348,7 +3356,8 @@ pagination:
   category: news
 ```
 
-`pagination: enabled: false` in `_config.yml` turns it off for the site.
+`pagination: enabled: false` in `_config.yml` turns it off for the site,
+autopages included.
 
 | Option | Default | Meaning |
 |:--- |:--- |:--- |
@@ -3382,6 +3391,40 @@ check for fields to tell the plugins apart:
 
 Paths don't include the `baseurl`, as with the plugins. Every path comes
 from the same place, so the trail and the other paths always agree.
+
+##### Autopages
+
+jekyll-paginate-v2's `autopages:` make a paginated page set per tag,
+category and collection, in the layout of each kind:
+
+```yml
+# _config.yml
+autopages:
+  enabled: true
+  tags:
+    layouts: [autopage_tags.html]
+    title: 'Posts tagged with :tag'     # :cat for categories, :coll for collections
+    permalink: /tag/:tag
+    slugify: { mode: none }             # or raw, default, pretty, ascii, latin
+  categories:
+    enabled: false
+```
+
+| Kind | Default layout | Default title | Default permalink |
+|:--- |:--- |:--- |:--- |
+| `tags` | `autopage_tags.html` | `Posts tagged with :tag` | `/tag/:tag` |
+| `categories` | `autopage_category.html` | `Posts in category :cat` | `/category/:cat` |
+| `collections` | `autopage_collection.html` | `Posts in collection :coll` | `/collection/:coll` |
+
+Every kind is on unless `enabled: false`, and makes pages only when its
+layout exists. The layout's `pagination:` front matter overrides the site's
+`pagination:` config for its pages (`per_page`, `sort_field`, ...), and its
+`autopages:` front matter the title and permalink. Pages have
+`page.autopages.display_name` (the name as first written) and the lower-cased name in
+`page.pagination.tag` (`category`, `collection`), and `paginator` has
+jekyll-paginate-v2's fields. They are made as grouping makes them: names
+that differ only in case or surrounding spaces share a page, and names
+with the same slug get unique URLs, with a warning.
 
 ##### Spaceship additions
 
@@ -3441,6 +3484,28 @@ Where the plugins had reported bugs, spaceship differs:
 - `debug: true` logs the page's options as one line, through Jekyll's logger.
 - The pages are made before other plugins' generators run, so they come
   before those plugins' pages in `site.pages`.
+
+With `autopages:`:
+
+- A tag or category that only hidden items have gets no page; it used to
+  get an empty one (jekyll-paginate-v2 #236).
+- A kind whose layout doesn't exist gets no pages, so a site can use one
+  kind without turning the others off; a kind in the config without its
+  layout is named in a warning (jekyll-paginate-v2 #83).
+- Titles use the name as written (`Posts tagged with C++`), not its
+  lower-cased slug (jekyll-paginate-v2 #225).
+- URLs are escaped as Jekyll escapes them (`/tag/c%23/`,
+  `/tag/machine%20learning/`), so names with `#`, spaces or other
+  characters link to their page; the files are where they were
+  (jekyll-paginate-v2 #20, #171, #174).
+- Layouts are found as Jekyll finds them, in folders of `_layouts` and in
+  the theme; a layout in a folder is named by its path, `kinds/tag`
+  (jekyll-paginate-v2 #237).
+- Names with the same slug (`C++` and `C#` with `slugify: default`) get
+  unique URLs (`/tag/c/`, `/tag/c-2/`) and a warning instead of overwriting
+  each other.
+- `page_path`, the trail paths and, with a single page, `last_page_path`
+  are as on other pages (above).
 
 The deprecated `title_suffix` option is read as jekyll-paginate-v2 reads it:
 only when `title` is not set, which its default always is.

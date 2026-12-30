@@ -67,7 +67,7 @@ RSpec.describe 'pagination (paginate-processor)' do
     %w[Jekyll::Paginate::Pagination Jekyll::PaginateV2].each do |constant|
       it "steps aside with a warning saying how to migrate when #{constant} is loaded" do
         stub_const(constant, Class.new)
-        Jekyll::Spaceship::Paginate::Run.instance_variable_set(:@warned, nil)
+        Jekyll::Spaceship::Paginate::Legacy.instance_variable_set(:@warned, nil)
         warnings = logged { build(posts(3).merge('index.html' => page("enabled: true\nper_page: 1\n")), 'paginate' => 1) }
         expect(@built.site.pages.size).to eq(1)
         expect(warnings).to match(/remove jekyll-paginate.* from your Gemfile and from `plugins:`/)

@@ -384,6 +384,35 @@ RSpec.describe 'pagination engine' do
       expect(fields['pages'][-1]['num']).to eq(1000)
     end
 
+    describe 'in the style of a translated config' do
+      def legacy(style, num, total = 3)
+        described_class.new(page: num, total_pages: total, items: %w[a b], per_page: [2], total_items: 5,
+                            links: links.new, style: style).to_liquid
+      end
+
+      it "gives jekyll-paginate's fields only, in its order" do
+        fields = legacy(:v1, 2)
+        expect(fields.keys).to eq(Jekyll::Spaceship::Paginate::Pager::V1_FIELDS)
+        expect(fields.values).to eq([2, 2, %w[a b], 5, 3, 1, '/blog/', 3, '/blog/page/3/'])
+      end
+
+      it "gives jekyll-paginate-v2's fields only, in its order, with page_path from the link builder" do
+        page_paths = Class.new(links) { define_method(:page_path) { |num| "#{link(num)}index.html" } }
+        fields = described_class.new(page: 1, total_pages: 3, items: [], per_page: [2], total_items: 5,
+                                     links: page_paths.new, style: :v2).to_liquid
+        expect(fields.keys).to eq(Jekyll::Spaceship::Paginate::Pager::V2_FIELDS)
+        expect(fields.values_at('page_path', 'previous_page_path', 'first_page_path', 'last_page_path', 'page_trail'))
+          .to eq(['/blog/index.html', nil, '/blog/', '/blog/page/3/', nil])
+      end
+
+      it 'takes a page trail' do
+        pager = described_class.new(page: 1, total_pages: 1, items: [], per_page: [2], total_items: 0,
+                                    links: links.new, style: :v2)
+        pager.page_trail = [{ 'num' => 1 }]
+        expect(pager.to_liquid['page_trail']).to eq([{ 'num' => 1 }])
+      end
+    end
+
     it 'is a Pager, for the build cache' do
       pager = described_class.new(page: 1, total_pages: 1, items: [], per_page: [1], total_items: 0, links: links.new)
       expect(pager).to be_a(Jekyll::Spaceship::Paginate::Pager)
