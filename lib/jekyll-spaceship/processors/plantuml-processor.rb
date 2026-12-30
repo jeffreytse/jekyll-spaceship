@@ -63,6 +63,11 @@ module Jekyll::Spaceship
       content.gsub(/\\(#{custom[0]}|#{custom[1]})/, '\1')
     end
 
+    # Feed readers drop inline svg: a link to the entry instead
+    def on_handle_feed(body, url)
+      Feed::Fallback.diagrams(body, url, config['css']['class'])
+    end
+
     def handle_plantuml_block(pattern, content)
       content.scan pattern do |match|
         match = match.select { |m| not m.nil? }

@@ -57,6 +57,13 @@ module Jekyll::Spaceship
       add_css(doc) if handled && config['css'] != false
     end
 
+    # A heading's anchor is a symbol a feed reader shows as text
+    def on_handle_feed(body, _url)
+      body.css((1..6).map { |level| "h#{level} > a" }.join(', ')).each do |link|
+        link.remove if link['class'].to_s.split.include?(config['class'])
+      end
+    end
+
     private
 
     def excluded_headings(root, selector)

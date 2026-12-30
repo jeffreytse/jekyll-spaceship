@@ -56,6 +56,19 @@ module Jekyll::Spaceship
       self.handled = true
     end
 
+    # Feed readers have no tabs: each tab becomes a heading and its content
+    def on_handle_feed(body, _url)
+      p = prefix
+      body.css("div.#{p}[data-tabs]").each do |group|
+        labels = group.css("> div.#{p}-labels > label").map(&:text)
+        group.css("> div.#{p}-content > div.#{p}-block").each_with_index do |block, index|
+          group.add_previous_sibling(body.document.create_element('h4', labels[index].to_s))
+          group.add_previous_sibling(block.children)
+        end
+        group.remove
+      end
+    end
+
     private
 
     def prefix

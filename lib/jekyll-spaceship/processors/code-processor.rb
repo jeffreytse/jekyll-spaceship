@@ -60,6 +60,15 @@ module Jekyll::Spaceship
       add_css(doc) if handled && config['css'] != false
     end
 
+    # The title bar is styled on the page: a bold line in a feed reader
+    def on_handle_feed(body, _url)
+      body.css("div.#{WRAPPER_CLASS} > div.#{prefix}").each do |bar|
+        paragraph = body.document.create_element('p')
+        paragraph.add_child(body.document.create_element('strong', bar.text))
+        bar.replace(paragraph)
+      end
+    end
+
     private
 
     # [opening line, closing line, title] of each closed fence with a title,

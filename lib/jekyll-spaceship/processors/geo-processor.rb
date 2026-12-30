@@ -51,6 +51,13 @@ module Jekyll::Spaceship
       add_assets(doc, root, found)
     end
 
+    # Feed readers run no script: a link to the entry instead
+    def on_handle_feed(body, url)
+      body.css('.geo-map, .stl-model').each do |node|
+        Feed::Fallback.link(node, url, node.classes.include?('stl-model') ? 'View the 3D model' : 'View the map')
+      end
+    end
+
     private
 
     def replace(doc, node, lang)

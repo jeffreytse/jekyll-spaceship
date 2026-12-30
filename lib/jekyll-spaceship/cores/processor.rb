@@ -201,6 +201,25 @@ module Jekyll::Spaceship
       end
     end
 
+    # The HTML stage on the content of a page, without its layout, parsed
+    # as a page of its own: for a feed entry (Feed::Content). html: the
+    # content as text, for the cheap check, or nil once another processor
+    # changed it. Whether the processor changed the document.
+    #
+    # Override `on_handle_feed(body, url)` to make what the processor put
+    # in the content readable in a feed reader, which runs no script and
+    # drops styles: e.g. an interactive map becomes a link to url, the
+    # entry's absolute URL (Feed::Fallback.link).
+    def handle_feed_content(page, doc, html)
+      @page = page
+      @handled = false
+      return false unless self.respond_to?(:on_handle_html_document) && self.process?
+      return false if html && !self.html_may_apply?(html)
+
+      self.on_handle_html_document doc
+      self.handled ? true : false
+    end
+
     # State this processor keeps for the page being processed, shared by
     # the page's markdown and html stages (e.g. definitions read in markdown
     # and applied to html). Held by Manager, saved with cached results and

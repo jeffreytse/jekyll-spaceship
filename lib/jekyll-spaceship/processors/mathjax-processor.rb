@@ -114,6 +114,15 @@ module Jekyll::Spaceship
       end
     end
 
+    # Feed readers run no MathJax: math stays as its TeX source, and
+    # math scripts (Kramdown's older output) become that source
+    def on_handle_feed(body, _url)
+      body.css('script[type^="math/tex"]').each do |script|
+        display = script['type'].include?('mode=display')
+        script.replace(body.document.create_text_node(display ? "\\[#{script.content}\\]" : "\\(#{script.content}\\)"))
+      end
+    end
+
     def has_mathjax_expression?(doc)
       return true unless config['optimize']['enabled'] == true
       return false unless may_have_mathjax_expression?(doc)

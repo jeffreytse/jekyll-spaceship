@@ -108,6 +108,26 @@ module Jekyll::Spaceship
       add_css(doc) if handled && config['css'] != false
     end
 
+    # A quote with its title in bold, without the icon, for feed readers
+    def on_handle_feed(body, _url)
+      doc = body.document
+      body.css('div, details').each do |alert|
+        next unless alert?(alert)
+
+        quote = doc.create_element('blockquote')
+        title = alert.at_css("> .#{prefix}-title")
+        if title
+          span = title.at_css('> span')
+          strong = doc.create_element('strong')
+          span ? strong.add_child(span.children) : strong.content = title.text.strip
+          quote.add_child(doc.create_element('p')).add_child(strong)
+          title.remove
+        end
+        quote.add_child(alert.children)
+        alert.replace(quote)
+      end
+    end
+
     private
 
     def prefix

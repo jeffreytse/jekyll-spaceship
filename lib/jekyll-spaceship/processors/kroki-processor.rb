@@ -51,6 +51,11 @@ module Jekyll::Spaceship
       end
     end
 
+    # Feed readers drop inline svg: a link to the entry instead
+    def on_handle_feed(body, url)
+      Feed::Fallback.diagrams(body, url, config['css']['class'])
+    end
+
     # An img tag or inline svg for the diagram, or nil to leave its block
     def handle_kroki(type, code)
       url = get_url(type, code)

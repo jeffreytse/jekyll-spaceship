@@ -9,6 +9,7 @@ require 'jekyll-spaceship/cores/processor'
 require 'jekyll-spaceship/cores/diagram_files'
 require 'jekyll-spaceship/cores/paginate'
 require 'jekyll-spaceship/cores/sitemap'
+require 'jekyll-spaceship/cores/feed'
 require 'jekyll-spaceship/cores/register'
 
 module Jekyll::Spaceship

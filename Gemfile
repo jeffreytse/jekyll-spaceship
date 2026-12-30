@@ -25,4 +25,6 @@ group :test do
   # specs record jekyll-sitemap's output and check spaceship steps aside
   # while it is loaded (spec/fixtures/sitemap); never required by the plugin
   gem "jekyll-sitemap", "~> 1.4"
+  # the same for jekyll-feed (spec/fixtures/feed)
+  gem "jekyll-feed", "~> 0.18"
 end
