@@ -152,7 +152,9 @@ RSpec.describe 'pagination compatibility (golden)' do
     context "#{name} (#{site['plugin']})", **pending do
       before(:all) do
         config = PaginateGolden.config(site).merge('jekyll-spaceship' => { 'processors' => ['paginate-processor'] })
-        @built = build_site({ '_layouts/default.html' => '' }.merge(PaginateGolden.files(site)), config: config)
+        @built = PaginateGolden.sorted_entries do
+          build_site({ '_layouts/default.html' => '' }.merge(PaginateGolden.files(site)), config: config)
+        end
         @actual = PaginateGolden.dump(@built.site)
         @golden = JSON.parse(File.read(File.join(GOLDEN_DIR, "#{name}.json")))
         Array(DEVIATIONS[name]).each { |fix| self.class.send(fix, @golden, site) }
