@@ -35,7 +35,11 @@ module Jekyll::Spaceship
 
       def run
         defaults = site_defaults
+        # In URL order, not site.pages order, which follows the order the
+        # file system lists folders in: where the first page wins (a list
+        # name), every machine gives the same result.
         templates = @site.pages.select { |page| Settings.page?(page) && Manager.page_uses?(page, @processor) }
+                         .sort_by { |page| [page.url.to_s, page.path.to_s] }
         Layouts.register(@site)
         templates.each { |template| paginate(template, defaults) }
         self
