@@ -77,8 +77,9 @@ RSpec.describe Jekyll::Spaceship::CodeProcessor do
       expect(doc.css('p').map(&:text)).to eq(['Some text', 'after'])
     end
 
+    # text, not md: Rouge 3's Markdown lexer (Jekyll 3) fails on Ruby 4
     it 'handles a longer fence and a longer closing fence' do
-      expect(title_of("````md title=\"x.md\"\n```\ninner\n```\n`````\n")).to eq('x.md')
+      expect(title_of("````text title=\"x.md\"\n```\ninner\n```\n`````\n")).to eq('x.md')
     end
 
     it 'handles fences in list items' do
