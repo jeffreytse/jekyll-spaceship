@@ -334,6 +334,33 @@ RSpec.describe Jekyll::Spaceship::TableProcessor do
     end
   end
 
+  # #41: cells are rendered as Kramdown renders them, inline
+  describe 'block markers and escapes in cells' do
+    def last_cells(markdown)
+      table(markdown).css('tbody tr').map { |row| row.css('td').last.inner_html.strip }
+    end
+
+    it 'keeps list, heading and quote markers in a cell as text' do
+      cells = last_cells("| h | h |\n|---|---|\n| a | * item |\n| b | - item |\n| c | 1. item |\n| d | # title |\n| e | > quote |\n")
+      expect(cells).to eq(['* item', '- item', '1. item', '# title', '&gt; quote'])
+    end
+
+    it 'keeps escaped characters as Kramdown does' do
+      cells = last_cells("| h | h |\n|---|---|\n| a | \\* item |\n| b | \\\\* item |\n| c | \\_x\\_ and \\\\ |\n")
+      expect(cells).to eq(['* item', '\\* item', '_x_ and \\'])
+    end
+
+    it 'leaves rows in a markdown script block to its own rendering' do
+      markdown = "<script type=\"text/markdown\">\n| a | \\* b |\n|---|---|\n</script>\n"
+      expect(process_markdown(processor, markdown)).to eq(markdown)
+    end
+
+    it 'still renders emphasis, links and code in cells' do
+      cells = last_cells("| h | h |\n|---|---|\n| a | *em* **b** [l](/x) `c*d` |\n")
+      expect(cells).to eq(['<em>em</em> <strong>b</strong> <a href="/x">l</a> <code class="language-plaintext highlighter-rouge">c*d</code>'])
+    end
+  end
+
   describe 'nested html tables' do
     # the reproduction from #97: a table in a cell, after a blank line
     nested = <<~HTML
