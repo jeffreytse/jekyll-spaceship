@@ -14,12 +14,13 @@ module Jekyll::Spaceship
     #   declaring page's, for every group); a page without a description
     #   gets none;
     # - a `canonical_url` copied from the declaring page is left out, so
-    #   SEO plugins (jekyll-seo-tag) give each page its own URL as its
-    #   canonical.
+    #   {% seo %} (seo-processor's or jekyll-seo-tag's) gives each page its
+    #   own URL as its canonical.
     #
     # Pages of jekyll-paginate's and jekyll-paginate-v2's config are left as
     # those plugins make them. The tags in <head> are PaginateProcessor's
-    # (`seo: { head:, rel_links: }`).
+    # (`seo: { head:, rel_links: }`), filled with the shared SEO helpers
+    # (Spaceship::Seo::Head, Spaceship::Seo::Urls), or seo-processor's.
     module Seo
       PLACEHOLDER = /:(description|title|num|max)\b/.freeze
       GROUP_PLACEHOLDER = /:(description|title|group\d*|name\d*)\b/.freeze

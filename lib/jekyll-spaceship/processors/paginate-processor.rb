@@ -86,40 +86,33 @@ module Jekyll::Spaceship
       pager.is_a?(Paginate::Pager) && (seo['head'] == true || seo['rel_links'] == true)
     end
 
-    # The tags the head doesn't have yet
+    # The tags the head doesn't have yet (Seo::Head), with the site's
+    # canonical URL rule (Seo::Urls)
     def add_head_tags(doc)
       head = doc.at('head')
       return false if head.nil?
 
-      tags = []
+      urls = Seo::Urls.for(@page.site)
+      elements = []
       if seo['head'] == true
-        tags << link(doc, 'canonical', @page.url.sub(%r{/index\.html\z}, '/')) unless head.at('link[rel~="canonical"]')
+        elements << Seo::Element.new('link', { 'rel' => 'canonical', 'href' => urls.canonical(@page.url) })
         description = @page.data['description']
-        if description.is_a?(String) && !description.strip.empty? && !head.at('meta[name="description"]')
-          tags << doc.create_element('meta', name: 'description', content: description.strip)
+        if description.is_a?(String) && !description.strip.empty?
+          elements << Seo::Element.new('meta', { 'name' => 'description', 'content' => description.strip })
         end
       end
-      tags.concat(rel_links(doc, head)) if seo['rel_links'] == true
-      tags.each { |tag| head.add_child(tag) }
-      !tags.empty?
+      elements.concat(rel_links(urls)) if seo['rel_links'] == true
+      Seo::Head.fill(head, elements, dedupe: false)
     end
 
-    def rel_links(doc, head)
+    def rel_links(urls)
       pager = @page.pager
       return [] if pager.links.nil?
 
       num = pager.page
       [['prev', num > 1 ? num - 1 : nil], ['next', num < pager.total_pages.to_i ? num + 1 : nil]].filter_map do |rel, to|
-        link(doc, rel, pager.link(to)) if to && !head.at("link[rel~=\"#{rel}\"]")
+        Seo::Element.new('link', { 'rel' => rel, 'href' => urls.absolute(pager.link(to)) }) if to
       end
-    end
-
-    # A link to a page of the site: absolute when the site has a url
-    def link(doc, rel, path)
-      site = @page.site.config
-      href = File.join('/', site['baseurl'].to_s, path)
-      href = site['url'].to_s.chomp('/') + href unless site['url'].to_s.empty?
-      doc.create_element('link', rel: rel, href: href)
     end
 
     def styles(navs, lists, list_navs)

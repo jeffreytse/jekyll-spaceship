@@ -10,6 +10,7 @@ require 'jekyll-spaceship/cores/diagram_files'
 require 'jekyll-spaceship/cores/paginate'
 require 'jekyll-spaceship/cores/sitemap'
 require 'jekyll-spaceship/cores/feed'
+require 'jekyll-spaceship/cores/seo'
 require 'jekyll-spaceship/cores/register'
 
 module Jekyll::Spaceship

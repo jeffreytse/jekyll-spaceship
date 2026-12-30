@@ -19,7 +19,7 @@ module Jekyll::Spaceship
       end
 
       def render(context)
-        return '' if Feed.processor.nil?
+        return Feed.unused(context.registers[:site]) if Feed.processor.nil?
 
         # Jekyll's URL filters read the site from it
         @context = context
@@ -51,6 +51,16 @@ module Jekyll::Spaceship
     end
 
     # jekyll-feed loaded first keeps its tag; loaded after, it replaces this
+    # Without feed-processor, {% feed_meta %} writes nothing: said once per
+    # build, so a theme's tag doesn't silently lose a site its feed link
+    def self.unused(site)
+      Logger.new('FeedProcessor').warn(
+        '{% feed_meta %} writes nothing: add feed-processor to the processors ' \
+        'of jekyll-spaceship in _config.yml, or use jekyll-feed'
+      ) if site && Logger.once?([:feed_meta, site.object_id, site.time])
+      ''
+    end
+
     Liquid::Template.register_tag('feed_meta', MetaTag) unless defined?(::JekyllFeed)
   end
 end
