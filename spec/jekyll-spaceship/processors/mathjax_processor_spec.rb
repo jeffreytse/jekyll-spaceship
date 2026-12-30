@@ -92,6 +92,22 @@ RSpec.describe Jekyll::Spaceship::MathjaxProcessor do
       expect(Nokogiri::HTML5.fragment(markdown_to_html(escaped(math))).text).to include(math)
     end
 
+    # #75: \$ is a dollar sign, for MathJax's processEscapes, not math
+    it 'keeps \$ as an escaped dollar sign for MathJax' do
+      html = markdown_to_html(escaped('It costs \$5 and \$6, while $x$ is math.'))
+      expect(Nokogiri::HTML5.fragment(html).text).to eq("It costs \\$5 and \\$6, while $x$ is math.\n")
+    end
+
+    it 'does not start or end math at \$' do
+      html = markdown_to_html(escaped('Pay \$5 for $a_1$ and \$6 for $b_2$.'))
+      expect(Nokogiri::HTML5.fragment(html).text).to eq("Pay \\$5 for $a_1$ and \\$6 for $b_2$.\n")
+    end
+
+    it 'keeps \$ inside math as it is' do
+      html = markdown_to_html(escaped('$\$5 + x$'))
+      expect(Nokogiri::HTML5.fragment(html).text).to eq("$\\$5 + x$\n")
+    end
+
     it 'leaves math inside inline code alone' do
       expect(escaped('`$x \\\\ y$`')).to eq('`$x \\\\ y$`')
     end
@@ -152,6 +168,11 @@ RSpec.describe Jekyll::Spaceship::MathjaxProcessor do
 
     it 'still does not pair delimiters across paragraphs' do
       html = html_page('<div><p>costs $5</p><p><em>and</em> $6</p></div>')
+      expect(mathjax.on_handle_html(html)).to equal(html)
+    end
+
+    it 'does not inject MathJax for escaped dollar signs alone' do
+      html = html_page('<p>costs \$5 and \$6</p>')
       expect(mathjax.on_handle_html(html)).to equal(html)
     end
 
