@@ -119,6 +119,28 @@ module Jekyll::Spaceship
     CACHED_CONTAINERS = [:pages, :documents, :posts].freeze
     CACHED_EVENTS = { :pre_render => :content, :post_render => :output }.freeze
 
+    # A page's front matter can turn the plugin off or choose its
+    # processors:
+    #   jekyll-spaceship: false
+    #   jekyll-spaceship: { processors: [table-processor, mathjax] }
+    def self.page_uses?(page, processor)
+      setting = self.page_setting(page)
+      return true if setting.nil? || setting == true
+      return false unless setting.is_a?(Hash)
+
+      names = setting['processors']
+      return true unless names.is_a?(Array)
+
+      names.any? { |name| Register.processor_key(name) == processor.name.downcase }
+    end
+
+    def self.page_setting(page)
+      return nil if page.is_a?(Jekyll::Site) || !page.respond_to?(:data)
+
+      data = page.data
+      data['jekyll-spaceship'] if data.is_a?(Hash)
+    end
+
     def self.dispatch(page, container, event)
       # parallel mode processes the html stage once every page is rendered
       return Parallel.defer(page, container) if Parallel.defer?(page, container, event)

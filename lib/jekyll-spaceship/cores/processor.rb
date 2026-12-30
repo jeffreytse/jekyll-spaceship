@@ -126,7 +126,7 @@ module Jekyll::Spaceship
     end
 
     def process?
-      Type.html?(output_ext) or Type.markdown?(ext)
+      (Type.html?(output_ext) or Type.markdown?(ext)) && Manager.page_uses?(@page, self)
     end
 
     def ext

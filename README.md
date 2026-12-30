@@ -312,6 +312,29 @@ Things to know before turning it on:
 - Custom processors' html stage runs in a worker process: keep what the
   page needs in `page_state`, as with the build cache.
 
+#### Per-page processors
+
+A page, post or collection document can turn the plugin off, or choose
+its processors, in its front matter. The processors must also be enabled
+in `_config.yml`.
+
+```yaml
+---
+jekyll-spaceship: false # leave this page as Kramdown renders it
+---
+```
+
+```yaml
+---
+jekyll-spaceship:
+  processors: # only these run on this page
+    - table-processor
+    - mathjax # the -processor suffix is optional
+---
+```
+
+Pages without the key use every enabled processor.
+
 ## Usage
 
 ### 1. Table Usage
