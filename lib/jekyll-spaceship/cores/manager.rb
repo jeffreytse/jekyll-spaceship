@@ -10,6 +10,12 @@ module Jekyll::Spaceship
     @@_processors = []
     @@_document = nil
     @@_page_states = {}.compare_by_identity
+    @@_convert_handlers = {}
+
+    # The markdown stage of these runs right before conversion, after
+    # Liquid, rather than at Jekyll's pre_render: Markdown that includes
+    # and Liquid output add to a page is handled too.
+    CONVERT_CONTAINERS = [:pages, :documents, :posts].freeze
 
     # Per page, per processor state; see Processor#page_state.
     def self.page_state(page, name)
@@ -67,10 +73,37 @@ module Jekyll::Spaceship
         if event.to_s.end_with?('render')
           self.hook container, event.to_s.sub('post', 'pre').to_sym
         end
+      elsif event == :pre_render && CONVERT_CONTAINERS.include?(container)
+        @@_convert_handlers[container] = handler
       elsif event.to_s.start_with?('pre')
         Jekyll::Hooks.register container, event do |page|
           handler.call page
         end
+      end
+    end
+
+    # Run the markdown stage on a page's content as Liquid left it, and
+    # return the content to convert. Jekyll::Renderer#convert calls this.
+    def self.before_convert(page, content)
+      handlers = convert_containers(page).filter_map { |c| @@_convert_handlers[c] }
+      return content if handlers.empty?
+
+      page.content = content
+      handlers.each { |handler| handler.call(page) }
+      page.content
+    end
+
+    # The containers Jekyll triggers pre_render hooks for on this page; an
+    # excerpt and other renderables have none
+    def self.convert_containers(page)
+      if page.is_a?(Jekyll::Document)
+        containers = [:documents]
+        containers.unshift(:posts) if page.collection&.label == 'posts'
+        containers
+      elsif page.is_a?(Jekyll::Page)
+        [:pages]
+      else
+        []
       end
     end
 
@@ -297,3 +330,15 @@ module Jekyll::Spaceship
   # A failed render can leave state behind; start each build clean.
   Jekyll::Hooks.register(:site, :after_reset) { Manager.clear_page_states }
 end
+
+module Jekyll::Spaceship
+  # Hands a page's content to the markdown stage after Liquid has run and
+  # before it is converted.
+  module RendererConvert
+    def convert(content)
+      super(Manager.before_convert(document, content))
+    end
+  end
+end
+
+Jekyll::Renderer.prepend(Jekyll::Spaceship::RendererConvert)
