@@ -74,6 +74,56 @@ RSpec.describe 'Media usage (README)' do
     end
   end
 
+  describe 'GitHub Gist' do
+    it 'embeds the gist script, optionally for one file' do
+      doc = render_page(<<~MD)
+        ![](https://gist.github.com/octocat/6cad326836d38bd3a7ae)
+
+        ![](https://gist.github.com/octocat/6cad326836d38bd3a7ae?file=hello_world.rb)
+      MD
+      expect(doc.css('div.media > script').map { |s| s['src'] }).to eq([
+        'https://gist.github.com/octocat/6cad326836d38bd3a7ae.js',
+        'https://gist.github.com/octocat/6cad326836d38bd3a7ae.js?file=hello_world.rb'
+      ])
+    end
+  end
+
+  describe 'CodePen' do
+    it 'embeds a pen' do
+      frame = iframe("![](https://codepen.io/chriscoyier/pen/gfdDu?height=400)\n")
+      expect([frame['src'], frame['height']])
+        .to eq(['https://codepen.io/chriscoyier/embed/gfdDu?default-tab=result&height=400', '400'])
+    end
+  end
+
+  describe 'CodeSandbox' do
+    it 'embeds a sandbox' do
+      expect(iframe("![](https://codesandbox.io/s/new)\n")['src'])
+        .to eq('https://codesandbox.io/embed/new')
+    end
+  end
+
+  describe 'Loom' do
+    it 'embeds a shared video' do
+      expect(iframe("![](https://www.loom.com/share/0281766fa2d04bb788eaf19e65135184)\n")['src'])
+        .to eq('https://www.loom.com/embed/0281766fa2d04bb788eaf19e65135184')
+    end
+  end
+
+  describe 'Bilibili' do
+    it 'embeds a video' do
+      expect(iframe("![](https://www.bilibili.com/video/BV1GJ411x7h7)\n")['src'])
+        .to eq('https://player.bilibili.com/player.html?bvid=BV1GJ411x7h7')
+    end
+  end
+
+  describe 'asciinema' do
+    it 'embeds the player script' do
+      script = render_page("![](https://asciinema.org/a/335480)\n").at('script#asciicast-335480')
+      expect([script['src'], script.key?('async')]).to eq(['https://asciinema.org/a/335480.js', true])
+    end
+  end
+
   describe 'General Video' do
     it 'embeds webm, ogv and mp4 links as <video>' do
       doc = render_page(<<~MD)
