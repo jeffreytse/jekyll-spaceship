@@ -65,10 +65,11 @@ module Jekyll::Spaceship
       end
     end
 
-    # Part of the cache key of processed pages: page results are reused
-    # only while the images of the site are unchanged.
+    # Part of the cache key of processed pages and feed entries
+    # (Feed::Content): results are reused only while the images of the
+    # site are unchanged.
     def cache_dependency(page, event)
-      return unless config['sizes'] && event.to_s == 'post_render'
+      return unless config['sizes'] && %w[post_render feed].include?(event.to_s)
 
       site = page.respond_to?(:site) && page.site
       return unless site.respond_to?(:static_files) && site.static_files

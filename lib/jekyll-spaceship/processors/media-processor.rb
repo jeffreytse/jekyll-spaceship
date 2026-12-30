@@ -44,6 +44,27 @@ module Jekyll::Spaceship
       end
     end
 
+    # Feed readers drop players (iframes) and run no script: a link to the
+    # player, or to the entry for a script embed. Audio and video stay.
+    def on_handle_feed(body, url)
+      body.css('iframe[src]').each do |frame|
+        next unless media?(frame)
+
+        title = frame['title'].to_s.strip
+        Feed::Fallback.link(frame, frame['src'], title.empty? ? frame['src'] : title)
+      end
+      body.css('div').each do |node|
+        Feed::Fallback.link(node, url, 'View the embed') if media?(node) && node.at_css('> script')
+      end
+    end
+
+    # Made by this processor: its id or class
+    def media?(node)
+      defaults = config['default']
+      id = defaults['id'].to_s.split('{id}').first.to_s
+      (!id.empty? && node['id'].to_s.start_with?(id)) || node.classes.include?(defaults['class'].to_s)
+    end
+
     # Examples:
     # ![audio](//www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3)
     # ![audio](//www.expample.com/examples/t-rex-roar.mp3?autoplay=true&loop=true)

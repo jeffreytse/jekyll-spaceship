@@ -22,12 +22,33 @@ module Jekyll::Spaceship
       (@@_page_states[page] ||= {})[name] ||= {}
     end
 
+    @@_kept_states = {}.compare_by_identity
+
+    # A rendered document's state is kept while feed-processor is in use:
+    # a feed runs the html stage on its content again (Feed::Content)
     def self.release_page_state(page)
+      state = @@_page_states.delete(page)
+      return if state.nil? || state.empty? || !page.is_a?(Jekyll::Document) || Feed.processor.nil?
+
+      @@_kept_states[page] = state
+    end
+
+    # The state a rendered document had (empty without), once
+    def self.kept_page_state(page)
+      @@_kept_states.delete(page) || {}
+    end
+
+    # Runs the block with the page's state set to state, released after
+    def self.with_page_state(page, state)
+      @@_page_states[page] = Marshal.load(Marshal.dump(state))
+      yield
+    ensure
       @@_page_states.delete(page)
     end
 
     def self.clear_page_states
       @@_page_states.clear
+      @@_kept_states.clear
     end
 
     def self.add(processor)

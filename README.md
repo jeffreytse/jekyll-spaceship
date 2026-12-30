@@ -145,6 +145,7 @@ valued**. I would appreciate your support! _Thank you!_
 - 📝 [Wiki links](#22-wiki-links) such as `[[Page Name]]` and `![[image.png]]`, as Obsidian writes them.
 - 📄 [Pagination](#23-pagination) of posts and collections on any page with `paginate:`, rich filters and sorting, clean URLs and a `{% pagination %}` navigation tag; [archives](#grouping-and-archives) by tag, category, date, letter or any field with group navigation and overview pages, [lists and series navigation](#lists-and-series-navigation), [stable page numbers](#stable-page-numbers), pages defined in `_config.yml`, a built-in list when there is no layout, an accessible [Load more](#load-more-and-infinite-scroll) or infinite scroll, and [search-friendly](#search-friendly-page-metadata) titles, descriptions, canonical and prev / next links for every page; jekyll-paginate's and jekyll-paginate-v2's config, autopages included, keeps working.
 - 🛰️ [Sitemap](#24-sitemap) and `robots.txt`, a drop-in replacement for jekyll-sitemap that leaves out unpublished, `noindex`, redirect and duplicate pages, with extra URLs, git dates, hreflang alternates and a sitemap index for large sites.
+- 📡 [Feeds](#25-feed), a drop-in replacement for jekyll-feed whose entries read well in any feed reader (no scripts or styles, absolute URLs, diagrams, maps, tabs and math that readers can show), with a feed per tag, category or any field, feeds of several collections with filters and sorting, and archives (RFC 5005).
 - ⚡ [Build cache and parallel processing](#%EF%B8%8F-configuration) for large sites.
 
 <!-- #endregion features -->
@@ -229,6 +230,14 @@ valued**. I would appreciate your support! _Thank you!_
     - [24.2 What the Sitemap Lists](#what-the-sitemap-lists)
     - [24.3 Translations (hreflang)](#translations-hreflang)
     - [24.4 Migrating from jekyll-sitemap](#migrating-from-jekyll-sitemap)
+  - [25. Feed](#25-feed)
+    - [25.1 Feed Options](#feed-options)
+    - [25.2 What the Feeds List](#what-the-feeds-list)
+    - [25.3 Feed-Safe Content](#feed-safe-content)
+    - [25.4 Group Feeds](#group-feeds)
+    - [25.5 More Feeds](#more-feeds)
+    - [25.6 Archived Feeds](#archived-feeds)
+    - [25.7 Migrating from jekyll-feed](#migrating-from-jekyll-feed)
 - [Credits](#-credits)
 - [Contributing](#-contributing)
 - [License](#-license)
@@ -3638,6 +3647,216 @@ Spaceship differs from jekyll-sitemap here:
   alternates and the sitemap index above 50,000 URLs.
 
 `priority` and `changefreq` are not written: search engines ignore them.
+
+**GitHub Pages** builds sites in safe mode with its own list of plugins, so
+build with CI instead (see the [installation tip](#%EF%B8%8F-installation)).
+
+### 25. Feed
+
+The feed processor writes Atom feeds of the posts, as jekyll-feed does, from
+the same `feed:` config, with the same feed and entry ids, so readers see
+nothing new when a site switches. It is not enabled by default: add
+`feed-processor` to the processors you use.
+
+```yml
+url: https://example.com # needed for absolute URLs, as with jekyll-feed
+title: My blog           # the feed's title (or name:)
+jekyll-spaceship:
+  processors:
+    # ... the processors you use
+    - feed-processor
+```
+
+That writes `/feed.xml`, with the 10 newest posts. Put `{% feed_meta %}` in
+the `<head>` of your layout for browsers and readers to find it (themes such
+as minima already do); it writes the same `<link>` as jekyll-feed.
+`{% feed_meta /feed/tags/ruby.xml %}` (or a variable, `{% feed_meta
+page.feed %}`) links another feed of the site, titled as that feed is.
+
+A site that has its own file at a feed's path (a source file, a page with
+that permalink or a static file) keeps it.
+
+#### Feed options
+
+jekyll-feed's options, read as it reads them:
+
+```yml
+feed:
+  path: /feed.xml          # the posts' feed
+  posts_limit: 10          # entries per feed
+  excerpt_only: false      # true: no <content>, only the summary
+  icon: /icon.png          # 1:1
+  logo: /logo.png          # 2:1
+  categories: [news]       # /feed/news.xml
+  tags: true               # /feed/by_tag/<tag>.xml; or { only: [...], except: [...], path: /feed/by_tag/ }
+  collections:             # /feed/<collection>.xml and /feed/<collection>/<category>.xml
+    changes:
+      path: /changes.atom
+      categories: [fixes]
+  disable_in_development: false
+```
+
+Front matter: `title`, `date`, `last_modified_at`, `description` (else the
+excerpt) for the summary, `author` (a name, a map with `name`, `email` and
+`uri`, or a key of `_data/authors.yml`; `authors:` uses the first),
+`image` (or `image.path`), `lang`, `category`, `categories`, `tags`, and
+`feed: { excerpt_only: true }` or `false` for one post. `feed: false`
+leaves a document out of every feed. The site's `title` (or `name`),
+`description`, `lang` and `author` describe the feed, and a
+`feed.xslt.xml` in the site is linked as its stylesheet.
+
+The processor's own options:
+
+```yml
+jekyll-spaceship:
+  feed-processor:
+    safe: true      # feed-safe content
+    groups: ~       # a feed per tag, category or any field
+    feeds: []       # more feeds
+    paged: false    # archives: true, or the entries per archive
+```
+
+| Option | Default | |
+|:--- |:--- |:--- |
+| `safe` | `true` | Makes each entry's content readable in feed readers ([Feed-safe content](#feed-safe-content)). `false` lists the content as jekyll-feed does. |
+| `groups` | none | `tags`, `categories` or any field: a feed of the posts per value ([Group feeds](#group-feeds)). |
+| `feeds` | `[]` | More feeds, of any collections, with `where` and `sort` ([More feeds](#more-feeds)). |
+| `paged` | `false` | Archives of every feed ([Archived feeds](#archived-feeds)): `true` for `posts_limit` entries each, or a number. |
+
+An unknown option or a bad value, in `feed:` or here, is named in a warning,
+which points to `_config.yml`, and the default is used.
+
+#### What the feeds list
+
+The newest entries by date (`posts_limit`), as Jekyll publishes them: no
+drafts (unless Jekyll shows them, `--drafts`), no posts or documents dated
+in the future or with `published: false` (unless `future: true` or
+`unpublished: true`), and no documents of a collection without `output`.
+Entry ids, links, titles (with smart quotes), dates, authors, categories,
+summaries and images are jekyll-feed's. The feed's `<updated>` is its newest
+entry's, so a feed only changes when an entry does.
+
+#### Feed-safe content
+
+Feed readers run no script, drop styles and often ignore `xml:base`, so a
+page made for browsers can show up broken or empty in a feed. Each entry's
+content is the post as the page shows it, made safe for readers:
+
+- `<script>`, `<style>` and `<link>` are removed, with the assets the
+  processors add; `<noscript>` keeps its content;
+- relative `href`, `src`, `srcset` and `poster` become absolute;
+- diagrams (Mermaid, PlantUML, Kroki) keep their image; one inlined as SVG
+  becomes a link to the post;
+- math keeps its TeX source as text, and MathML stays;
+- tabs become a heading per tab, followed by its content;
+- maps and 3D models become a link to the post;
+- alerts become quotes with their title in bold;
+- video and audio stay; embedded players become a link to the player, and
+  script embeds (Gist, asciinema) a link to the post;
+- code block titles become a bold line, and heading anchors are dropped.
+
+The content goes through the same processors as the page, without the
+layout, then each processor's feed fallback runs. A processor adds its own
+with an `on_handle_feed(body, url)` method (`body`: the content's
+`<body>`, `url`: the post's absolute URL); `Feed::Fallback.link` replaces
+an element with a link. Results are kept in the [build
+cache](#build-cache), and a post listed in several feeds is handled once.
+
+A post without anything of the above is listed as jekyll-feed lists it,
+apart from its relative URLs.
+
+#### Group feeds
+
+`groups:` writes a feed of the posts for each value of a field, titled
+`<site title> | <value>`, using [pagination's grouping](#grouping-and-archives):
+
+```yml
+jekyll-spaceship:
+  feed-processor:
+    groups: tags             # /feed/tags/<slug>.xml
+    # or:
+    groups:
+      on: categories         # any field: tags, categories, author, series...
+      path: /feed/:group.xml # :group is the slug, :name the value
+      where: { none: [misc] }
+```
+
+Values are slugged as pagination slugs them: a tag with spaces, hyphens,
+`#` or accents gets a feed (`Machine Learning` at
+`/feed/tags/machine-learning.xml`, `café` at `/feed/tags/café.xml`); values
+that differ only in case are one feed, named by its first spelling; and
+values that slug the same (`C#` and `C`) get unique slugs (`c`, `c-2`) and a
+warning. `slugify:` and the other options of a [group
+level](#grouping-and-archives) apply.
+
+jekyll-feed's `tags:` and `categories:` feeds keep their paths, and still
+skip tags with other characters than letters, digits and `_` (the build log
+names them).
+
+#### More feeds
+
+```yml
+jekyll-spaceship:
+  feed-processor:
+    feeds:
+      - path: /feed/all.xml
+        title: Everything
+        collections: [posts, notes]      # default: posts
+        where: { lang: en }              # pagination's where
+        sort: -date                      # pagination's sort (default)
+        limit: 20                        # default: posts_limit
+        excerpt_only: false              # default: feed.excerpt_only
+        groups: tags                     # /feed/all/<tag>.xml
+        paged: false
+```
+
+`where` and `sort` are [pagination's](#where). A feed at the path of one of
+jekyll-feed's replaces it: `path: /feed.xml` with `collections: [posts,
+notes]` makes the main feed list both. Two other feeds at one path are
+warned of, and the first is kept.
+
+#### Archived feeds
+
+With `paged:`, every feed gets archives (RFC 5005), for readers to fetch its
+whole history: `/feed/archive/1.xml` holds the oldest entries by date
+(whatever the feed's `sort`), `/feed/archive/2.xml` the next, and so on.
+Only full archives are written, so an archive never changes; the feed lists its newest `posts_limit` entries,
+and at least those no archive has yet. The feed links its newest archive
+(`prev-archive`), and each archive the feed (`current`) and the archives
+before and after it. Archives of two feeds can't share a path
+(`/feed.xml` and `/feed.atom` both have `/feed/archive/`): the second feed's
+are warned of and left out.
+
+#### Migrating from jekyll-feed
+
+Remove `jekyll-feed` from your Gemfile and from `plugins:` in
+`_config.yml`, and add `feed-processor` to the processors you use. The
+`feed:` config, front matter and `{% feed_meta %}` stay as they are; the
+feeds are written to the same paths, with the same ids, entries and links,
+so readers see nothing new. While jekyll-feed is loaded, spaceship writes no
+feed and logs how to switch.
+
+Spaceship differs from jekyll-feed here:
+
+- Content is [feed-safe](#feed-safe-content): its relative URLs are
+  absolute, and scripts and styles are gone.
+- The feed's `<updated>` is its newest entry's, not the time of the build.
+- Documents Jekyll doesn't write are left out: one dated in the future, or
+  of a collection without `output`, used to be listed at a URL that doesn't
+  exist.
+- A tag feed's title has its tag (`My blog | ruby`), as a category feed's
+  has its category; it used to be the site title alone.
+- A post's `feed: { excerpt_only: false }` wins over the site's
+  `excerpt_only: true`, as documented; it used to be ignored.
+- An author map without a `name` gives an empty name; the map used to be
+  written as the name.
+- URLs are escaped, so a feed with `&` in a URL is well-formed.
+- A page or static file at a feed's path is kept too, not only a source
+  file.
+- New: `{% feed_meta <path> %}`, `feed: false`, [group feeds](#group-feeds),
+  [more feeds](#more-feeds) and [archives](#archived-feeds).
+
+JSON Feed and RSS are not written.
 
 **GitHub Pages** builds sites in safe mode with its own list of plugins, so
 build with CI instead (see the [installation tip](#%EF%B8%8F-installation)).
