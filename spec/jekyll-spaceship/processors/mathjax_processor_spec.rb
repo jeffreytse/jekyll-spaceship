@@ -125,6 +125,23 @@ RSpec.describe Jekyll::Spaceship::MathjaxProcessor do
       expect(script_srcs(mathjax.on_handle_html(html_page('<p><span>$x$</span></p>')))).not_to be_empty
     end
 
+    # #83: a paragraph holding bold or italic text was never scanned
+    it 'detects math in paragraphs with inline formatting' do
+      [
+        '<p>The <strong><em>negation</em></strong> of $p$ is $\\neg{p}$</p>',
+        '<p><em>a</em> $x$ <b>b</b> <i>c</i> <sub>d</sub> <del>e</del> <mark>f</mark></p>',
+        '<li><strong>x</strong> is $x$</li>',
+        '<table><tr><td><em>x</em> $y$</td></tr></table>'
+      ].each do |body|
+        expect(script_srcs(mathjax.on_handle_html(html_page(body)))).not_to be_empty, body
+      end
+    end
+
+    it 'still does not pair delimiters across paragraphs' do
+      html = html_page('<div><p>costs $5</p><p><em>and</em> $6</p></div>')
+      expect(mathjax.on_handle_html(html)).to equal(html)
+    end
+
     it 'does not inject anything when the page has no math' do
       html = html_page('<p>no math</p>')
       expect(mathjax.on_handle_html(html)).to equal(html)
