@@ -31,6 +31,7 @@ module Jekyll::Spaceship
         config_pages = ConfigPage.read(site, processor.config['pages'], Logger.new('PaginateProcessor'))
         site.pages.concat(config_pages)
         engine = Engine.new(site, processor).run
+        Seo.apply(engine.generated, processor.config['defaults'].is_a?(Hash) ? processor.config['defaults'] : {})
         run = Run.new(site, processor, claimed: engine.claimed)
         run.run
         # checked once every generator has added its pages

@@ -26,4 +26,6 @@ Gem::Specification.new do |spec|
   spec.add_development_dependency "bundler"
   spec.add_development_dependency "rake", "~> 13.0"
   spec.add_development_dependency "rspec", "~> 3.0"
+  # specs of the page metadata of paginated pages with {% seo %}
+  spec.add_development_dependency "jekyll-seo-tag", "~> 2.8"
 end

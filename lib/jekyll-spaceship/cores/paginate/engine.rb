@@ -162,6 +162,8 @@ module Jekyll::Spaceship
           num = index + 1
           page = num == 1 ? first : copy(first, urls.link(num), number, Urls.format(settings.title, number, max, title: title))
           page.data['pagination'] = { 'source' => first.url, 'page' => num, 'total_pages' => total, 'mode' => MODE }
+          # the numbers of its URL and title, which differ when stable
+          page.data['pagination'].merge!('number' => number, 'max' => max) if stable
           page.pager = Paginator.new(page: num, total_pages: total, items: slice, per_page: sizes,
                                      total_items: listing.size, links: urls, group: group)
           add(Formats::JsonPage.new(page, settings.fields)) if settings.formats.include?('json')
