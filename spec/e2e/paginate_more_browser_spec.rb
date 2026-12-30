@@ -5,8 +5,10 @@ require 'open3'
 
 # The script of {% pagination style: more %} in a real browser: headless
 # Chrome, driven through the DevTools protocol by
-# spec/support/browser/paginate-more.mjs. Skipped without Chrome (or
-# CHROME=/path/to/chrome) and Node 22+.
+# spec/support/browser/paginate-more.mjs. Needs Chrome (found on the
+# PATH, in /Applications, or at CHROME=/path/to/chrome or CHROME_PATH, as
+# the CI workflow sets it) and Node 22+: skipped without them, except in
+# CI (CI=true), where they are set up and their absence is a failure.
 #
 # SCREENSHOTS=/some/dir keeps screenshots before and after loading, light
 # and dark.
@@ -16,7 +18,7 @@ RSpec.describe 'the "Load more" script in a browser', :browser do
   def self.chrome
     chromes = ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', 'google-chrome', 'chromium',
                'chromium-browser']
-    [ENV.fetch('CHROME', nil), *chromes].compact.find do |path|
+    [ENV.fetch('CHROME', nil), ENV.fetch('CHROME_PATH', nil), *chromes].compact.reject(&:empty?).find do |path|
       path.include?('/') ? File.executable?(path) : system('which', path, out: File::NULL, err: File::NULL)
     end
   end
@@ -62,7 +64,12 @@ RSpec.describe 'the "Load more" script in a browser', :browser do
   end
 
   before(:all) do
-    skip 'needs Chrome (CHROME=...) and Node 22+' unless self.class.chrome && self.class.node?
+    unless self.class.chrome && self.class.node?
+      missing = 'Chrome (CHROME=... or CHROME_PATH=...) and Node 22+'
+      raise "the browser specs need #{missing}, which the CI workflow sets up" if ENV['CI']
+
+      skip "needs #{missing}"
+    end
 
     @built = site
     script = File.expand_path('../support/browser/paginate-more.mjs', __dir__)

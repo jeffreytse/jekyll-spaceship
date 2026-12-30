@@ -85,6 +85,57 @@ RSpec.describe 'the page metadata of paginated pages' do
       expect(page_at('/tags/ruby/page/2/').data['description']).to eq('By tag (page 2 of 3)')
     end
 
+    describe 'of the first pages of groups' do
+      def build_tags(paginate = '', front = "description: By tag\n", config = {})
+        tagged = "---\nlayout: list\ntitle: Tags\n#{front}paginate:\n  per_page: 1\n  group: tags\n#{paginate}---\n"
+        @built = build_site(posts(3).transform_values { |text| text.sub('title:', "tags: [ruby]\ntitle:") }
+                                    .merge('_layouts/list.html' => layout(config.delete(:head).to_s), 'tags.md' => tagged),
+                            config: { 'permalink' => 'pretty' }.merge(config))
+      end
+
+      it 'names the group, and leaves the declaring page as it is' do
+        build_tags
+        expect(page_at('/tags/').data['description']).to eq('By tag')
+        expect(page_at('/tags/ruby/').data['description']).to eq('ruby - By tag')
+        expect(page_at('/tags/ruby/page/2/').data['description']).to eq('By tag (page 2 of 3)')
+      end
+
+      it 'takes a group_description pattern, or false to keep the description of the page' do
+        build_tags("  group_description: ':title: :name1 (:description)'\n")
+        expect(page_at('/tags/ruby/').data['description']).to eq('ruby - Tags: ruby (By tag)')
+        @built.cleanup
+        build_tags("  group_description: false\n")
+        expect(page_at('/tags/ruby/').data['description']).to eq('By tag')
+      end
+
+      it 'never invents one' do
+        build_tags('', '')
+        expect(page_at('/tags/ruby/').data).not_to have_key('description')
+      end
+
+      it 'drops a canonical_url copied from the declaring page' do
+        build_tags('', "description: By tag\ncanonical_url: https://example.com/tags/\n")
+        expect(page_at('/tags/').data['canonical_url']).to eq('https://example.com/tags/')
+        expect(page_at('/tags/ruby/').data).not_to have_key('canonical_url')
+      end
+
+      it 'gets its own canonical and description tags with head: true' do
+        build_tags('', "description: By tag\ncanonical_url: https://example.com/tags/\n",
+                   seo('head' => true).merge('url' => 'https://example.com'))
+        head = head('tags/ruby/index.html')
+        expect(head.css('link[rel="canonical"]').map { |link| link['href'] }).to eq(['https://example.com/tags/ruby/'])
+        expect(head.css('meta[name="description"]').map { |meta| meta['content'] }).to eq(['ruby - By tag'])
+      end
+
+      it 'gets its own canonical and description from jekyll-seo-tag' do
+        build_tags('', "description: By tag\ncanonical_url: https://example.com/tags/\n",
+                   { head: '{% seo %}', 'plugins' => ['jekyll-seo-tag'], 'url' => 'https://example.com', 'title' => 'Site' })
+        head = head('tags/ruby/index.html')
+        expect(head.css('link[rel="canonical"]').map { |link| link['href'] }).to eq(['https://example.com/tags/ruby/'])
+        expect(head.css('meta[name="description"]').map { |meta| meta['content'] }).to eq(['ruby - By tag'])
+      end
+    end
+
     it "keeps jekyll-paginate's descriptions as that plugin makes them, and adds the tags" do
       @built = build_site(posts(3).merge('_layouts/list.html' => layout, 'index.html' => "---\nlayout: list\ndescription: D\n---\n"),
                           config: { 'paginate' => 1 }.merge(seo('head' => true, 'rel_links' => true)))
@@ -140,6 +191,28 @@ RSpec.describe 'the page metadata of paginated pages' do
       expect(head.css('meta[name="description"]').map { |meta| meta['content'] }).to eq(['Mine'])
       expect(head.css('link[rel="prev"]').size).to eq(1)
       expect(head.css('link[rel="next"]').size).to eq(1)
+    end
+
+    it 'follows changes of the description, with the build cache on' do
+      allow(Jekyll::Cache).to receive(:clear_if_config_changed) if defined?(Jekyll::Cache)
+      plain = "<!DOCTYPE html>\n<html><head><title>{{ page.title }}</title></head><body></body></html>\n"
+      build(config: seo('head' => true, 'rel_links' => true), files: { '_layouts/list.html' => plain })
+      expect(head('page/2/index.html').at('meta[name="description"]')['content']).to eq('Notes on Ruby (page 2 of 3)')
+      File.write(File.join(@built.dir, 'index.md'), index("description: Notes on Python\n"))
+      @built.site.process
+      expect(head('index.html').at('meta[name="description"]')['content']).to eq('Notes on Python')
+      expect(head('page/2/index.html').at('meta[name="description"]')['content']).to eq('Notes on Python (page 2 of 3)')
+    end
+
+    it 'follows changes of the number of pages, with the build cache on' do
+      allow(Jekyll::Cache).to receive(:clear_if_config_changed) if defined?(Jekyll::Cache)
+      plain = "<!DOCTYPE html>\n<html><head><title>{{ page.title }}</title></head><body></body></html>\n"
+      build(index: index(''), config: seo('rel_links' => true), files: { '_layouts/list.html' => plain })
+      expect(head('page/3/index.html').at('link[rel="next"]')).to be_nil
+      # an older post: a new last page, the items of the others as they were
+      File.write(File.join(@built.dir, '_posts/2023-12-31-post-0.md'), "---\ntitle: Post 0\n---\nText.\n")
+      @built.site.process
+      expect(head('page/3/index.html').at('link[rel="next"]')['href']).to eq('/page/4/')
     end
 
     it 'leaves pages that are not paginated alone' do

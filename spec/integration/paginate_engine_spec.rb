@@ -134,6 +134,14 @@ RSpec.describe 'pagination with the paginate: config' do
       expect(warnings.scan(/blog.index.md uses paginate: and pagination: front matter; paginate: applies/).size).to eq(1)
     end
 
+    it "leaves the page's pagination: front matter, jekyll-paginate-v2's config, as it is" do
+      v2 = "pagination:\n  enabled: true\n  per_page: 1\n  collection: posts\n"
+      warnings = logged { build(posts(3).merge('blog/index.md' => page("per_page: 2\n", v2))) }
+      expect(warnings).to match(/blog.index.md uses paginate: and pagination: front matter; paginate: applies/)
+      expect(pages_of('blog/index.md').map { |p| p.data['pagination'] })
+        .to all(eq('enabled' => true, 'per_page' => 1, 'collection' => 'posts'))
+    end
+
     it "warns once and uses paginate: over jekyll-paginate's config for its index.html" do
       warnings = logged { build(posts(3).merge('index.html' => page("per_page: 3\n")), 'paginate' => 1) }
       expect(pages_of('index.html').map(&:url)).to eq(['/'])
@@ -337,10 +345,10 @@ RSpec.describe 'pagination with the paginate: config' do
   end
 
   describe 'generated pages' do
-    it 'record the source page, the page number and the mode in page.pagination, and have meaningful names' do
-      build(posts(3).merge('blog/index.md' => page("per_page: 1\n", '', "{{ page.pagination.source }} {{ page.pagination.page }} {{ page.pagination.mode }}\n")))
+    it 'record the source page, the page number and the mode in page.paginated, and have meaningful names' do
+      build(posts(3).merge('blog/index.md' => page("per_page: 1\n", '', "{{ page.paginated.source }} {{ page.paginated.page }} {{ page.paginated.mode }}\n")))
       pages = pages_of('blog/index.md')
-      expect(pages.map { |p| p.data['pagination'] }).to eq(
+      expect(pages.map { |p| p.data['paginated'] }).to eq(
         [1, 2, 3].map { |n| { 'source' => '/blog/', 'page' => n, 'total_pages' => 3, 'mode' => 'paginate' } }
       )
       expect(pages.map(&:path)).to eq(['blog/index.md', 'blog/index-page-2.md', 'blog/index-page-3.md'])

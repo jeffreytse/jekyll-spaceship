@@ -14,6 +14,7 @@ module Jekyll::Spaceship
     #     permalink: page/:num           # later pages, relative to the page
     #     title: ":title - page :num"    # titles of later pages
     #     description: ":description (page :num of :max)"  # of later pages (Seo)
+    #     group_description: ":name - :description"         # of the first pages of groups (Seo)
     #     group: tags                    # a page set per tag (Groups)
     #     overview: true                 # the page lists the groups
     #     formats: [html, json]          # also a JSON file per page (Formats)
@@ -34,6 +35,7 @@ module Jekyll::Spaceship
         'permalink' => 'page/:num',
         'title' => ':title - page :num',
         'description' => ':description (page :num of :max)',
+        'group_description' => ':name - :description',
         'offset' => 0,
         'limit' => 0,
         'group' => nil,
@@ -46,7 +48,7 @@ module Jekyll::Spaceship
 
       KEYS = DEFAULTS.keys.freeze
 
-      attr_reader :errors, :items, :per_page, :where, :order, :permalink, :title, :description, :offset, :limit,
+      attr_reader :errors, :items, :per_page, :where, :order, :permalink, :title, :description, :group_description, :offset, :limit,
                   :levels, :overview, :formats, :fields, :neighbours, :stable
 
       # A page's `paginate:` front matter uses the new config: a
@@ -112,7 +114,8 @@ module Jekyll::Spaceship
         @order.errors.each { |error| problem('sort', error) }
         @permalink = text(config, 'permalink') { |v| v.include?(':num') ? nil : 'must have :num' }
         @title = text(config, 'title') { nil }
-        @description = description_of(config['description'])
+        @description = description_of(config, 'description')
+        @group_description = description_of(config, 'group_description')
         @offset = count(config, 'offset')
         @limit = count(config, 'limit')
         read_groups(config)
@@ -194,11 +197,12 @@ module Jekyll::Spaceship
       end
 
       # a pattern, or false for none
-      def description_of(value)
+      def description_of(config, key)
+        value = config[key]
         return value if value.is_a?(String) || value == false
 
-        problem 'description', "description must be text or false, not #{value.inspect}"
-        DEFAULTS['description']
+        problem key, "#{key} must be text or false, not #{value.inspect}"
+        DEFAULTS[key]
       end
 
       def count(config, key)

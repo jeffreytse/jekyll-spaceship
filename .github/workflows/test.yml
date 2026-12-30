@@ -20,6 +20,13 @@ jobs:
         # until Jekyll's eventmachine dependency builds on it.
         ruby: ['3.2', '3.3', '3.4', '4.0']
         jekyll: ['~> 3.10', '~> 4.4']
+        # One job also runs the browser specs (spec/e2e, tagged browser),
+        # with Chrome and Node set up; in CI they fail rather than skip
+        # without them, so the other jobs leave them out.
+        include:
+          - ruby: '4.0'
+            jekyll: '~> 4.4'
+            browser: true
     env:
       # Read by the Gemfile; Gemfile.lock is not committed, so every job
       # resolves the newest gems that support its Ruby and Jekyll.
@@ -32,8 +39,22 @@ jobs:
           ruby-version: ${{ matrix.ruby }}
           bundler-cache: true
 
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: matrix.browser
+        with:
+          node-version: '22'
+
+      - uses: browser-actions/setup-chrome@48ad923757ca74d66703209fe939badbdf80f2f4 # v2.2.0
+        if: matrix.browser
+        id: chrome
+        with:
+          install-dependencies: true
+
       - name: Run specs
-        run: script/test
+        env:
+          # read by spec/e2e/paginate_more_browser_spec.rb
+          CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
+        run: script/test ${{ !matrix.browser && '--tag ~browser' || '' }}
 
   coverage:
     name: Coverage
@@ -48,9 +69,10 @@ jobs:
           ruby-version: '3.4'
           bundler-cache: true
 
-      # spec_helper fails the run when coverage drops below its minimum
+      # spec_helper fails the run when coverage drops below its minimum;
+      # the browser specs run in the test job that sets up Chrome
       - name: Run specs with coverage
-        run: script/test
+        run: script/test --tag ~browser
 
       - name: Summarize coverage
         if: always()

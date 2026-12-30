@@ -20,10 +20,6 @@ module Jekyll::Spaceship
       PROCESSOR = 'Jekyll::Spaceship::PaginateProcessor'
 
       def generate(site)
-        Paginate.reset_index
-        Neighbours.reset
-        Themes.restore(site)
-        Collisions.expect(site, [])
         processor = Manager.processors.find { |p| p.class.name == PROCESSOR }
         return if processor.nil?
 
@@ -32,7 +28,8 @@ module Jekyll::Spaceship
         site.pages.concat(config_pages)
         engine = Engine.new(site, processor).run
         Seo.apply(engine.generated, processor.config['defaults'].is_a?(Hash) ? processor.config['defaults'] : {})
-        run = Run.new(site, processor, claimed: engine.claimed)
+        # its pages keep the page's `pagination:` front matter, which is not theirs to use
+        run = Run.new(site, processor, claimed: engine.claimed + engine.generated)
         run.run
         # checked once every generator has added its pages
         Collisions.expect(site, config_pages + engine.generated + run.generated)
@@ -304,6 +301,10 @@ module Jekyll::Spaceship
         warned
       end
 
+      def self.reset_warning
+        @warned = nil
+      end
+
       def warn_unknown(config, source)
         Options.unknown(config).each do |key|
           hint = Options::PAGINATE_FILTERS.include?(key) ? '; use paginate: front matter, whose where: filters any field' : ''
@@ -318,6 +319,17 @@ module Jekyll::Spaceship
       def debug(template, options)
         @logger.info "#{template.path}: #{options.reject { |k, _| k == 'debug' }.inspect}"
       end
+    end
+
+    # Each build starts clean, with or without the processor: what the last
+    # one left is taken back, a failed render's site config included
+    # (jekyll serve).
+    Jekyll::Hooks.register(:site, :after_reset) do |site|
+      Paginate.reset_index
+      Neighbours.reset
+      Themes.restore(site)
+      Collisions.expect(site, [])
+      Run.reset_warning
     end
   end
 end

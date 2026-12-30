@@ -148,6 +148,53 @@ RSpec.describe 'pagination groups' do
       expect(groups.format(':group0 :group3 :names', fiction)).to eq(':group0 :group3 :names')
     end
 
+    # An item list that counts the items its loops visit
+    visits = Class.new(Array) do
+      attr_accessor :count
+
+      %i[each select filter filter_map map].each do |name|
+        define_method(name) do |&block|
+          return super(&block) if block.nil?
+
+          super() do |item|
+            self.count = count.to_i + 1
+            block.call(item)
+          end
+        end
+      end
+    end
+
+    it 'does work linear in items and levels: each item once per level and group, never once per group' do
+      posts = (0...2000).map do |n|
+        post("p#{n}", 'tags' => ["t#{n % 200}", "t#{(n * 7 + 3) % 200}"], 'date' => Date.new(2000 + (n % 20), 1, 1))
+      end
+      tags = level('tags')
+      year = level('on' => 'date', 'by' => 'year')
+      calls = Hash.new(0)
+      [tags, year].each do |lvl|
+        allow(lvl).to receive(:keys).and_wrap_original { |m, item| calls[lvl] += 1; m.call(item) }
+      end
+      found = visits.new(posts)
+
+      list = groups.split(posts, [tags, year], found_in: found)
+
+      in_groups = list.sum(&:count)
+      expect(list.size).to eq(200)
+      expect(list.sum { |group| group.children.sum(&:count) }).to eq(in_groups)
+      # once per item at the first level, once per item of each group at the second
+      expect(calls[tags]).to eq(posts.size)
+      expect(calls[year]).to eq(in_groups)
+      # the list of the collection's order is read in one pass or two, not once per group
+      expect(found.count).to be <= 2 * posts.size
+    end
+
+    it 'leaves the items alone below the last level' do
+      posts = (0...50).map { |n| post("p#{n}", 'tags' => ["t#{n % 5}"]) }
+      found = visits.new(posts)
+      groups.split(posts, [level('tags')], found_in: found)
+      expect(found.count).to be <= posts.size
+    end
+
     it 'reports slug collisions among siblings' do
       warnings = []
       list = groups.split([post('a', 'tags' => ['C++', 'C#'])], [level('tags')], warnings: warnings)

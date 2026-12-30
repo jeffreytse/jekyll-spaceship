@@ -38,7 +38,9 @@ const origin = `http://127.0.0.1:${server.address().port}`;
 const profile = mkdtempSync(join(tmpdir(), 'spaceship-chrome-'));
 const chrome = spawn(chromePath, [
   '--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run',
-  '--no-default-browser-check', '--disable-gpu', '--hide-scrollbars', 'about:blank'
+  '--no-default-browser-check', '--disable-gpu', '--hide-scrollbars',
+  // CI runners (Ubuntu 24.04) allow no sandbox to a Chrome outside /opt
+  ...(process.env.CI ? ['--no-sandbox'] : []), 'about:blank'
 ], { stdio: ['ignore', 'ignore', 'pipe'] });
 const endpoint = await new Promise((resolve, reject) => {
   let text = '';

@@ -262,28 +262,38 @@ module Jekyll::Spaceship
       # found_in: the same items in the order that decides which spelling
       # names a group and which slug comes first (the collection's order,
       # so new items don't rename groups); warnings: collisions are added.
+      #
+      # Linear in items and levels: each item's keys are read once per
+      # level and group it is in, and found_in is read in one pass per
+      # level, bucketed per group, not once per group.
       def self.split(items, levels, found_in: items, warnings: [], parent: nil)
-        level = levels[parent.nil? ? 0 : parent.level]
+        depth = parent.nil? ? 0 : parent.level
+        level = levels[depth]
         return [] if level.nil?
 
-        groups = discover(level, found_in, parent)
-        items.each { |item| level.keys(item).each { |key, _| groups[key]&.items&.push(item) } }
+        keys = {}.compare_by_identity
+        groups = discover(level, found_in, keys, parent)
+        items.each { |item| (keys[item] || level.keys(item)).each { |key, _| groups[key]&.items&.push(item) } }
         list = groups.values.reject { |group| group.items.empty? }
         slug(level, list, warnings)
         list = order(level, list)
         list.each { |group| group.siblings = list }
+        # below the last level, no children
+        return list if list.empty? || levels[depth + 1].nil?
+
+        found = bucket(items, found_in, keys, groups)
         list.each do |group|
-          members = group.items.to_h { |item| [item, true] }.compare_by_identity
-          group.children.concat(split(group.items, levels, found_in: found_in.select { |item| members.key?(item) },
-                                                             warnings: warnings, parent: group))
+          group.children.concat(split(group.items, levels, found_in: found[group], warnings: warnings, parent: group))
         end
         list
       end
 
-      def self.discover(level, found_in, parent)
+      # The groups of found_in's items, in the order they are found; keys:
+      # each item's keys are kept
+      def self.discover(level, found_in, keys, parent)
         groups = {}
         found_in.each do |item|
-          level.keys(item).each do |key, name|
+          (keys[item] = level.keys(item)).each do |key, name|
             next if groups.key?(key) || !level.keep?(name)
 
             groups[key] = Group.new(name, key, parent.nil? ? 1 : parent.level + 1, parent)
@@ -291,6 +301,21 @@ module Jekyll::Spaceship
           end
         end
         groups
+      end
+
+      # The items of found_in in each group, in their order, in one pass
+      def self.bucket(items, found_in, keys, groups)
+        members = items.to_h { |item| [item, true] }.compare_by_identity
+        found = Hash.new { |hash, group| hash[group] = [] }.compare_by_identity
+        found_in.each do |item|
+          next unless members.key?(item)
+
+          keys[item].each do |key, _|
+            group = groups[key]
+            found[group] << item if group
+          end
+        end
+        found
       end
 
       def self.slug(level, list, warnings)
@@ -321,7 +346,7 @@ module Jekyll::Spaceship
         value.zero? ? nil : value
       end
 
-      private_class_method :discover, :slug, :order, :nonzero
+      private_class_method :discover, :bucket, :slug, :order, :nonzero
     end
   end
 end

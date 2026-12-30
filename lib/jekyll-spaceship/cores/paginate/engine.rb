@@ -8,7 +8,7 @@ module Jekyll::Spaceship
     # sort (Order), skip `offset`, split into groups (Groups), then each
     # listing is split into pages of `per_page` (Paginate.split), and each
     # page gets its URL (Urls::Nested), its `paginator` (Paginator),
-    # `page.pagination` and, with `formats: [json]`, a JSON file
+    # `page.paginated` and, with `formats: [json]`, a JSON file
     # (Formats). Page 1 is the page itself; later pages are copies of it
     # (Page).
     #
@@ -161,9 +161,9 @@ module Jekyll::Spaceship
         pages.each_with_index do |(slice, number), index|
           num = index + 1
           page = num == 1 ? first : copy(first, urls.link(num), number, Urls.format(settings.title, number, max, title: title))
-          page.data['pagination'] = { 'source' => first.url, 'page' => num, 'total_pages' => total, 'mode' => MODE }
+          page.data['paginated'] = { 'source' => first.url, 'page' => num, 'total_pages' => total, 'mode' => MODE }
           # the numbers of its URL and title, which differ when stable
-          page.data['pagination'].merge!('number' => number, 'max' => max) if stable
+          page.data['paginated'].merge!('number' => number, 'max' => max) if stable
           page.pager = Paginator.new(page: num, total_pages: total, items: slice, per_page: sizes,
                                      total_items: listing.size, links: urls, group: group)
           add(Formats::JsonPage.new(page, settings.fields)) if settings.formats.include?('json')

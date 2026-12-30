@@ -74,6 +74,15 @@ RSpec.describe 'pagination (paginate-processor)' do
       end
     end
 
+    it 'warns that the other plugin is loaded once per build' do
+      stub_const('Jekyll::PaginateV2', Class.new)
+      warnings = logged do
+        build(posts(3).merge('index.html' => page("enabled: true\nper_page: 1\n")))
+        @built.site.process
+      end
+      expect(warnings.scan(/jekyll-paginate-v2 is loaded/).size).to eq(2)
+    end
+
     it 'uses its own pagination: front matter over paginate: for the same page' do
       build(posts(3).merge('index.html' => page("enabled: true\nper_page: 2\n")), 'paginate' => 1)
       expect(pages_of('index.html').map { |p| p.pager.to_liquid['per_page'] }).to eq([2, 2])

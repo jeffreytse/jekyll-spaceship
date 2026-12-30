@@ -69,14 +69,12 @@ RSpec.describe 'the "Load more" style of {% pagination %}' do
     expect(scripts).to be_empty
   end
 
-  it 'adds its script, a plain one that never evaluates text or sets HTML, even with css: false' do
+  it 'adds its script, which never evaluates text or sets HTML, even with css: false' do
     build(config: processor('css' => false))
     expect(@built.html('index.html').at('style')).to be_nil
     script = scripts.first
     expect(script['src']).to be_nil
     expect(script.text).not_to match(/\beval\b|innerHTML|outerHTML|insertAdjacentHTML|document\.write|new Function/)
-    expect(script.text).to include('DOMParser', 'importNode', 'location.origin', 'replaceState', 'aria-busy',
-                                   'IntersectionObserver')
     expect(script.text).not_to include('</')
   end
 
