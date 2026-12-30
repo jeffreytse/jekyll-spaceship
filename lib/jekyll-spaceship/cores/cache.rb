@@ -72,11 +72,13 @@ module Jekyll::Spaceship
       end
     end
 
+    # Every file of the plugin: its code, and the scripts and other files
+    # it puts in pages (paginate/more.js)
     def self.plugin_digest
       @@plugin_digest ||= begin
         lib = File.expand_path('..', __dir__)
-        files = Dir[File.join(lib, '**', '*.rb')].sort
-        Digest::SHA256.hexdigest(files.map { |f| File.read(f) }.join("\0"))
+        files = Dir[File.join(lib, '**', '*')].select { |f| File.file?(f) }.sort
+        Digest::SHA256.hexdigest(files.map { |f| "#{f.delete_prefix(lib)}\0#{File.binread(f)}" }.join("\0"))
       end
     end
 

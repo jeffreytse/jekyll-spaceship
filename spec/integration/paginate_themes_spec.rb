@@ -103,6 +103,14 @@ RSpec.describe 'theme templates with the paginate: config' do
         expect(@built.site.config['paginate_path']).to eq('/page:num')
         expect(@built.site.config['paginate']).to eq(config['paginate'])
       end
+
+      it 'puts the site config back when the next build starts, after a failed render' do
+        page = @built.site.pages.find(&:pager)
+        Jekyll::Spaceship::Paginate::Themes.enter(page)
+        Jekyll::Hooks.trigger(:site, :after_reset, @built.site)
+        expect(@built.site.config['paginate_path']).to eq('/page:num')
+        expect(@built.site.config['paginate']).to eq(config['paginate'])
+      end
     end
   end
 end

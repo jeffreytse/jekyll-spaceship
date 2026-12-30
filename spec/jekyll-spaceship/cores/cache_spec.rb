@@ -60,6 +60,24 @@ RSpec.describe Jekyll::Spaceship::Cache do
     end
   end
 
+  describe 'the plugin digest' do
+    def digest_with(changes)
+      described_class.class_variable_set(:@@plugin_digest, nil)
+      allow(File).to receive(:binread).and_call_original
+      changes.each { |name, text| allow(File).to receive(:binread).with(end_with(name)).and_return(text) }
+      described_class.send(:plugin_digest)
+    ensure
+      described_class.class_variable_set(:@@plugin_digest, nil)
+    end
+
+    it 'changes with every file of the plugin that can end up in a page, its scripts too' do
+      script = Dir[File.expand_path('../../../lib/**/*.js', __dir__)]
+      expect(script).not_to be_empty
+      expect(digest_with('more.js' => 'a')).not_to eq(digest_with('more.js' => 'b'))
+      expect(digest_with('seo.rb' => 'a')).not_to eq(digest_with('seo.rb' => 'b'))
+    end
+  end
+
   describe '.page_key' do
     page = Struct.new(:site, :path, :url_placeholders, :data)
 

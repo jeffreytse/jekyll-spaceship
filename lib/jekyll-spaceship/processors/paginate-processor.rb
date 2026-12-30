@@ -76,7 +76,8 @@ module Jekyll::Spaceship
 
     # Pages of one paginated page can have the same text: keep their
     # cached results apart, and out of date once their items change. A
-    # list item's output depends on its place in its lists.
+    # list item's output depends on its place in its lists. The tags in
+    # <head> depend on the description and the number of pages.
     def cache_dependency(page, _event)
       pager = page.respond_to?(:pager) ? page.pager : nil
       return Paginate::Neighbours.cache_key(page) unless pager.is_a?(Paginate::Pager)
@@ -86,6 +87,8 @@ module Jekyll::Spaceship
               else
                 Array(pager.posts).map { |item| item.respond_to?(:url) ? item.url : item.to_s }
               end
+      parts += ['head', page.data['description'].to_s] if seo['head'] == true
+      parts += ['total', pager.total_pages.to_s] if seo['head'] == true || seo['rel_links'] == true
       "paginate:#{page.url}:#{pager.page}:#{Digest::SHA256.hexdigest(parts.join("\0"))}"
     end
 

@@ -32,7 +32,7 @@ module Jekyll::Spaceship
         restore(page.site)
       end
 
-      # Also before a build, in case a render failed (jekyll serve)
+      # Also when a build starts, in case a render failed (jekyll serve)
       def self.restore(site)
         return if @saved.nil? || !@site.equal?(site)
 

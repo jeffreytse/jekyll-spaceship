@@ -13,6 +13,9 @@ module Jekyll::Spaceship
     # The style says which fields Liquid sees: all of them here; a
     # translated legacy config would show only its plugin's fields.
     class Paginator < Pager
+      # the page's group (Groups::Group), on group pages
+      attr_reader :group
+
       FIELDS = %w[
         items page per_page total_items total_pages url first previous next last pages
         posts total_posts page_path previous_page previous_page_path next_page next_page_path

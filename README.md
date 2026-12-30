@@ -2524,9 +2524,7 @@ paginate:
 | `permalink` | `page/:num` | URL of later pages, relative to the page, or absolute when it starts with `/`. `:num` is the page number, `:max` the number of pages. |
 | `title` | `:title - page :num` | Title of later pages (`:title`, `:num`, `:max`). Page 1 keeps its title. |
 | `description` | `:description (page :num of :max)` | Description of later pages, or `false` to keep page 1's ([page metadata](#search-friendly-page-metadata)). |
-
-Placeholders are filled in once, all of them: `p/:num/:num` gives `p/2/2`,
-and a page titled `Season :num` keeps `:num` in its title.
+| `group_description` | `:name - :description` | Description of the first page of each group, with the placeholders of group titles, or `false` to keep the page's ([page metadata](#search-friendly-page-metadata)). |
 | `offset` | `0` | Items to skip at the start of the list. |
 | `limit` | `0` | Most pages to make (0: all). |
 | `group` | | Split the list into groups, each with its own pages ([grouping](#grouping-and-archives)). |
@@ -2535,6 +2533,9 @@ and a page titled `Season :num` keeps `:num` in its title.
 | `fields` | `[url, title, date, excerpt]` | The item fields in JSON files. |
 | `neighbours` | `false` | `true` or a list name: each item gets its place in the list and its groups' lists ([neighbours](#neighbours-within-a-list)). |
 | `stable` | `false` | Numbered pages keep their items as new ones arrive ([stable page numbers](#stable-page-numbers)). |
+
+Placeholders are filled in once, all of them: `p/:num/:num` gives `p/2/2`,
+and a page titled `Season :num` keeps `:num` in its title.
 
 **Site defaults** go in the processor config, next to its `navigation:` and
 `css:` options; a page's own options override them:
@@ -2566,8 +2567,9 @@ those with `hidden: true`. Filters and `offset` apply before counting, so
 totals are right.
 
 **Generated pages** are copies of the page (front matter, defaults, layout
-and content). `page.pagination` holds `source` (the URL of page 1), `page`,
-`total_pages` and `mode` (`paginate`), and each later page has a file name
+and content). `page.paginated` holds `source` (the URL of page 1), `page`,
+`total_pages` and `mode` (`paginate`); `page.pagination` is left to
+jekyll-paginate-v2's config. Each later page has a file name
 that says where it comes from, e.g. `blog/index-page-2.md`. Two pages written
 to the same file stop the build with an error.
 
@@ -3200,6 +3202,22 @@ and the last navigation with a `more` style. Scripts inside new items are
 left out. The script is inline and the same on every page, so a
 `Content-Security-Policy` can allow it by its hash.
 
+The processor also adds an inline `<style data-spaceship="pagination">`
+(with `css:` on, the default) whose text depends on what the page uses
+(the navigation's class, the built-in list, list navigation, dark mode),
+so no single hash covers it. On sites with a strict CSP (no
+`'unsafe-inline'` styles), set `css: false` and put the styles in the
+site's stylesheet: build once with `css:` on, then copy the text of the
+`<style data-spaceship="pagination">` element from a page that uses each
+part you need (or from all of them), into your CSS:
+
+```yml
+# _config.yml
+jekyll-spaceship:
+  paginate-processor:
+    css: false          # no inline <style>; the "Load more" script stays
+```
+
 | Option | Default | Meaning |
 |:--- |:--- |:--- |
 | `style` | `pages` | `pages`, `more` or `infinite`; a style's name needs no quotes. |
@@ -3214,26 +3232,33 @@ Like the other labels, `more`, `loading` and `loaded` can be translated in
 
 #### Search-friendly page metadata
 
-Later pages that repeat page 1's title and description are flagged by
-search engines as duplicates, and a canonical URL pointing every page at
-page 1 hides their items. So each page of a `paginate:` page gets its own:
+Later pages and group pages that repeat the page's title and description
+are flagged by search engines as duplicates, and a canonical URL pointing
+every page at the page hides their items. So every page made for a
+`paginate:` page (later pages, and the pages of its groups) gets its own:
 
-- **title**, from `title:` (`Blog - page 2`);
-- **description**, from `description:`, when the page has one; a page
-  without a description never gets one invented:
+- **title**, from `title:` (`Blog - page 2`), and from the group's `title:`
+  on group pages (`ruby - Tags`);
+- **description**, when the page has one; a page without a description
+  never gets one invented. The first page of a group takes
+  `group_description:`, with the placeholders of group titles (`:name`,
+  `:group`, `:name1`, ...) and `:description` and `:title` (the group
+  page's title); later pages take `description:`:
 
   ```yml
   # front matter
   description: Notes on Ruby       # page 2: "Notes on Ruby (page 2 of 5)"
   paginate:
-    description: ":description, page :num"   # or false: page 1's on every page
+    description: ":description, page :num"   # or false: the page's on every page
+    group: tags
+    group_description: ":name - :description" # /tags/ruby/: "ruby - Notes on Ruby"
   ```
 
   On [stable](#stable-page-numbers) pages, `:num` and `:max` are the
   numbers in the URLs, as in titles.
 
 - **canonical URL**: each page is its own canonical. A `canonical_url` in
-  the page's front matter stays on page 1 only.
+  the page's front matter stays on that page only.
 
 [jekyll-seo-tag](https://github.com/jekyll/jekyll-seo-tag) reads these
 (`page.title`, `page.description`, `page.url`) and also writes

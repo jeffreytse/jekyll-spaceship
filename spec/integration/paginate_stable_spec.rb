@@ -49,7 +49,7 @@ RSpec.describe 'stable pagination' do
 
   # { url => titles } of the pages paginated from `source`
   def contents(source = '/blog/')
-    @built.site.pages.select { |p| p.pager && p.data['pagination'] && p.data['pagination']['source'] == source }
+    @built.site.pages.select { |p| p.pager && p.data['paginated'] && p.data['paginated']['source'] == source }
           .to_h { |p| [p.url, p.pager.posts.map { |item| item.data['title'] }] }
   end
 
@@ -86,7 +86,7 @@ RSpec.describe 'stable pagination' do
       expect(@built.html('blog/page/2/index.html').at('#pager').text).to eq('2/3|/blog/|/blog/page/1/')
       expect(@built.html('blog/page/1/index.html').at('#pager').text).to eq('3/3|/blog/page/2/|')
       expect(page_at('/blog/page/1/').data['title']).to eq('Site - page 1')
-      expect(page_at('/blog/page/1/').data['pagination']).to include('page' => 3, 'total_pages' => 3)
+      expect(page_at('/blog/page/1/').data['paginated']).to include('page' => 3, 'total_pages' => 3)
     end
 
     it 'gives a full newest page no number until a newer item arrives' do
