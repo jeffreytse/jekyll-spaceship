@@ -21,7 +21,7 @@ module Jekyll::Spaceship
         return if processor.nil?
 
         ignore_paginate_map(site)
-        config_pages = ConfigPage.read(site, processor.config['pages'], Logger.new('PaginateProcessor'))
+        config_pages = ConfigPage.read(site, processor.config['pages'], Paginate.logger)
         site.pages.concat(config_pages)
         engine = Engine.new(site, processor).run
         Seo.apply(engine.generated, processor.config['defaults'].is_a?(Hash) ? processor.config['defaults'] : {})
@@ -39,7 +39,7 @@ module Jekyll::Spaceship
       def ignore_paginate_map(site)
         return unless site.config['paginate'].is_a?(Hash)
 
-        Logger.new('PaginateProcessor').warn(
+        Paginate.logger.warn(
           'paginate: in _config.yml must be a number (posts per page of jekyll-paginate), so this map is ignored; ' \
           'the defaults of paginate: front matter go under jekyll-spaceship: paginate-processor: defaults:'
         )

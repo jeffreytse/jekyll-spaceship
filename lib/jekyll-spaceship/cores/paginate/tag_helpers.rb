@@ -25,7 +25,7 @@ module Jekyll::Spaceship
         @arguments = {}
         markup.scan(Liquid::TagAttributes) { |key, value| @arguments[key] = argument(key, value) }
         unknown = @arguments.keys - known
-        Logger.new('PaginateProcessor').warn "{% #{tag_name} %}: unknown option `#{unknown.join('`, `')}` is ignored" unless unknown.empty?
+        Paginate.logger.warn "{% #{tag_name} %}: unknown option `#{unknown.join('`, `')}` is ignored" unless unknown.empty?
       end
 
       # An argument's value, evaluated as it renders

@@ -243,4 +243,12 @@ RSpec.describe Jekyll::Spaceship::Paginate do
       end
     end
   end
+
+  describe '.logger' do
+    it "warns under the processor's name, through one logger" do
+      expect(described_class.logger).to be(described_class.logger)
+      expect(Jekyll.logger).to receive(:warn).with('Jekyll Spaceship:', '[PaginateProcessor] careful')
+      described_class.logger.warn('careful')
+    end
+  end
 end

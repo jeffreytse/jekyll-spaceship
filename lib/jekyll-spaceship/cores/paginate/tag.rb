@@ -44,7 +44,7 @@ module Jekyll::Spaceship
         @warned ||= {}
         unless @warned[value.to_s]
           @warned[value.to_s] = true
-          Logger.new('PaginateProcessor').warn "{% pagination %}: unknown style `#{value}` shows the page links " \
+          Paginate.logger.warn "{% pagination %}: unknown style `#{value}` shows the page links " \
                                                "(styles: #{Navigation::STYLES.join(', ')})"
         end
         options.merge('style' => 'pages')

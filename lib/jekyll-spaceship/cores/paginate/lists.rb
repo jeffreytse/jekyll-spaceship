@@ -73,7 +73,7 @@ module Jekyll::Spaceship
       end
 
       def self.logger
-        @logger ||= Logger.new('PaginateProcessor')
+        @logger ||= Paginate.logger
       end
 
       private_class_method :lists_of, :logger

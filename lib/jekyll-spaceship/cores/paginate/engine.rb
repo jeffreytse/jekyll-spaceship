@@ -30,7 +30,7 @@ module Jekyll::Spaceship
       def initialize(site, processor)
         @site = site
         @processor = processor
-        @logger = Logger.new('PaginateProcessor')
+        @logger = Paginate.logger
         @claimed = []
         @generated = []
       end
