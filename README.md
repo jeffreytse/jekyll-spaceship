@@ -143,7 +143,7 @@ valued**. I would appreciate your support! _Thank you!_
 - 🗺️ [Maps and 3D models](#20-maps-and-3d-models) from GeoJSON, TopoJSON and STL blocks.
 - ⌨️ [Keyboard keys](#21-keyboard-keys) such as `++ctrl+alt+del++`.
 - 📝 [Wiki links](#22-wiki-links) such as `[[Page Name]]` and `![[image.png]]`, as Obsidian writes them.
-- 📄 [Pagination](#23-pagination) of posts and collections on any page with `paginate:`, rich filters and sorting, clean URLs and a `{% pagination %}` navigation tag; [archives](#grouping-and-archives) by tag, category, date, letter or any field with group navigation and overview pages, [neighbours within a list](#neighbours-within-a-list) for series navigation, [stable page numbers](#stable-page-numbers), pages defined in `_config.yml`, a built-in list when there is no layout, and JSON output; jekyll-paginate's and jekyll-paginate-v2's config keeps working.
+- 📄 [Pagination](#23-pagination) of posts and collections on any page with `paginate:`, rich filters and sorting, clean URLs and a `{% pagination %}` navigation tag; [archives](#grouping-and-archives) by tag, category, date, letter or any field with group navigation and overview pages, [neighbours within a list](#neighbours-within-a-list) for series navigation, [stable page numbers](#stable-page-numbers), pages defined in `_config.yml`, a built-in list when there is no layout, JSON output, and an accessible [Load more](#load-more-and-infinite-scroll) or infinite scroll; jekyll-paginate's and jekyll-paginate-v2's config keeps working.
 - ⚡ [Build cache and parallel processing](#%EF%B8%8F-configuration) for large sites.
 
 <!-- #endregion features -->
@@ -220,7 +220,8 @@ valued**. I would appreciate your support! _Thank you!_
     - [23.12 Pages Defined in Config](#pages-defined-in-config)
     - [23.13 Pages Without Layout Files](#pages-without-layout-files)
     - [23.14 JSON Output](#json-output)
-    - [23.15 Migrating from jekyll-paginate or jekyll-paginate-v2](#migrating-from-jekyll-paginate-or-jekyll-paginate-v2)
+    - [23.15 Load More and Infinite Scroll](#load-more-and-infinite-scroll)
+    - [23.16 Migrating from jekyll-paginate or jekyll-paginate-v2](#migrating-from-jekyll-paginate-or-jekyll-paginate-v2)
 - [Credits](#-credits)
 - [Contributing](#-contributing)
 - [License](#-license)
@@ -2719,6 +2720,7 @@ On the first page, Previous is
 | `disabled` | `span` | Previous / Next that lead nowhere: a disabled `<span>`, or `hide`. |
 | `class` | `pagination` | Class of the `nav`, and prefix of its parts' classes. |
 | `previous`, `next`, `label`, `gap` | `Previous`, `Next`, `Pagination`, `…` | Labels; `label` is the `aria-label`. |
+| `style`, `loads`, `more`, `loading`, `loaded` | `pages`, ... | A [Load more](#load-more-and-infinite-scroll) button or infinite scroll. |
 
 Options are taken from the tag's arguments (Liquid values such as
 `page.older` work), then labels in `_data/pagination.yml`, then site
@@ -3114,7 +3116,9 @@ Every paginated page, group page and overview page then gets a JSON file
 next to it: `index.json` in the page's folder for a URL ending with `/`
 (`/blog/page/2/` → `/blog/page/2/index.json`), else the page's URL with
 `.json` for its extension (`/blog/page/2.html` → `/blog/page/2.json`). For
-"Load more" or infinite scroll, follow `pagination.next.json`:
+your own scripts (search, apps, a custom renderer), follow
+`pagination.next.json`; the built-in [Load more](#load-more-and-infinite-scroll)
+doesn't need it:
 
 ```json
 {
@@ -3138,6 +3142,72 @@ ones) plus `url` and `excerpt` (HTML); dates are ISO 8601; URLs leave out the
 `baseurl`. `group` and `groups` are there on group pages only, as
 [`paginator.group`](#group-navigation) has them; on overview pages the items
 are the groups (`{ name, slug, url, count }`). JSON is off by default.
+
+#### Load more and infinite scroll
+
+```liquid
+{% pagination style: more %}
+{% pagination style: infinite, loads: 3 %}
+```
+
+```yml
+# _config.yml: the default for every {% pagination %}
+jekyll-spaceship:
+  paginate-processor:
+    navigation:
+      style: more          # pages (default), more or infinite
+```
+
+The tag still renders the page links, so everything works without
+JavaScript. A small script, added once to pages that use these styles,
+turns them into a **Load more** button that appends the next page's items
+in place:
+
+- it fetches the next page's **HTML** (same origin only), takes the children
+  of its `data-paginate-items` element and appends copies of them to this
+  page's, so your theme keeps its own item markup and no JSON is needed;
+- it's a real `<button>`; the list is `aria-busy` while it loads, and a
+  polite live region then says "Loaded 2 more, 4 of 5";
+- focus moves to the first new item (given `tabindex="-1"`);
+- the address becomes the loaded page's (`history.replaceState`), so reload
+  and bookmarks land on a real page, and Back leaves the list as after any
+  change made in place;
+- if the page fails to load, the link is followed instead;
+- there is no animation.
+
+With `style: infinite` the next page also loads as the button scrolls into
+view, at most `loads` times (default `3`), so the footer stays reachable;
+the button stays for the rest. Focus doesn't move on these loads. Browsers
+without `IntersectionObserver` get the button.
+
+Mark the list in your layout with `data-paginate-items`; each of its element
+children is an item. The built-in list has it already:
+
+```liquid
+<ol class="posts" data-paginate-items>
+  {% for post in paginator.items %}
+    <li><a href="{{ post.url | relative_url }}">{{ post.title | escape }}</a></li>
+  {% endfor %}
+</ol>
+{% pagination style: more %}
+```
+
+One list per page: the script uses the first `data-paginate-items` element
+and the last navigation with a `more` style. Scripts inside new items are
+left out. The script is inline and the same on every page, so a
+`Content-Security-Policy` can allow it by its hash.
+
+| Option | Default | Meaning |
+|:--- |:--- |:--- |
+| `style` | `pages` | `pages`, `more` or `infinite`; a style's name needs no quotes. |
+| `loads` | `3` | With `infinite`, how many pages load by themselves. |
+| `more`, `loading` | `Load more`, `Loading…` | The button's text, and while it loads. |
+| `loaded` | `Loaded :count more, :shown of :total` | What the live region says. |
+
+Like the other labels, `more`, `loading` and `loaded` can be translated in
+`_data/pagination.yml`. The button and its status take the navigation's
+`css` styles: at least 44px tall, text contrast 5.2:1 (light) and 6.5:1
+(dark).
 
 #### Migrating from jekyll-paginate or jekyll-paginate-v2
 

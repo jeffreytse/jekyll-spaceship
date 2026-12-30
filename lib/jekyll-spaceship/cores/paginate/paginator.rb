@@ -29,6 +29,13 @@ module Jekyll::Spaceship
         })
         self.links = links
         @group = group
+        @sizes = per_page
+      end
+
+      # The items on this page and those before it
+      def items_through
+        shown = (1..page).sum { |num| @sizes[num - 1] || @sizes.last }
+        [shown, @fields['total_posts'].to_i].min
       end
 
       # What the page shows, for the build cache: its items (group
