@@ -34,7 +34,7 @@ module Jekyll::Spaceship
         @processor = processor
         @engine = engine
         @claimed = (engine.claimed + engine.generated).to_h { |page| [page, true] }.compare_by_identity
-        @logger = Logger.new('PaginateProcessor')
+        @logger = Paginate.logger
       end
 
       def run

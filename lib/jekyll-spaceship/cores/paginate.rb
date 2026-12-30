@@ -30,6 +30,11 @@ module Jekyll::Spaceship
       Manager.processors.find { |p| p.class.name == PROCESSOR }
     end
 
+    # The logger pagination warns through, named after the processor
+    def self.logger
+      @logger ||= Logger.new('PaginateProcessor')
+    end
+
     # The pager of the page at a URL, for {% pagination %}
     def self.pager_at(site, url)
       unless @index_site.equal?(site)
