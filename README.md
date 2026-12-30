@@ -3449,33 +3449,33 @@ warning, which points there, and ignored:
 
 ##### Differences from the plugins
 
-Where the plugins had reported bugs, spaceship differs:
+Spaceship differs from the plugins here:
 
 - `paginator.page_path` and the `page_trail` paths no longer end with
   `index.html` (`/blog/page2/`, not `/blog/page2/index.html`), so they match
-  the other paths; they lead to the same file (jekyll-paginate-v2 #98, #106,
-  #263). The pages' own URLs are unchanged; `canonical_urls` changes them.
+  the other paths; they lead to the same file. The pages' own URLs are
+  unchanged; `canonical_urls` changes them.
 - The first page of a page without a title stays without one; it used to get
-  the site's title (jekyll-paginate-v2 #251).
+  the site's title.
 - With a single page, `paginator.last_page_path` is that page; it used to
   point to a later page that is never written.
 - Without `sort_reverse`, items are listed newest first; set
-  `sort_reverse: false` for the old order (jekyll-paginate-v2 #230).
+  `sort_reverse: false` for the old order.
 - `offset` skips the first items of the list as shown; with
-  `sort_reverse: false` it used to drop the last ones (jekyll-paginate-v2 #242).
+  `sort_reverse: false` it used to drop the last ones.
 - Collection items Jekyll doesn't publish (future items with `future: false`,
-  `published: false`) are left out (jekyll-paginate-v2 #102, #249).
+  `published: false`) are left out.
 - Strings sort in natural, accent-aware order and `sort_field` matches field
-  names in any case (jekyll-paginate-v2 #187, #239).
-- Paginated Markdown pages are converted to HTML (jekyll-paginate-v2 #200, #213).
+  names in any case.
+- Paginated Markdown pages are converted to HTML.
 - `:num`, `:max` and `:title` are filled in once, everywhere in a `title` or
   `permalink`: a pattern can use one twice, and a page titled `Season :num`
   keeps its title (the plugin filled in only the first of each, and then the
   title's own).
 - Two pages written to the same file stop the build with an error instead of
-  overwriting one another (jekyll-paginate-v2 #229).
-- Bad config and empty lists log a warning instead of failing the build
-  (jekyll-paginate-v2 #259, #262), and unknown options are named in a warning.
+  overwriting one another.
+- Bad config and empty lists log a warning instead of failing the build,
+  and unknown options are named in a warning.
 - A page with `pagination: enabled: true` is paginated without
   `pagination: enabled: true` in `_config.yml` too.
 - `paginate:` and `pagination:` can be used together (jekyll-paginate-v2
@@ -3488,19 +3488,17 @@ Where the plugins had reported bugs, spaceship differs:
 With `autopages:`:
 
 - A tag or category that only hidden items have gets no page; it used to
-  get an empty one (jekyll-paginate-v2 #236).
+  get an empty one.
 - A kind whose layout doesn't exist gets no pages, so a site can use one
   kind without turning the others off; a kind in the config without its
-  layout is named in a warning (jekyll-paginate-v2 #83).
+  layout is named in a warning.
 - Titles use the name as written (`Posts tagged with C++`), not its
-  lower-cased slug (jekyll-paginate-v2 #225).
+  lower-cased slug.
 - URLs are escaped as Jekyll escapes them (`/tag/c%23/`,
   `/tag/machine%20learning/`), so names with `#`, spaces or other
-  characters link to their page; the files are where they were
-  (jekyll-paginate-v2 #20, #171, #174).
+  characters link to their page; the files are where they were.
 - Layouts are found as Jekyll finds them, in folders of `_layouts` and in
-  the theme; a layout in a folder is named by its path, `kinds/tag`
-  (jekyll-paginate-v2 #237).
+  the theme; a layout in a folder is named by its path, `kinds/tag`.
 - Names with the same slug (`C++` and `C#` with `slugify: default`) get
   unique URLs (`/tag/c/`, `/tag/c-2/`) and a warning instead of overwriting
   each other.
