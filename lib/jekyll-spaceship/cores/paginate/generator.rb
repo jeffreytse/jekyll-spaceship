@@ -16,10 +16,8 @@ module Jekyll::Spaceship
       # before the generators of other plugins, which see the pages
       priority :high
 
-      PROCESSOR = 'Jekyll::Spaceship::PaginateProcessor'
-
       def generate(site)
-        processor = Manager.processors.find { |p| p.class.name == PROCESSOR }
+        processor = Paginate.processor
         return if processor.nil?
 
         ignore_paginate_map(site)

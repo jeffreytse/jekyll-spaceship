@@ -13,16 +13,11 @@ module Jekyll::Spaceship
     # under the page's or site's `lang`, or for every language), then
     # `navigation:` in the paginate-processor config.
     class Tag < Liquid::Tag
-      PROCESSOR = 'Jekyll::Spaceship::PaginateProcessor'
+      include TagHelpers
 
       def initialize(name, markup, tokens)
         super
-        @arguments = {}
-        markup.scan(Liquid::TagAttributes) do |key, value|
-          @arguments[key] = key == 'style' && Navigation::STYLES.include?(value) ? value : Liquid::Expression.parse(value)
-        end
-        unknown = @arguments.keys - Navigation::DEFAULTS.keys
-        Logger.new('PaginateProcessor').warn "{% pagination %}: unknown option `#{unknown.join('`, `')}` is ignored" unless unknown.empty?
+        read_arguments(markup, Navigation::DEFAULTS.keys)
       end
 
       def render(context)
@@ -33,7 +28,7 @@ module Jekyll::Spaceship
         pager = Paginate.pager_at(site, page['url'])
         return '' if pager.nil? || pager.links.nil?
 
-        options = style(defaults(site).merge(labels(site, page)).merge(arguments(context)))
+        options = style(defaults.merge(data_labels(site, page, Navigation::LABELS)).merge(arguments(context)))
         base = site.config['baseurl'].to_s
         Navigation.render(pager.page, pager.total_pages.to_i, ->(num) { File.join('/', base, pager.link(num)) },
                           options, counts(pager))
@@ -66,23 +61,14 @@ module Jekyll::Spaceship
         { shown: shown, total: total }
       end
 
-      def defaults(_site)
-        processor = Manager.processors.find { |p| p.class.name == PROCESSOR }
-        navigation = processor&.config&.fetch('navigation', nil)
+      # a style's name is itself, not a variable
+      def argument(key, value)
+        key == 'style' && Navigation::STYLES.include?(value) ? value : super
+      end
+
+      def defaults
+        navigation = Paginate.processor&.config&.fetch('navigation', nil)
         navigation.is_a?(Hash) ? navigation : {}
-      end
-
-      def labels(site, page)
-        data = site.data['pagination']
-        return {} unless data.is_a?(Hash)
-
-        lang = page['lang'] || site.config['lang']
-        own = lang && data[lang.to_s].is_a?(Hash) ? data[lang.to_s] : {}
-        data.merge(own).select { |key, value| Navigation::LABELS.include?(key) && value.is_a?(String) }
-      end
-
-      def arguments(context)
-        @arguments.transform_values { |value| context.evaluate(value) }.reject { |_, value| value.nil? }
       end
     end
 

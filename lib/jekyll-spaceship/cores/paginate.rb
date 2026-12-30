@@ -23,6 +23,13 @@ module Jekyll::Spaceship
       ASSET = 'data-spaceship="pagination"'
     end
 
+    PROCESSOR = 'Jekyll::Spaceship::PaginateProcessor'
+
+    # The paginate-processor in the processors list, or nil
+    def self.processor
+      Manager.processors.find { |p| p.class.name == PROCESSOR }
+    end
+
     # The pager of the page at a URL, for {% pagination %}
     def self.pager_at(site, url)
       unless @index_site.equal?(site)
@@ -81,8 +88,10 @@ require_relative 'paginate/order'
 require_relative 'paginate/groups'
 require_relative 'paginate/settings'
 require_relative 'paginate/lists'
+require_relative 'paginate/tag_helpers'
 require_relative 'paginate/navigation'
 require_relative 'paginate/more'
+require_relative 'paginate/styles'
 require_relative 'paginate/seo'
 require_relative 'paginate/pager'
 require_relative 'paginate/paginator'

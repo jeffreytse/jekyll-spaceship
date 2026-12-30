@@ -1,12 +1,12 @@
 # frozen_string_literal: true
 
-require 'cgi'
-
 module Jekyll::Spaceship
   module Paginate
     # The page navigation of `{% pagination %}`: Previous, the pages
     # around the current one with the first and last, gaps, and Next.
     module Navigation
+      extend TagHelpers::Escape
+
       DEFAULTS = {
         # pages shown on each side of the current one
         'window' => 2,
@@ -102,11 +102,7 @@ module Jekyll::Spaceship
         data.map { |name, value| %( data-paginate-#{name}="#{h(value)}") }.join
       end
 
-      def self.h(value)
-        CGI.escapeHTML(value.to_s)
-      end
-
-      private_class_method :hole, :step, :more, :h
+      private_class_method :hole, :step, :more
     end
   end
 end
