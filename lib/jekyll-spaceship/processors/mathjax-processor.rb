@@ -50,21 +50,18 @@ module Jekyll::Spaceship
             break is_excluded = true if expr.match(pe)
           end
           next if is_excluded
-          # The last two subs double the backslash of \( \) and \[ \]
-          # delimiters, which kramdown otherwise treats as escaped brackets;
-          # they write 4 because the gsub below collapses "\\" to "\" in its
-          # replacement string. (No comments inside the chain: Ruby < 2.7
-          # rejects them before a leading-dot call.) The last gsub escapes
-          # _ and *, which kramdown reads as emphasis after a non-letter.
+          # kramdown reads every \\ as an escaped \, so doubling each
+          # backslash gives MathJax the expression as written, and no \( or
+          # \[ delimiter is taken for an escaped bracket. A backslash ending
+          # a line gets a space, or kramdown would take \\ for a line break.
+          # $$ is escaped so kramdown leaves display math to MathJax, and _
+          # and * so they aren't emphasis; \_ and \* already are escaped.
           escaped_expr = expr
-            .gsub(/(?<!^)\\(?!\S$)/, '\\\\\\\\')
-            .gsub(/(?<!\\)\$\$/, '\\\$\\\$')
-            .gsub(/\\\\(?=\s)/, '\\\\\\\\\\')
-            .gsub(/\\ /, '\\\\\\ ')
-            .sub(/\A\\(?=[(\[])/) { '\\' * 4 }
-            .sub(/\\(?=[)\]]\z)/) { '\\' * 4 }
-            .gsub(/(?<!\\)[_*]/) { |c| "\\\\#{c}" }
-          content = content.gsub(expr, escaped_expr)
+            .gsub(/\\(?![_*])/) { '\\\\' }
+            .gsub(/\\(?=\r?\n)/) { '\\ ' }
+            .gsub(/(?<!\\)\$\$/) { '\\$\\$' }
+            .gsub(/(?<!\\)[_*]/) { |c| "\\#{c}" }
+          content = content.gsub(expr) { escaped_expr }
         end
       end
       content

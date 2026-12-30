@@ -79,6 +79,19 @@ RSpec.describe Jekyll::Spaceship::MathjaxProcessor do
       expect(markdown_to_html(escaped('_em_ and $x_1$'))).to include('<em>em</em>', '$x_1$')
     end
 
+    # #81: a \\ ending a line became a <br>, so matrix rows ran together
+    it 'keeps \\ at the end of a line in display math' do
+      matrix = "$$\n\\begin{bmatrix}\na & b \\\\\nc & d\n\\end{bmatrix}\n$$"
+      html = markdown_to_html(escaped(matrix))
+      expect(html).not_to include('<br')
+      expect(Nokogiri::HTML5.fragment(html).text.gsub(/ +\n/, "\n")).to include(matrix)
+    end
+
+    it 'keeps backslashes at the start of a line in display math' do
+      math = "$$\n\\frac{a}{b}\n\\{x\\}\n$$"
+      expect(Nokogiri::HTML5.fragment(markdown_to_html(escaped(math))).text).to include(math)
+    end
+
     it 'leaves math inside inline code alone' do
       expect(escaped('`$x \\\\ y$`')).to eq('`$x \\\\ y$`')
     end
