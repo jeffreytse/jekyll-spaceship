@@ -1750,6 +1750,7 @@ jekyll-spaceship:
 
 Pages that turn the plugin off in their front matter
 (`jekyll-spaceship: false`) are not checked, though links to them are.
+
 ### 13. Code Block Titles
 
 Label a code block with its file name, as MkDocs and Docusaurus do, by adding
