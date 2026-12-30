@@ -162,8 +162,13 @@ module Jekyll::Spaceship
 
     # Elements whose text can't hold an expression for MathJax
     SKIPPED_ELEMENTS = ['code', 'pre', 'figure'].freeze
-    # Children an element may have and still be scanned as one text
-    SCANNED_CHILDREN = ['text', 'br', 'span', 'img', 'svg', 'a'].freeze
+    # Children an element may have and still be scanned as one text:
+    # inline elements, so a paragraph with bold or italic text counts,
+    # but no blocks, whose delimiters mustn't pair across paragraphs
+    SCANNED_CHILDREN = %w(
+      text br span img svg a
+      strong em b i u s del ins mark sub sup small abbr cite q time
+    ).freeze
 
     def scan_mathjax_expression(doc, &block)
       patterns = get_math_patterns()
