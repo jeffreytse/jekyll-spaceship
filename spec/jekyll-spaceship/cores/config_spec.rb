@@ -47,7 +47,7 @@ RSpec.describe Jekyll::Spaceship::Config do
       expect(described_class::DEFAULT_CONFIG['processors']).to include(
         'table-processor', 'mathjax-processor', 'plantuml-processor',
         'mermaid-processor', 'polyfill-processor', 'media-processor',
-        'emoji-processor', 'element-processor'
+        'emoji-processor', 'element-processor', 'alert-processor'
       )
     end
   end

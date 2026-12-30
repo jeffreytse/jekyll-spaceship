@@ -10,6 +10,7 @@ module Jekyll::Spaceship
         'plantuml-processor',
         'mermaid-processor',
         'polyfill-processor',
+        'alert-processor',
         'media-processor',
         'emoji-processor',
         'element-processor'
