@@ -18,6 +18,8 @@ module Jekyll::Spaceship
     #     overview: true                 # the page lists the groups
     #     formats: [html, json]          # also a JSON file per page (Formats)
     #     fields: [url, title]           # the fields of items in JSON
+    #     neighbours: true               # items get their place in the list (Neighbours)
+    #     stable: true                   # numbered pages keep their items (Paginate.stable_split)
     #
     # `defaults:` in the processor config (jekyll-spaceship:
     # paginate-processor: defaults:) gives the site defaults, checked once
@@ -37,13 +39,15 @@ module Jekyll::Spaceship
         'group' => nil,
         'overview' => false,
         'formats' => ['html'],
-        'fields' => Formats::FIELDS
+        'fields' => Formats::FIELDS,
+        'neighbours' => false,
+        'stable' => false
       }.freeze
 
       KEYS = DEFAULTS.keys.freeze
 
       attr_reader :errors, :items, :per_page, :where, :order, :permalink, :title, :description, :offset, :limit,
-                  :levels, :overview, :formats, :fields
+                  :levels, :overview, :formats, :fields, :neighbours, :stable
 
       # A page's `paginate:` front matter uses the new config: a
       # collection name, a map, or true
@@ -128,6 +132,28 @@ module Jekyll::Spaceship
         @formats, errors = Formats.parse(config['formats'])
         @errors.concat(errors)
         @fields = fields_of(config['fields'])
+        @neighbours = neighbours_of(config['neighbours'])
+        read_stable(config)
+      end
+
+      def read_stable(config)
+        @stable = config['stable']
+        unless [true, false].include?(@stable)
+          problem 'stable', "stable must be true or false, not #{@stable.inspect}"
+          @stable = false
+        end
+        return unless (@stable || @levels.any? { |level| level.stable == true }) && @permalink.include?(':max')
+
+        @errors << 'permalink: with stable: true, :max (the number of pages) moves numbered pages as items are added'
+      end
+
+      # false, true (lists named after the page and the groups) or a name
+      def neighbours_of(value)
+        return value if [true, false].include?(value)
+        return value.strip if value.is_a?(String) && !value.strip.empty?
+
+        problem "neighbours", "neighbours must be true, false or a list name, not #{value.inspect}"
+        false
       end
 
       def fields_of(value)

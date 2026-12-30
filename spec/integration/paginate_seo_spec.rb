@@ -69,6 +69,14 @@ RSpec.describe 'the page metadata of paginated pages' do
       expect(page_at('/page/2/').data['description']).to eq('Notes (page 2 of 3)')
     end
 
+    it "numbers stable pages as their titles do, by the number in their URL" do
+      build(index: index("description: Notes\n", "  stable: true\n  title: ':num/:max'\n  description: ':num/:max'\n"))
+      %w[/page/2/ /page/1/].each do |url|
+        expect(page_at(url).data['description']).to eq(page_at(url).data['title'])
+      end
+      expect(page_at('/page/1/').data['title']).to start_with('1/')
+    end
+
     it 'describes the later pages of groups too' do
       tagged = "---\nlayout: list\ntitle: Tags\ndescription: By tag\npaginate:\n  per_page: 1\n  group: tags\n---\n"
       @built = build_site(posts(3).transform_values { |text| text.sub('title:', "tags: [ruby]\ntitle:") }

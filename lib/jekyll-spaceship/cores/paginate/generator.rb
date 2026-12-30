@@ -21,6 +21,7 @@ module Jekyll::Spaceship
 
       def generate(site)
         Paginate.reset_index
+        Neighbours.reset
         Themes.restore(site)
         Collisions.expect(site, [])
         processor = Manager.processors.find { |p| p.class.name == PROCESSOR }

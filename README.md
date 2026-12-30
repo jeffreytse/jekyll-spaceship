@@ -143,7 +143,7 @@ valued**. I would appreciate your support! _Thank you!_
 - 🗺️ [Maps and 3D models](#20-maps-and-3d-models) from GeoJSON, TopoJSON and STL blocks.
 - ⌨️ [Keyboard keys](#21-keyboard-keys) such as `++ctrl+alt+del++`.
 - 📝 [Wiki links](#22-wiki-links) such as `[[Page Name]]` and `![[image.png]]`, as Obsidian writes them.
-- 📄 [Pagination](#23-pagination) of posts and collections on any page with `paginate:`, rich filters and sorting, clean URLs and a `{% pagination %}` navigation tag; [archives](#grouping-and-archives) by tag, category, date, letter or any field with group navigation and overview pages, pages defined in `_config.yml`, a built-in list when there is no layout, JSON output, an accessible [Load more](#load-more-and-infinite-scroll) or infinite scroll, and [search-friendly](#search-friendly-page-metadata) titles, descriptions, canonical and prev / next links for every page; jekyll-paginate's and jekyll-paginate-v2's config keeps working.
+- 📄 [Pagination](#23-pagination) of posts and collections on any page with `paginate:`, rich filters and sorting, clean URLs and a `{% pagination %}` navigation tag; [archives](#grouping-and-archives) by tag, category, date, letter or any field with group navigation and overview pages, [neighbours within a list](#neighbours-within-a-list) for series navigation, [stable page numbers](#stable-page-numbers), pages defined in `_config.yml`, a built-in list when there is no layout, JSON output, an accessible [Load more](#load-more-and-infinite-scroll) or infinite scroll, and [search-friendly](#search-friendly-page-metadata) titles, descriptions, canonical and prev / next links for every page; jekyll-paginate's and jekyll-paginate-v2's config keeps working.
 - ⚡ [Build cache and parallel processing](#%EF%B8%8F-configuration) for large sites.
 
 <!-- #endregion features -->
@@ -214,13 +214,15 @@ valued**. I would appreciate your support! _Thank you!_
     - [23.6 The `{% pagination %}` Tag](#the--pagination--tag)
     - [23.7 Grouping and Archives](#grouping-and-archives)
     - [23.8 Group Navigation](#group-navigation)
-    - [23.9 Overview Pages](#overview-pages)
-    - [23.10 Pages Defined in Config](#pages-defined-in-config)
-    - [23.11 Pages Without Layout Files](#pages-without-layout-files)
-    - [23.12 JSON Output](#json-output)
-    - [23.13 Load More and Infinite Scroll](#load-more-and-infinite-scroll)
-    - [23.14 Search-Friendly Page Metadata](#search-friendly-page-metadata)
-    - [23.15 Migrating from jekyll-paginate or jekyll-paginate-v2](#migrating-from-jekyll-paginate-or-jekyll-paginate-v2)
+    - [23.9 Neighbours Within a List](#neighbours-within-a-list)
+    - [23.10 Stable Page Numbers](#stable-page-numbers)
+    - [23.11 Overview Pages](#overview-pages)
+    - [23.12 Pages Defined in Config](#pages-defined-in-config)
+    - [23.13 Pages Without Layout Files](#pages-without-layout-files)
+    - [23.14 JSON Output](#json-output)
+    - [23.15 Load More and Infinite Scroll](#load-more-and-infinite-scroll)
+    - [23.16 Search-Friendly Page Metadata](#search-friendly-page-metadata)
+    - [23.17 Migrating from jekyll-paginate or jekyll-paginate-v2](#migrating-from-jekyll-paginate-or-jekyll-paginate-v2)
 - [Credits](#-credits)
 - [Contributing](#-contributing)
 - [License](#-license)
@@ -2531,6 +2533,8 @@ and a page titled `Season :num` keeps `:num` in its title.
 | `overview` | `false` | With `group`, the page lists its groups instead of its items ([overview pages](#overview-pages)). |
 | `formats` | `[html]` | `[html, json]` also writes a JSON file per page ([JSON output](#json-output)). |
 | `fields` | `[url, title, date, excerpt]` | The item fields in JSON files. |
+| `neighbours` | `false` | `true` or a list name: each item gets its place in the list and its groups' lists ([neighbours](#neighbours-within-a-list)). |
+| `stable` | `false` | Numbered pages keep their items as new ones arrive ([stable page numbers](#stable-page-numbers)). |
 
 **Site defaults** go in the processor config, next to its `navigation:` and
 `css:` options; a page's own options override them:
@@ -2803,6 +2807,7 @@ map's options:
 | `title` | `:name - :title` | Title of the group's first page. |
 | `layout` | the page's | Layout of the group's pages. |
 | `slugify` | `default` | Jekyll's slugify mode for the group's slug (`raw`, `default`, `pretty`, `ascii`, `latin`, `none`), or `{ mode: ascii, cased: true }`. |
+| `stable` | the page's | [Stable page numbers](#stable-page-numbers) for the group's pages: `true` or `false`. |
 
 **Values:** a list field puts the item in a group per value. Values are
 trimmed and compared ignoring case (and Unicode forms), and the group is
@@ -2864,6 +2869,174 @@ current one, for breadcrumbs. Both are `nil` and `[]` elsewhere.
   {% if g.next %}<a href="{{ g.next.url | relative_url }}">{{ g.next.name }} →</a>{% endif %}
 </nav>
 ```
+
+#### Neighbours within a list
+
+Jekyll's `page.previous` and `page.next` step through every post by date.
+For "next in this series", "next in Ruby" or "Part 2 of 5", give a paginated
+page `neighbours: true`: each of its items then knows its place in the list,
+and in the list of each of its groups.
+
+```yml
+---
+title: Rails Guide
+paginate:
+  where: { series: rails-guide }
+  sort: date                     # part 1 first
+  neighbours: true               # or a name: neighbours: rails
+---
+```
+
+Each item gets `page.lists`, a map of its lists by name:
+
+| Field | Value |
+|:--- |:--- |
+| `name` | The list's name. |
+| `title` | The page's title, or the group's name. |
+| `url` | The list's first page (without the `baseurl`). |
+| `index`, `total` | The item's place, from 1, and the list's size. |
+| `previous`, `next` | The items before and after it in the list's order, as on its pages: `{ title, url }`, or `nil` at the ends. |
+| `first`, `last` | The first and last items: `{ title, url }`. |
+
+A list is named after the page's last URL part (`rails-guide` for
+`/rails-guide/` or `/rails-guide.html`, `index` for the site's root), or
+`neighbours: <name>`. A group's list is named after its slug, with the slugs
+of the levels above for nested groups (`ruby`, `books/fiction`, `2024/05`),
+after the name given (`neighbours: tag` gives `tag/ruby`). The page's own
+list is there too, unless it is an overview. Two lists with the same name
+are a warning: the first keeps it. An item whose front matter has `lists:`
+keeps it, with a warning.
+
+An item can be in several lists, so pick the one to show by name:
+
+```liquid
+{% assign part = page.lists.rails-guide %}
+{% if part %}
+  <p>Part {{ part.index }} of {{ part.total }} in <a href="{{ part.url | relative_url }}">{{ part.title }}</a></p>
+  {% if part.next %}<a href="{{ part.next.url | relative_url }}">Next: {{ part.next.title }}</a>{% endif %}
+{% endif %}
+```
+
+Or let `{% list_nav %}` render it: `{% list_nav rails-guide %}` (a list
+name, quoted or not, or a Liquid value such as `page.series`), or
+`{% list_nav %}` for an item in one list only. It renders nothing for an item
+outside the list.
+
+```html
+<nav class="list-nav" aria-label="Rails Guide" data-spaceship="list-nav">
+  <p class="list-nav-position">Part 2 of 3 in <a href="/rails-guide/">Rails Guide</a></p>
+  <ul class="list-nav-list">
+    <li class="list-nav-item list-nav-previous"><a class="list-nav-link" href="/2024/01/01/setup/" rel="prev"><span class="list-nav-label">Previous</span> <span class="list-nav-title">Setup</span></a></li>
+    <li class="list-nav-item list-nav-next"><a class="list-nav-link" href="/2024/01/03/views/" rel="next"><span class="list-nav-label">Next</span> <span class="list-nav-title">Views</span></a></li>
+  </ul>
+</nav>
+```
+
+| Option | Default | Meaning |
+|:--- |:--- |:--- |
+| `class` | `list-nav` | Class of the `nav`, and prefix of its parts' classes. |
+| `label` | `:title` | The `aria-label` (`:title`: the list's title). |
+| `position` | `Part :index of :total in :title` | The position text; `:title` links to the list. |
+| `previous`, `next` | `Previous`, `Next` | Labels of the links. |
+
+Options are taken from the tag's arguments
+(`{% list_nav rails-guide, previous: "Back" %}`), then from `list_nav:` in
+`_data/pagination.yml`, for every language or per `lang`:
+
+```yml
+# _data/pagination.yml
+fr:
+  list_nav:
+    position: "Partie :index sur :total de :title"
+    previous: Précédent
+    next: Suivant
+```
+
+Its default styles follow the navigation's [`css` setting](#the--pagination--tag):
+light by default, dark with `css: { dark: true }` or `{ dark: auto }`, none
+with `css: false`, with the same colours (text contrast of at least 4.5:1)
+and links at least 44px tall.
+
+The places are given before any page renders, so list pages can read
+`item.lists` too, and they are worked out again on every build (and on every
+`jekyll serve` rebuild): adding a post to a series updates the items around
+it, and the build cache renders them again.
+
+#### Stable page numbers
+
+In a newest-first list, every new post moves every item one place, so
+`/blog/page/5/` shows other posts after each post: bookmarks, caches and
+search results point at pages that changed. With `stable: true`, numbered
+pages are filled from the oldest item and numbered from it, so a numbered
+page keeps its items for good:
+
+```yml
+paginate:
+  per_page: 3
+  stable: true
+```
+
+With 7 posts, P1 the oldest:
+
+| URL | Page | Items |
+|:--- |:--- |:--- |
+| `/blog/` | 1 | P7 |
+| `/blog/page/2/` | 2 | P6, P5, P4 |
+| `/blog/page/1/` | 3 | P3, P2, P1 |
+
+After P8, P9 and P10:
+
+| URL | Page | Items |
+|:--- |:--- |:--- |
+| `/blog/` | 1 | P10 |
+| `/blog/page/3/` | 2 | P9, P8, P7 |
+| `/blog/page/2/` | 3 | P6, P5, P4 |
+| `/blog/page/1/` | 4 | P3, P2, P1 |
+
+- **The page itself** (`/blog/`) is page 1 and holds the newest items that
+  don't fill a page: 1 to `per_page` of them. It is the only page whose
+  items change as posts are added.
+- **A numbered page** holds `per_page` items, always. The number in its URL
+  counts from the oldest page, and it gets that URL once it is full and a
+  newer item has arrived, so a numbered URL never shows other items when
+  newer ones are added, however many at a time.
+- **Page numbers** in `paginator` and `{% pagination %}` still count from
+  the newest page: page 1 is the page itself, Next leads to older items, and
+  themes keep working. So the second page has the highest number in its
+  URL (`/blog/page/3/` above), and a page's place (`paginator.page`,
+  `total_pages`, its Previous and Next) changes as pages are added; its items
+  and URL don't. `:num` in `title` is the number in the URL, so titles stay
+  too.
+
+What it can't keep: an item added between older ones (a post dated in the
+past), removed or re-sorted changes the numbered pages from its place up to
+the newest ones; older pages keep their items. It counts on new items coming
+first in the list, as with the default `sort: -date`.
+
+Why not number pages from the newest, as without `stable`, and only fill
+them from the oldest? Then adding posts fills page 1, and once it is full a
+new page 2 appears and every older page is renumbered: `/blog/page/5/` would
+again show other posts, every `per_page` posts instead of every post.
+Counting the URL numbers from the oldest page is the only way to keep a URL's
+items fixed while page 1 stays the newest page.
+
+With the other options:
+
+- `per_page: [5, 10]`: numbered pages hold 10 (the last size) and the page
+  itself at least 5 (the first size). When fewer than 5 are left over, the
+  newest full page is shown on the page itself too, until it gets its URL:
+  page 1 holds 5 to 14 items. Sizes in between are not used.
+- `offset` skips the newest items, as before. `limit` keeps the newest pages:
+  older pages are left out, so their URLs disappear instead of changing.
+- With `group`, every group's pages are stable too; `stable:` on a group
+  level overrides the page's. Overview pages, which list groups, are not
+  made stable: new groups come in name order.
+- JSON files and [neighbours](#neighbours-within-a-list) follow the same
+  pages and order.
+- `:max` in `permalink` (the highest number) moves numbered pages as pages
+  are added, and is named in a warning. Themes that build page links from
+  `site.paginate_path` and a page number get the wrong URLs: use
+  `paginator`'s links or `{% pagination %}`.
 
 #### Overview pages
 
@@ -3055,6 +3228,9 @@ page 1 hides their items. So each page of a `paginate:` page gets its own:
   paginate:
     description: ":description, page :num"   # or false: page 1's on every page
   ```
+
+  On [stable](#stable-page-numbers) pages, `:num` and `:max` are the
+  numbers in the URLs, as in titles.
 
 - **canonical URL**: each page is its own canonical. A `canonical_url` in
   the page's front matter stays on page 1 only.

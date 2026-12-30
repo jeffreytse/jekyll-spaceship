@@ -28,7 +28,8 @@ module Jekyll::Spaceship
           source = page.respond_to?(:source_page) ? page.source_page : page
           page.data.delete('canonical_url') if page.data['canonical_url'] == source.data['canonical_url']
           pattern = patterns.fetch(source) { patterns[source] = Settings.new(page.data['paginate'], defaults).description }
-          describe(page, pattern, info['page'], info['total_pages'])
+          # As in the title: on stable pages, the number in the URL
+          describe(page, pattern, info.fetch('number', info['page']), info.fetch('max', info['total_pages']))
         end
       end
 
