@@ -213,12 +213,18 @@ jekyll-spaceship:
       include: []   # include patterns for math expressions checking (regexp)
       exclude: []   # exclude patterns for math expressions checking (regexp)
   plantuml-processor:
-    mode: default  # mode value 'pre-fetch' for fetching image at building stage
+    # 'pre-fetch' fetches the SVG while building; 'pre-build' and
+    # 'pre-build-inline' render it locally with PlantUML (see below)
+    mode: default
     css:
       class: plantuml
     syntax:
       code: 'plantuml!'
       custom: ['@startuml', '@enduml']
+    jar: null          # plantuml.jar for local rendering, else `plantuml` on PATH
+    java: java         # java command running the jar
+    plantuml_args: []  # extra command line arguments for local rendering
+    svg_dir: assets/plantuml
     src: https://www.plantuml.com/plantuml/svg/
   mermaid-processor:
     # 'pre-fetch' fetches the SVG while building; 'pre-build' and
@@ -760,6 +766,60 @@ Bob -> Alice : hello
 Code above would be parsed as:
 
 ![PlantUML Diagram](https://user-images.githubusercontent.com/9413601/82813883-9180b300-9ec8-11ea-8778-f450e0056938.png)
+
+#### Local PlantUML rendering
+
+By default diagrams are rendered by the PlantUML server, so their source is
+sent to `www.plantuml.com` (or the server set in `src`). They can instead be
+rendered on your machine or CI runner with PlantUML itself, so builds work
+offline and the source never leaves the build.
+
+Install [Java](https://adoptium.net) and [Graphviz](https://graphviz.org)
+(needed by most diagrams other than sequence diagrams), then either:
+
+- download `plantuml.jar` from the
+  [PlantUML releases](https://github.com/plantuml/plantuml/releases), e.g. into
+  the site, and set its path (relative to the site source) in `jar`, or
+- install a `plantuml` command on `PATH` (`brew install plantuml`,
+  `apt install plantuml`, ...), used when `jar` isn't set.
+
+Then enable local rendering in `_config.yml`:
+
+```yaml
+jekyll-spaceship:
+  plantuml-processor:
+    mode: pre-build
+    jar: plantuml.jar  # leave out to use `plantuml` on PATH
+```
+
+| Mode | Output |
+|------|--------|
+| `pre-build` | Writes each diagram to an SVG file under `svg_dir` (default `assets/plantuml`) and links it with an `<img>` element. |
+| `pre-build-inline` | Embeds the complete `<svg>` element directly in the page. |
+
+The jar is run as `java -Djava.awt.headless=true -jar <jar> -tsvg -pipe`, with
+`plantuml_args` appended (e.g. `['-config', 'plantuml.cfg']` for a shared
+skin). Starting Java takes a moment per diagram, but rendered SVGs are kept in
+the build cache: a diagram is only rendered again when its code or
+`plantuml_args` change.
+
+A diagram with errors shows PlantUML's error image, as the server would, and
+logs PlantUML's message. If Java, the jar or `plantuml` is missing, or
+PlantUML fails otherwise, a warning is logged and the diagram falls back to
+`pre-fetch` (which sends it to the server), then to the configured URL: a
+missing PlantUML never breaks the build.
+
+On GitHub Actions, Java and Graphviz can be installed with:
+
+```yaml
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Install Graphviz
+        run: sudo apt-get update && sudo apt-get install -y graphviz
+```
 
 ### 4. Mermaid Usage
 

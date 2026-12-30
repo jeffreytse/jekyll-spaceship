@@ -227,7 +227,14 @@ RSpec.describe Jekyll::Spaceship::Processor do
     it 'returns nil and logs when the request fails' do
       stub_http('https://x/a.svg', body: 'nope', status: 500)
       log = logged { expect(described_class.fetch_img_data('https://x/a.svg')).to be_nil }
-      expect(log).to match(/nope/)
+      expect(log).to match(%r{https://x/a\.svg returned 500: nope})
+    end
+
+    it 'logs the status, not a long or markup error body' do
+      long = 'https://x/' + ('a' * 100)
+      stub_http(long, body: '<svg>an error image</svg>', status: 400)
+      log = logged { described_class.fetch_img_data(long) }
+      expect(log).to match(%r{https://x/a{70}\.\.\. returned 400\z}).and(satisfy { |l| !l.include?('<svg') })
     end
 
     it 'requests each URL only once' do

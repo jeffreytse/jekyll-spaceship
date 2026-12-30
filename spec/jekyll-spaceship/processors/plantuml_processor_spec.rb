@@ -108,6 +108,153 @@ RSpec.describe Jekyll::Spaceship::PlantumlProcessor do
     end
   end
 
+  describe 'local rendering with plantuml' do
+    let(:source) { Dir.mktmpdir('site') }
+    let(:site) { Struct.new(:source, :baseurl, :dest).new(source, '/blog', File.join(source, '_site')) }
+    let(:bin) { File.join(source, 'bin') }
+    let(:calls) { [] }
+    let(:markdown) { "@startuml\nA -> B\n@enduml" }
+    let(:code) { "@startuml\nA -> B\n@enduml" }
+    let(:status) { instance_double(Process::Status, success?: true) }
+    let(:svg) { '<svg width="10"><text>\\n</text></svg>' }
+    let(:stderr) { '' }
+
+    # a plantuml command on PATH; Open3 is stubbed, nothing runs
+    before do
+      FileUtils.mkdir_p(bin)
+      File.write(File.join(bin, 'plantuml'), '')
+      File.chmod(0o755, File.join(bin, 'plantuml'))
+      stub_const('ENV', ENV.to_h.merge('PATH' => bin))
+      Jekyll::Spaceship::DiagramFiles.files.clear
+      allow(Open3).to receive(:capture3) do |*args, stdin_data:|
+        calls << { args: args, code: stdin_data }
+        [status.success? ? svg : '<svg>error</svg>', stderr, status]
+      end
+    end
+
+    after { FileUtils.rm_rf(source) }
+
+    def local(markdown, config = {})
+      processor = plantuml(config)
+      processor.instance_variable_set(:@page, Struct.new(:site).new(site))
+      [process_markdown(processor, markdown), processor]
+    end
+
+    context 'with pre-build-inline' do
+      let(:mode) { { 'mode' => 'pre-build-inline' } }
+
+      it 'inlines the svg, keeping backslashes' do
+        html, = local(markdown, mode)
+        expect(html).to eq('<svg class="plantuml" width="10"><text>\\n</text></svg>')
+      end
+
+      it 'runs plantuml from PATH with the diagram on stdin' do
+        local(markdown, mode)
+        expect(calls.first[:args]).to eq([File.join(bin, 'plantuml'), '-tsvg', '-pipe', '-charset', 'UTF-8'])
+        expect(calls.first[:code]).to eq(code)
+      end
+
+      it 'runs a configured jar with java, headless' do
+        File.write(File.join(source, 'plantuml.jar'), '')
+        local(markdown, mode.merge('jar' => 'plantuml.jar', 'java' => '/opt/java'))
+        expect(calls.first[:args].first(4))
+          .to eq(['/opt/java', '-Djava.awt.headless=true', '-jar', File.join(source, 'plantuml.jar')])
+      end
+
+      it 'passes plantuml_args' do
+        local(markdown, mode.merge('plantuml_args' => ['-config', 'skin.cfg']))
+        expect(calls.first[:args].last(2)).to eq(['-config', 'skin.cfg'])
+      end
+
+      it 'renders a diagram once' do
+        2.times { local(markdown, mode) }
+        expect(calls.size).to eq(1)
+      end
+
+      it 'renders a diagram again with other arguments' do
+        local(markdown, mode)
+        local(markdown, mode.merge('plantuml_args' => ['-DPLANTUML_LIMIT_SIZE=8192']))
+        expect(calls.size).to eq(2)
+      end
+
+      context 'when the diagram has an error' do
+        let(:status) { instance_double(Process::Status, success?: false, exitstatus: 200) }
+        let(:stderr) { "ERROR\n2\nSyntax Error? (Assumed diagram type: class)\n" }
+
+        it "shows plantuml's error image without asking the server" do
+          html = nil
+          expect(logged { html, = local(markdown, mode) })
+            .to match(/errors in a diagram, showing them: ERROR 2 Syntax Error\? \(Assumed diagram type: class\)/)
+          expect(html).to eq('<svg class="plantuml">error</svg>')
+        end
+      end
+
+      context 'when plantuml fails otherwise' do
+        let(:status) { instance_double(Process::Status, success?: false, exitstatus: 1) }
+        let(:stderr) { "Exception in thread main\n" }
+
+        it "warns with plantuml's message and falls back to the server" do
+          stub_http(plantuml.get_url(code), body: '<svg width="1"></svg>', content_type: 'image/svg+xml')
+          html = nil
+          expect(logged { html, = local(markdown, mode) }).to match(/plantuml failed: Exception in thread main/)
+          expect(html).to eq('<svg class="plantuml" width="1"></svg>')
+        end
+      end
+
+      it 'falls back when plantuml cannot be started' do
+        allow(Open3).to receive(:capture3).and_raise(Errno::ENOENT, 'java')
+        stub_http(plantuml.get_url(code), body: 'down', status: 500)
+        html = nil
+        expect(logged { html, = local(markdown, mode) }).to match(/plantuml failed.*No such file/)
+        expect(Nokogiri::HTML5.fragment(html).at('img')['src']).to eq(plantuml.get_url(code))
+      end
+
+      it 'falls back when plantuml is not installed' do
+        stub_const('ENV', ENV.to_h.merge('PATH' => ''))
+        stub_http(plantuml.get_url(code), body: 'down', status: 500)
+        expect(logged { local(markdown, mode) }).to match(/plantuml not found/)
+        expect(Open3).not_to have_received(:capture3)
+      end
+
+      it 'falls back when the configured jar is missing' do
+        stub_http(plantuml.get_url(code), body: 'down', status: 500)
+        expect(logged { local(markdown, mode.merge('jar' => 'nope.jar')) })
+          .to match(%r{plantuml jar not found: .*/nope\.jar})
+        expect(Open3).not_to have_received(:capture3)
+      end
+    end
+
+    context 'with pre-build' do
+      let(:mode) { { 'mode' => 'pre-build' } }
+
+      it 'links an svg file under the site baseurl' do
+        html, = local(markdown, mode)
+        expect(Nokogiri::HTML5.fragment(html).at('img')['src'])
+          .to match(%r{\A/blog/assets/plantuml/\h{16}\.svg\z})
+      end
+
+      it 'writes the svg into the site when the site is written' do
+        html, = local(markdown, mode.merge('svg_dir' => 'img/uml'))
+        Jekyll::Spaceship::DiagramFiles.write(site)
+        path = Nokogiri::HTML5.fragment(html).at('img')['src'].delete_prefix('/blog/')
+        expect(path).to start_with('img/uml/')
+        expect(File.read(File.join(site.dest, path))).to eq(svg)
+      end
+
+      it 'registers the svg again for a page restored from the page cache' do
+        _, processor = local(markdown, mode)
+        Jekyll::Spaceship::DiagramFiles.files.clear
+        processor.restore_from_cache(processor.page, true)
+        expect(Jekyll::Spaceship::DiagramFiles.files.values).to eq([svg])
+      end
+    end
+
+    it 'does not run plantuml in the default mode' do
+      local(markdown)
+      expect(Open3).not_to have_received(:capture3)
+    end
+  end
+
   describe 'handled flag' do
     it 'is set when a diagram was rendered' do
       processor = plantuml

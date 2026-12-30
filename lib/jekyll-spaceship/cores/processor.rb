@@ -329,10 +329,18 @@ module Jekyll::Spaceship
       Cache.fetch("img:#{url}") { request_img_data(url) }
     end
 
+    # The status of a failed response, with its body when that is a short
+    # message rather than a page or an (error) image
+    def self.http_error(url, res)
+      body = res.body.to_s.strip
+      detail = body.empty? || body.length > 200 || body.start_with?('<') ? '' : ": #{body}"
+      "#{url[0, 80]}#{'...' if url.length > 80} returned #{res.code}#{detail}"
+    end
+
     def self.request_img_data(url)
       begin
         res = Net::HTTP.get_response URI(url)
-        raise res.body unless res.is_a?(Net::HTTPSuccess)
+        raise http_error(url, res) unless res.is_a?(Net::HTTPSuccess)
 
         content_type = res.header['Content-Type']
         raise 'Unknown content type!' if content_type.nil?

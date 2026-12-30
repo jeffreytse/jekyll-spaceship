@@ -6,6 +6,7 @@ require 'jekyll-spaceship/cores/config'
 require 'jekyll-spaceship/cores/manager'
 require 'jekyll-spaceship/cores/parallel'
 require 'jekyll-spaceship/cores/processor'
+require 'jekyll-spaceship/cores/diagram_files'
 require 'jekyll-spaceship/cores/register'
 
 module Jekyll::Spaceship
