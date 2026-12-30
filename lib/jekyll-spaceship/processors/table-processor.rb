@@ -377,6 +377,10 @@ module Jekyll::Spaceship
       cell = data.cell
       cvter = @markdown_converter
       return if cvter.nil?
+      # a nested table is html written in the cell, which markdown would
+      # mangle; it is handled as a table of its own
+      return if cell.at_css('table')
+
       original = cell_html(cell)
       if original.include?('<code')
         content = self.pre_exclude(original, [CODE_TAG_PATTERN])
