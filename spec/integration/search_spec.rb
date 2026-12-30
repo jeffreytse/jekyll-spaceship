@@ -99,6 +99,32 @@ RSpec.describe 'search index (search-processor)' do
     end
   end
 
+  context 'with markup that belongs in the head or ends the document' do
+    before(:all) do
+      @built = build_site({
+        '_posts/2024-01-01-markup.md' => <<~MD,
+          ---
+          title: Markup
+          ---
+          Before <title>Inline title</title><meta name="x" content="y"> middle
+
+          </body></html>
+
+          After the end.
+        MD
+        '_config.yml' => "jekyll-spaceship:\n  processors:\n    - search-processor\n"
+      })
+    end
+
+    after(:all) { @built.cleanup }
+
+    it 'keeps all the text, in order' do
+      # Kramdown escapes the stray end tags, so they are text
+      expect(index(@built).first['content'])
+        .to eq('Before Inline title middle </body></html> After the end.')
+    end
+  end
+
   context 'with custom options' do
     before(:all) do
       @built = build_site(
