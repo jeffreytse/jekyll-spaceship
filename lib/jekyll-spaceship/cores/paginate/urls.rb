@@ -12,13 +12,14 @@ module Jekyll::Spaceship
     # whose config is used (V1, V2); Canonical is the opt-in
     # `canonical_urls` instead.
     module Urls
-      PLACEHOLDER = /:(num|max|title|group\d*|name\d*)/
+      PLACEHOLDER = /:(num|max|title|group\d*|name\d*)\b/
 
       # The pattern with every :num, :max (when total is given), :title
       # (when title is given) and, with a group (Groups::Group), :group and
       # :name (its slug and name) and :group1, :name1, ... (those of the
       # group at that level) filled in, in one pass: a title or a name that
-      # has `:num` in it keeps it.
+      # has `:num` in it keeps it. A placeholder must end at a word
+      # boundary, so `:names` or `:titles` is left as written.
       def self.format(pattern, num, total = nil, title: nil, group: nil)
         values = { 'num' => num, 'max' => total, 'title' => title }
         pattern.to_s.gsub(PLACEHOLDER) do |match|

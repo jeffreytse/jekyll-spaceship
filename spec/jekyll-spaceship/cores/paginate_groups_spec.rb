@@ -145,7 +145,7 @@ RSpec.describe 'pagination groups' do
       expect(groups.format(':name1 / :name (:title) :group-:group', fiction, ':name')).to eq('Top :num / Fiction (:name) fiction-fiction')
       expect(Jekyll::Spaceship::Paginate::Urls.format(':title - page :num', 2, title: groups.format(':name', books)))
         .to eq('Top :num - page 2')
-      expect(groups.format(':group0 :group3 :names', fiction)).to eq(':group0 :group3 Fictions')
+      expect(groups.format(':group0 :group3 :names', fiction)).to eq(':group0 :group3 :names')
     end
 
     it 'reports slug collisions among siblings' do
