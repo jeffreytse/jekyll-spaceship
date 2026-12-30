@@ -134,6 +134,7 @@ Spaceship is a minimalistic, powerful and extremely customizable [Jekyll](https:
   - [13. Code Block Titles](#13-code-block-titles)
   - [14. Content Tabs](#14-content-tabs)
   - [15. GitHub References](#15-github-references)
+  - [16. Heading Anchors](#16-heading-anchors)
 - [Credits](#credits)
 - [Contributing](#contributing)
 - [License](#license)
@@ -1896,6 +1897,50 @@ GitHub's username rules (letters, digits and single inner hyphens, at most 39
 characters). A bare SHA must be lowercase hexadecimal with at least one digit
 and one letter, so plain numbers (`1234567`, `20240101`) and words written in
 hex letters (`deadbeef`, `effaced`) are not taken for commits.
+
+### 16. Heading Anchors
+
+The anchor processor adds a link to each heading that has an id, as GitHub
+does, so readers can copy a link to a section. Kramdown gives headings ids
+by default. It is not enabled by default: add `anchor-processor` to the
+processors you use.
+
+```yml
+jekyll-spaceship:
+  processors:
+    # ... the processors you use
+    - anchor-processor
+```
+
+A heading such as `## Install` becomes:
+
+```html
+<h2 id="install">Install<a class="anchor" href="#install" aria-label="Link to Install">#</a></h2>
+```
+
+Headings without an id, and headings that already hold a link with the
+anchor class, are left alone. Ids with spaces or non-ASCII characters are
+percent-encoded in the link.
+
+Pages with anchors get a small stylesheet: the link is hidden until the
+heading is hovered or the link has keyboard focus, and always shown on
+touch screens. It is hidden with `opacity`, so showing it moves nothing.
+The stylesheet comes before your own stylesheets, so your CSS overrides it.
+The options and their defaults:
+
+```yml
+jekyll-spaceship:
+  anchor-processor:
+    css: true                # false to style the links yourself
+    class: anchor            # class of the links
+    symbol: '#'              # text of the links, e.g. '¶' or '🔗'
+    position: after          # 'after' or 'before' the heading text
+    levels: [2, 3, 4, 5, 6]  # heading levels to link
+    exclude: []              # CSS selectors, e.g. ['.toc', '.no-anchor']
+```
+
+Headings matching a selector in `exclude`, or inside an element matching
+one, get no link.
 
 ## Credits
 
