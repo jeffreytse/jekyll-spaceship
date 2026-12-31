@@ -20,7 +20,7 @@ RSpec.describe 'media in a site' do
     it 'embeds media in a table cell' do
       cell = @built.html('index.html').at('td')
       expect([cell.at('img'), cell.at('iframe')&.[]('src')])
-        .to eq([nil, 'https://www.youtube.com/embed/dQw4w9WgXcQ'])
+        .to eq([nil, 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ'])
     end
   end
 
