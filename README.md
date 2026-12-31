@@ -505,10 +505,14 @@ Pages without the key use every enabled processor.
 
 Noted that GitHub filters out style property, so the example displays with the obsolete align property. But in actual this plugin outputs style property with text-align CSS attribute.
 
+Only tables written in Markdown are handled: a table written in HTML is left as it is. Header cells get a `scope` attribute (`col`, or `colgroup` for a cell spanning columns), unless an attribute list sets one.
+
 #### Rowspan and Colspan
 
 ^^ in a cell indicates it should be merged with the cell above.  
 This feature is contributed by [pmccloghrylaing](https://github.com/pmccloghrylaing).
+
+Extra pipes at the end of a cell (`||`) make it span the next columns, which take the place of the empty cells at the end of the row; the cells after it are kept when they have content. A row whose cells are all merged into the cells above is removed, and those cells span one row less.
 
 ```markdown
 |              Stage | Direct Products | ATP Yields |
@@ -518,7 +522,7 @@ This feature is contributed by [pmccloghrylaing](https://github.com/pmccloghryla
 | Pyruvaye oxidation |          2 NADH |      5 ATP |
 |  Citric acid cycle |          2 ATP              ||
 | ^^                 |          6 NADH |     15 ATP |
-| ^^                 |          2 FADH |      3 ATP |
+| ^^                 |         2 FADH2 |      3 ATP |
 |                               30--32 ATP        |||
 ```
 
@@ -715,7 +719,7 @@ Code above would be parsed as:
 Markdown table syntax use colons ":" for forcing column alignment.  
 Therefore, here we also use it for forcing cell alignment.
 
-Table cell can be set alignment separately.
+Table cell can be set alignment separately: `: text` aligns it left, `text :` right and `: text :` centers it. A marker is a colon apart from the text, with a space between them, so `:smile:`, `done :x:` or `10:` stay as they are.
 
 ```markdown
 | :        Fruits \|\| Food       : |||
@@ -734,7 +738,7 @@ Code above would be parsed as:
 <table>
 <thead>
 <tr>
-<th align="center" colspan="3">Fruits || Food
+<th align="center" colspan="3" scope="colgroup">Fruits || Food</th>
 </tr>
 </thead>
 <tbody>
@@ -744,29 +748,36 @@ Code above would be parsed as:
 <td align="left">Apple<br>Banana<br>Orange</td>
 </tr>
 <tr>
-<td align="center" rowspan="4" colspan="2">
+<td align="center" rowspan="3" colspan="2">
 Rowspan is 4
 <br>A. Peach
 <br>B. Orange
 <br>C. Banana
 </td>
-</tr>
-<tr>
 <td align="left">How's it?</td>
 </tr>
 <tr>
-<td align="right">1. Fine<br>2. Bad</td>
+<td align="right">
+<ol>
+<li>Fine</li>
+<li>Bad</li>
+</ol>
+</td>
 </tr>
 <tr>
-<td align="left">It' OK!</td>
+<td align="left">It's OK!</td>
 </tr>
 </tbody>
 </table>
+
+The row of `B. Orange` and `2. Bad` has only merged cells (`^^`), so it is removed: the cell starting with `Rowspan is 4` spans the 3 rows left.
 
 #### Cell Markdown
 
 Sometimes we may need some abundant content (e.g., mathjax, image, video) in Markdown table  
 Therefore, here we also make markown syntax possible inside a cell.
+
+Inline math (`$...$`, `\(...\)`) is kept as written, for MathJax to render. HTML escaped in a cell (`&lt;b&gt;` or `\<b>`) stays text, as Kramdown keeps it.
 
 ```markdown
 | :                   MathJax \|\| Image                 : |||
@@ -787,7 +798,7 @@ Code above would be parsed as:
 <table>
 <thead>
 <tr>
-<th align="center" colspan="3">MathJax || Image
+<th align="center" colspan="3" scope="colgroup">MathJax || Image</th>
 </tr>
 </thead>
 <tbody>
@@ -797,29 +808,29 @@ Code above would be parsed as:
 <td align="left">Apple<br>Banana<br>Orange</td>
 </tr>
 <tr>
-<td align="center" rowspan="4" colspan="2">
+<td align="center" rowspan="3" colspan="2">
 Rowspan is 4
 <br>A. Peach
 <br>B. Orange
 <br>C. Banana
 </td>
-</tr>
-<tr>
 <td align="center">How's it?</td>
 </tr>
 <tr>
 <td align="left">
 <ol>
-<li><img width="150" src="https://jekyllrb.com/img/octojekyll.png" alt="example" title="An exemplary image"></li>
-<li><img src="https://latex.codecogs.com/svg.image?I%20%3D%20%5Cint%20%5Crho%20R%5E%7B2%7D%20dV" alt="I = \int \rho R^{2} dV"></li>
+<li><img src="https://jekyllrb.com/img/octojekyll.png" alt="example" title="An exemplary image"></li>
+<li>$I = \int \rho R^{2} dV$</li>
 </ol>
 </td>
 </tr>
 <tr>
-<td align="left"><b>It's OK!</b></td>
+<td align="left"><strong>It's OK!</strong></td>
 </tr>
 </tbody>
 </table>
+
+The image is the one written in the cell, at its own size. The formula is kept as its TeX source: with the [MathJax processor](#2-mathjax-usage), MathJax renders it on the page.
 
 #### Cell Inline Attributes
 
@@ -853,6 +864,8 @@ Here are some examples for span IALs:
 {: ref-name title="hallo you"}
 {: ref-name class='.cls3' .cls4}
 ```
+
+Event handler attributes (`on...`, e.g. `onclick`) are not set on table cells: they are dropped, with a warning.
 
 Here is an example for custom table cell with IAL:
 

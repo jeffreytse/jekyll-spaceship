@@ -44,7 +44,7 @@ RSpec.describe 'Hybrid HTML with Markdown (README)' do
   end
 
   it 'applies the table extensions' do
-    big = doc.css('table td').find { |c| c['rowspan'] == '4' }
+    big = doc.css('table td').find { |c| c['rowspan'] == '3' }
     expect([big['colspan'], squish(doc.at('thead th'))]).to eq(['2', 'Fruits || Food'])
   end
 

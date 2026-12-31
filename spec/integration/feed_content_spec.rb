@@ -129,6 +129,14 @@ RSpec.describe 'feed content (feed-processor)' do
       expect(content.at('th, td')['class']).to eq('cls1')
     end
 
+    it 'handles markdown tables, without the marker the markdown stage adds' do
+      build(post("| a | b |\n|---|---|\n| 1 ||\n\n<table><tr><td>x ||</td></tr></table>\n"),
+            processors: %w[table-processor])
+      html = content
+      expect(html.css('td[colspan]').map(&:text)).to eq(['1'])
+      expect(html.to_html).not_to include('data-spaceship-table')
+    end
+
     it 'turns math scripts into their TeX source' do
       build(post(%(<p><script type="math/tex">a^2</script> and <script type="math/tex; mode=display">b^2</script></p>\n)),
             processors: %w[mathjax-processor])

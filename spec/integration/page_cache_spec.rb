@@ -88,6 +88,17 @@ RSpec.describe 'caching processed pages between builds' do
     expect(@built.html('index.html').at('td.hot')).not_to be_nil
   end
 
+  it 'handles markdown tables in pages restored from the cache' do
+    @built = build_site({ 'index.md' => page })
+    first = @built.output('index.html')
+
+    @built.site.process
+
+    expect(@built.output('index.html')).to eq(first)
+    expect(@built.html('index.html').at('td')['colspan']).to eq('2')
+    expect(first).not_to include('data-spaceship-table')
+  end
+
   it 'runs the processors every time when the cache is disabled' do
     config = { 'jekyll-spaceship' => { 'cache' => false } }
     @built = build_site({ 'index.md' => page }, config: config)
