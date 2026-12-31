@@ -67,10 +67,9 @@ RSpec.describe 'Media usage (README)' do
   describe 'SoundCloud' do
     let(:url) { 'https://soundcloud.com/aviciiofficial/preview-avicii-vs-lenny' }
 
-    it 'embeds the player for the track id found on the track page' do
-      stub_http(url, body: '<meta content="soundcloud://sounds:123456">')
+    it 'embeds the player for the track url' do
       expect(iframe("![](#{url})\n")['src'])
-        .to eq('https://w.soundcloud.com/player/?url=https%3A//api.soundcloud.com/tracks/123456')
+        .to eq('https://w.soundcloud.com/player/?url=https%3A%2F%2Fsoundcloud.com%2Faviciiofficial%2Fpreview-avicii-vs-lenny')
     end
   end
 
@@ -92,7 +91,7 @@ RSpec.describe 'Media usage (README)' do
     it 'embeds a pen' do
       frame = iframe("![](https://codepen.io/chriscoyier/pen/gfdDu?height=400)\n")
       expect([frame['src'], frame['height']])
-        .to eq(['https://codepen.io/chriscoyier/embed/gfdDu?default-tab=result&height=400', '400'])
+        .to eq(['https://codepen.io/chriscoyier/embed/gfdDu?default-tab=result', '400'])
     end
   end
 
@@ -129,15 +128,16 @@ RSpec.describe 'Media usage (README)' do
       doc = render_page(<<~MD)
         ![](//www.html5rocks.com/en/tutorials/video/basics/devstories.webm)
 
-        ![](//techslides.com/demos/sample-videos/small.ogv?allow=autoplay)
+        ![](//techslides.com/demos/sample-videos/small.ogv?loop=1)
 
         ![](//techslides.com/demos/sample-videos/small.mp4?width=400)
       MD
       expect(doc.css('video source').map { |s| s['src'] }).to eq([
         '//www.html5rocks.com/en/tutorials/video/basics/devstories.webm',
-        '//techslides.com/demos/sample-videos/small.ogv?allow=autoplay',
-        '//techslides.com/demos/sample-videos/small.mp4?width=400'
+        '//techslides.com/demos/sample-videos/small.ogv',
+        '//techslides.com/demos/sample-videos/small.mp4'
       ])
+      expect(doc.css('video').map { |v| v['width'] }).to eq([nil, nil, '400'])
     end
 
     it 'adds controls and a download fallback link' do
@@ -171,9 +171,9 @@ RSpec.describe 'Media usage (README)' do
     let(:frame) { iframe("![](https://vimeo.com/263856289)\n") }
 
     it 'uses the documented defaults' do
-      expect(frame.to_h.slice('id', 'class', 'width', 'height', 'frameborder', 'allow')).to eq(
+      expect(frame.to_h.slice('id', 'class', 'width', 'height', 'style', 'allow')).to eq(
         'id' => 'media-263856289', 'class' => 'media', 'width' => '100%', 'height' => '350',
-        'frameborder' => '0', 'allow' => 'encrypted-media; picture-in-picture'
+        'style' => 'max-width: 600px;outline: none;border: 0', 'allow' => 'encrypted-media; picture-in-picture'
       )
     end
 

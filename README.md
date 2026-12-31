@@ -1300,6 +1300,29 @@ the link as below:
 ![](https://www.dailymotion.com/video/x7tfyq3?width=100%&height=400&autoplay=1)
 ```
 
+These options set up the element and are not sent with the link:
+
+| Option | Applies to |
+| ------ | ---------- |
+| `id`, `class`, `style` | every embed (the `<div>` around a script embed) |
+| `width`, `height` | players and videos (pixels become attributes, other units the style) |
+| `allow` | players: `autoplay`, `encrypted-media`, `picture-in-picture`, `fullscreen`, `clipboard-write`, `web-share`, `accelerometer` and `gyroscope`; other features are dropped with a warning |
+| `autoplay`, `loop` | videos and audios; players get them as their own parameters |
+| `hidden` | audios |
+| `poster` | videos |
+
+Other parameters, such as a start time (`t`, `start`) or a playlist
+(`list`), go to the provider. The same media twice on a page gets the ids
+`media-{id}`, `media-{id}-2`...; an `id` given in the link is kept as is.
+
+A player's `title`, which screen readers announce, is the image title, else
+its alt text, else the provider's name (e.g. "YouTube video"). Players have
+no border (`border: 0` in their style); `frameborder=1` keeps the browser's
+border. Hosts and file extensions match in any case, and a file link must
+be `http(s)`, protocol-relative or a path: other schemes stay images. A path
+with spaces or non-ASCII characters is escaped. A script embed inside a
+sentence splits the paragraph, so the embed sits between two paragraphs.
+
 #### Youtube Usage
 
 ```markdown
@@ -1322,6 +1345,12 @@ which stores no cookies until the video is played, link to
 ![](https://vimeo.com/263856289)
 
 ![](https://vimeo.com/263856289?width=500&height=320)
+```
+
+An unlisted video's link holds its hash, which the player keeps:
+
+```markdown
+![](https://vimeo.com/263856289/abcdef1234)
 ```
 
 #### DailyMotion Usage
@@ -1354,6 +1383,9 @@ which stores no cookies until the video is played, link to
 ```markdown
 ![](https://soundcloud.com/aviciiofficial/preview-avicii-vs-lenny)
 ```
+
+The player is given the track (or set) link, so nothing is fetched while
+building.
 
 <image width="600" src="https://user-images.githubusercontent.com/9413601/89762969-1c666680-db24-11ea-97e3-4340f7fac7ac.png">
 
@@ -1415,10 +1447,13 @@ and `style` apply to the `<div>` around the script.
 ```markdown
 ![](//www.html5rocks.com/en/tutorials/video/basics/devstories.webm)
 
-![](//techslides.com/demos/sample-videos/small.ogv?allow=autoplay)
+![](//techslides.com/demos/sample-videos/small.ogv?loop=1)
 
 ![](//techslides.com/demos/sample-videos/small.mp4?width=400)
 ```
+
+`width` and `height` size the `<video>`; they are not sent with the video's
+URL.
 
 To show an image before the video plays, give its URL in the `poster`
 parameter. It becomes the `poster` attribute of the `<video>` and is not
