@@ -70,7 +70,11 @@ module Jekyll::Spaceship
       # config again: replace the previous instance instead of adding one
       @@_processors.reject! { |p| p.class == processor.class }
       @@_processors.push(processor)
-      @@_processors = @@_processors.sort { |a, b| b.priority <=> a.priority }
+      # higher priority first; the same priority keeps the order processors
+      # were added in, as listed in _config.yml (sort alone isn't stable)
+      @@_processors = @@_processors.each_with_index
+                                   .sort_by { |p, index| [-p.priority, index] }
+                                   .map(&:first)
     end
 
     def self.hook(container, event, &block)
