@@ -1,6 +1,6 @@
 <div align="center">
   <a href="https://github.com/jeffreytse/jekyll-spaceship">
-    <img alt="spaceship →~ jekyll" src="https://raw.githubusercontent.com/jeffreytse/jekyll-spaceship/master/logos/jekyll-spaceship-logo.png" width="400">
+    <img alt="spaceship →~ jekyll" src="logos/jekyll-spaceship-logo.svg" width="400">
   </a>
   <p> 🪐 A minimalistic, powerful and extremely customizable Jekyll plugin. </p>
 
