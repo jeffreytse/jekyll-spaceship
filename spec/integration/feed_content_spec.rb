@@ -91,6 +91,17 @@ RSpec.describe 'feed content (feed-processor)' do
   end
 
   describe 'what processors render' do
+    it 'turns emoji images into their characters, with escaped shortcodes as text' do
+      build(post("Hi :smile: and \\:tada:\n"), processors: %w[emoji-processor],
+                                               sections: { 'emoji-processor' => { 'format' => 'image' } })
+      expect([content.at('img'), content.text.strip]).to eq([nil, 'Hi 😄 and :tada:'])
+    end
+
+    it 'keeps emoji characters' do
+      build(post("Hi :smile:\n"), processors: %w[emoji-processor])
+      expect(content.at('span.emoji').text).to eq('😄')
+    end
+
     it 'keeps diagrams rendered as images, and links to the entry for inline ones' do
       build(post(<<~MARKDOWN), processors: %w[mermaid-processor plantuml-processor kroki-processor])
         ```mermaid!

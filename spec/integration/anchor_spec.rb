@@ -44,8 +44,8 @@ RSpec.describe 'heading anchors in a site' do
 
     it 'keeps the emoji and labels the link with the text' do
       heading = html.at('h2#install-smile')
-      expect(heading.at('img.emoji')).not_to be_nil
-      expect(heading.at('a.anchor')['aria-label']).to eq('Link to Install')
+      expect(heading.at('span.emoji').text).to eq('😄')
+      expect(heading.at('a.anchor')['aria-label']).to eq('Link to Install 😄')
     end
 
     it 'adds the stylesheet once' do

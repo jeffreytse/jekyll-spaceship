@@ -40,7 +40,7 @@ RSpec.describe 'configuring the plugin in _config.yml' do
     let(:html) { @built.html('index.html') }
 
     it 'overrides processor defaults' do
-      expect(html.at('img')['class']).to eq('my-emoji')
+      expect(html.at('span[role="img"]')['class']).to eq('my-emoji')
     end
 
     it 'applies element processor rules' do

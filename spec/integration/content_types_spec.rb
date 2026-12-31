@@ -53,7 +53,7 @@ RSpec.describe 'building a site with the default config' do
 
   describe 'pages' do
     it 'replaces emoji' do
-      expect(@built.html('index.html').at('main, body').css('img.emoji').size).to eq(1)
+      expect(@built.html('index.html').at('main, body').css('span.emoji').size).to eq(1)
     end
 
     it 'renders tables' do
@@ -69,7 +69,7 @@ RSpec.describe 'building a site with the default config' do
     let(:post) { @built.html('2024/01/01/hello.html') }
 
     it 'replaces emoji' do
-      expect(post.css('img.emoji').map { |i| i['alt'] }).to eq([':smile:'])
+      expect(post.css('span.emoji').map(&:text)).to eq(%w[😄])
     end
 
     it 'applies table extensions such as colspan' do
@@ -78,7 +78,7 @@ RSpec.describe 'building a site with the default config' do
 
     it 'exposes a processed excerpt' do
       excerpt = @built.html('excerpts.html').at('#excerpt')
-      expect(excerpt.at('img.emoji')['alt']).to eq(':smile:')
+      expect(excerpt.at('span.emoji').text).to eq('😄')
     end
 
     it 'keeps the excerpt as html markup' do
@@ -89,7 +89,7 @@ RSpec.describe 'building a site with the default config' do
 
   describe 'collection documents' do
     it 'replaces emoji' do
-      expect(@built.html('recipes/pie.html').at('img.emoji')['alt']).to eq(':tada:')
+      expect(@built.html('recipes/pie.html').at('span.emoji').text).to eq('🎉')
     end
   end
 
@@ -119,7 +119,7 @@ RSpec.describe 'building a site with the default config' do
     end
 
     it 'run the html processors on the converted markdown' do
-      expect(page.at('body img.emoji')['alt']).to eq(':smile:')
+      expect(page.at('body span.emoji').text).to eq('😄')
     end
 
     it 'replace the script element' do

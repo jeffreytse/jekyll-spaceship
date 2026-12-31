@@ -12,7 +12,7 @@ RSpec.describe 'processors chosen in front matter' do
 
   def processed(file)
     html = @built.html(file)
-    { emoji: !html.at('img.emoji').nil?, table: html.at('td')['colspan'] == '2' }
+    { emoji: !html.at('span.emoji').nil?, table: html.at('td')['colspan'] == '2' }
   end
 
   # Jekyll keeps its caches across in-process rebuilds

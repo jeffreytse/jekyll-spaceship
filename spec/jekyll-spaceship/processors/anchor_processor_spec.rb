@@ -163,8 +163,16 @@ RSpec.describe Jekyll::Spaceship::AnchorProcessor do
       html = emoji.on_handle_html(html_page(markdown_to_html("## Hi :smile:\n")))
       doc = parse_html(processor.on_handle_html(html))
       heading = doc.at('h2')
+      expect(heading.at('span.emoji')).not_to be_nil
+      expect(heading.at('a.anchor')['aria-label']).to eq('Link to Hi 😄')
+    end
+
+    it 'labels the link with the character of an emoji image' do
+      emoji = build_processor(Jekyll::Spaceship::EmojiProcessor, 'format' => 'image')
+      html = emoji.on_handle_html(html_page(markdown_to_html("## Hi :smile: there\n")))
+      heading = parse_html(processor.on_handle_html(html)).at('h2')
       expect(heading.at('img.emoji')).not_to be_nil
-      expect(heading.at('a.anchor')['aria-label']).to eq('Link to Hi')
+      expect(heading.at('a.anchor')['aria-label']).to eq('Link to Hi 😄 there')
     end
 
     it 'keeps math in the heading for MathJax' do

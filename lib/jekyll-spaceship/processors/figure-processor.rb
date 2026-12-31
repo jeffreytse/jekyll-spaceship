@@ -6,8 +6,8 @@ module Jekyll::Spaceship
   # caption is the title, since Kramdown has no image captions.
   class FigureProcessor < Processor
     # After the media processor, whose titled images become embeds, and
-    # the emoji processor, whose images have titles too
-    priority :low
+    # before the emoji processor, so captions get emoji too
+    priority 13
 
     def self.config
       {
@@ -62,7 +62,8 @@ module Jekyll::Spaceship
       children.first
     end
 
-    # Emoji images carry their character in a raw attribute
+    # Emoji images written in the page (older versions also marked them
+    # with a raw attribute)
     def emoji?(img)
       img.key?('raw') || img['class'].to_s.split.include?('emoji')
     end

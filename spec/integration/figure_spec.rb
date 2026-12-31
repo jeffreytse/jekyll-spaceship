@@ -40,8 +40,29 @@ RSpec.describe 'figure captions in a site' do
     end
 
     it 'leaves emoji and inline images alone' do
-      expect(html.at('p > img.emoji')['title']).to eq(':smile:')
+      expect(html.at('p > span.emoji').text).to eq('😄')
       expect(html.at('p > img[src="dog.png"]')['title']).to eq('Dog')
+    end
+  end
+
+  context 'with emoji in a caption' do
+    before(:all) do
+      @built = build_site({ 'index.md' => "---\nlayout: default\n---\n![x](/img.png \"Caption :smile:\")\n" })
+    end
+
+    after(:all) { @built.cleanup }
+
+    it 'emojifies the caption' do
+      caption = @built.html('index.html').at('figure figcaption')
+      expect([caption.text, caption.at('span.emoji')&.text]).to eq(['Caption 😄', '😄'])
+    end
+
+    it 'emojifies the caption in the image format' do
+      built = build_site({ 'index.md' => "---\nlayout: default\n---\n![x](/img.png \"Caption :smile:\")\n" },
+                         config: { 'jekyll-spaceship' => { 'emoji-processor' => { 'format' => 'image' } } })
+      expect(built.html('index.html').at('figure figcaption img.emoji')['alt']).to eq('😄')
+    ensure
+      built&.cleanup
     end
   end
 

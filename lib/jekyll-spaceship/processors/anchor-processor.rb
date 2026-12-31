@@ -79,12 +79,20 @@ module Jekyll::Spaceship
     end
 
     def add_anchor(heading)
-      label = heading.text.gsub(/[[:space:]]+/, ' ').strip
+      label = text_of(heading).gsub(/[[:space:]]+/, ' ').strip
       link = heading.document.create_element('a', config['symbol'].to_s)
       link['class'] = config['class']
       link['href'] = "##{encode(heading['id'])}"
       link['aria-label'] = "Link to #{label}"
       config['position'] == 'before' ? heading.prepend_child(link) : heading.add_child(link)
+    end
+
+    # The heading's text, with images (e.g. emoji) read as their alt text
+    def text_of(node)
+      return node.text if node.text? || node.cdata?
+      return node['alt'].to_s if node.name == 'img'
+
+      node.children.map { |child| text_of(child) }.join
     end
 
     # Characters allowed in a URL fragment stay; the rest (spaces,

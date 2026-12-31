@@ -386,10 +386,11 @@ jekyll-spaceship:
       style: 'max-width: 600px;outline: none'
       allow: 'encrypted-media; picture-in-picture; fullscreen'
   emoji:
+    format: unicode  # unicode (characters) or image
     css:
       class: emoji
-    exclude: 'code'  # CSS selectors for excluding nodes from parsing
-    src: https://github.githubassets.com/images/icons/emoji/
+    exclude: []  # CSS selectors skipped, on top of code, pre, kbd and samp
+    src: https://github.githubassets.com/images/icons/emoji/  # for images
 ```
 
 Listing `processors` replaces the default list. To add a processor that is not
@@ -1689,9 +1690,7 @@ jekyll-spaceship:
 ```
 
 ### 8. Emoji Usage
-GitHub-flavored emoji images and names would allow emojifying content such as: it's raining :cat:s and :dog:s!
-
-Noted that emoji images are served from the GitHub.com CDN, with a base URL of [https://github.githubassets.com](https://github.githubassets.com), which results in emoji image URLs like [https://github.githubassets.com/images/icons/emoji/unicode/1f604.png](https://github.githubassets.com/images/icons/emoji/unicode/1f604.png).
+GitHub-flavored emoji names would allow emojifying content such as: it's raining :cat:s and :dog:s!
 
 In any page or post, use emoji as you would normally, e.g.
 
@@ -1703,17 +1702,74 @@ I give this plugin two :+1:!
 
 I give this plugin two :+1:!
 
+Each shortcode becomes its Unicode character, drawn by the reader's own
+emoji font, with an accessible name:
+
+```html
+<span class="emoji" role="img" aria-label="thumbs up">👍</span>
+```
+
+Nothing is loaded from another site, so pages need no extra permission in a
+Content Security Policy (`img-src`) and readers' browsers make no request to
+an emoji CDN.
+
+A shortcode is only replaced where it starts a word: `key:x:y`, `12:30:00`,
+`std::one::two` and `Hello:smile:world` stay as they are, while
+`:+1::smile:`, `:cat:s` and `中文:smile:中文` work. Emoji are never replaced
+in `code`, `pre`, `kbd` and `samp` elements, in math (`$…$`, `$$…$$`,
+`\(…\)`, `\[…\]`), in scripts, styles and attributes.
+
+To write a shortcode as text, escape it with a backslash: `\:smile:` shows
+`:smile:`.
+
+In feeds, emoji are their characters, since feed readers often block remote
+images.
+
 #### 8.1 Emoji Customizing
 
-If you'd like to serve emoji images locally, or use a custom emoji source, you can specify so in your `_config.yml` file:
+To render emoji as images, as GitHub does, set `format` to `image` in your
+`_config.yml` file (images were the default before):
 
 ```yml
 jekyll-spaceship:
   emoji:
+    format: image
+```
+
+Each shortcode then becomes an image sized to the text, which works without
+JavaScript:
+
+```html
+<img class="emoji" src="https://github.githubassets.com/images/icons/emoji/unicode/1f44d.png"
+  alt="👍" title=":+1:" width="20" height="20" loading="lazy" decoding="async"
+  style="height: 1em; width: auto; vertical-align: -0.1em;">
+```
+
+The images are served from the GitHub.com CDN by default, so readers'
+browsers request them from github.githubassets.com, and a Content Security
+Policy has to allow that host in `img-src`. If you'd like to serve emoji
+images locally, or use a custom emoji source, set `src`:
+
+```yml
+jekyll-spaceship:
+  emoji:
+    format: image
     src: "/assets/images/emoji"
 ```
 
+`src` is only used for images. Emoji that have no Unicode character, such as
+custom images of the emoji set, are images in both formats.
+
 See the [Gemoji](https://github.com/github/gemoji) documentation for generating image files.
+
+To leave more of the page alone, add CSS selectors with `exclude`; `code`,
+`pre`, `kbd` and `samp` are always skipped:
+
+```yml
+jekyll-spaceship:
+  emoji:
+    exclude: '.no-emoji, blockquote'
+```
 
 ### 9. Modifying Element Usage
 
@@ -3938,6 +3994,7 @@ content is the post as the page shows it, made safe for readers:
 - tabs become a heading per tab, followed by its content;
 - maps and 3D models become a link to the post;
 - alerts become quotes with their title in bold;
+- emoji images become their characters;
 - video and audio stay; embedded players become a link to the player, and
   script embeds (Gist, asciinema) a link to the post;
 - code block titles become a bold line, and heading anchors are dropped.
