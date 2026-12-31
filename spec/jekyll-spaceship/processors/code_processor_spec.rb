@@ -18,9 +18,9 @@ RSpec.describe Jekyll::Spaceship::CodeProcessor do
   describe 'fences with a title' do
     it 'shows the title of a backtick fence above the code' do
       block = blocks("```yaml title=\"_config.yml\"\nplugins: [x]\n```\n").first
-      expect(block.name).to eq('div')
+      expect(block.name).to eq('figure')
       title, code = block.element_children
-      expect(title.to_html).to eq('<div class="code-title">_config.yml</div>')
+      expect(title.to_html).to eq('<figcaption class="code-title">_config.yml</figcaption>')
       expect(code['class']).to eq('language-yaml highlighter-rouge')
       expect(code.text).to eq("plugins: [x]\n")
     end
@@ -119,7 +119,7 @@ RSpec.describe Jekyll::Spaceship::CodeProcessor do
     it 'wraps a plain pre when highlighting is off' do
       html = "<pre data-spaceship-code-title=\"a.rb\"><code class=\"language-ruby\">1\n</code></pre>"
       block = process_html(processor, html).at('.code-block')
-      expect(block.element_children.map(&:name)).to eq(%w[div pre])
+      expect(block.element_children.map(&:name)).to eq(%w[figcaption pre])
       expect(block.at('pre').attributes.keys).to eq([])
     end
   end
@@ -174,6 +174,107 @@ RSpec.describe Jekyll::Spaceship::CodeProcessor do
     end
   end
 
+  # Kramdown reads a fence only when its info string is one word: a fence
+  # line with more is text, and so is the code after it
+  describe 'fence lines Kramdown does not read as a fence' do
+    def unchanged(markdown)
+      expect(process_markdown(processor, markdown)).to eq(markdown)
+    end
+
+    def untitled(markdown)
+      unchanged(markdown)
+      html = render(markdown).to_html
+      expect(html).not_to include('code-title')
+      expect(html).not_to include('data-spaceship-code-title')
+    end
+
+    it 'leaves a fence with more words after the title' do
+      untitled("```ruby title=\"a.rb\" linenos\n1\n```\n")
+    end
+
+    it 'leaves a fence with more words before the title' do
+      untitled("```ruby {1,3} title=\"a.rb\"\n1\n```\n")
+    end
+
+    it 'leaves a fence with a second title' do
+      untitled("```ruby title=\"a.rb\" title=\"b.rb\"\n1\n```\n")
+      untitled("``` title=\"a.rb\" title=\"b.rb\"\n1\n```\n")
+    end
+
+    it 'leaves an unquoted title' do
+      untitled("```ruby title=a.rb\n1\n```\n")
+    end
+
+    it 'leaves the next code block as it is' do
+      md = "```ruby title=\"a.rb\" linenos\n1\n```\n\ntext\n\n```js\n2\n```\n"
+      unchanged(md)
+      expect(render(md).to_html).not_to include('data-spaceship-code-title')
+    end
+
+    it 'leaves a title on a fence that a fence line before it opened' do
+      # Kramdown reads the second ``` as the start of a block running to
+      # the last line, so the titled line is code
+      unchanged("```ruby linenos\nx\n```\n\n```ruby title=\"a.rb\"\n1\n```\n")
+    end
+
+    it 'leaves a fence that is closed by nothing Kramdown reads as a closing fence' do
+      unchanged("```ruby title=\"a.rb\"\n1\n``` x\n")
+    end
+
+    it 'takes an empty title out and adds no title bar' do
+      ['title=""', "title=''", 'title="  "'].each do |empty|
+        expect(process_markdown(processor, "```ruby #{empty}\n1\n```\n")).to eq("```ruby\n1\n```\n")
+      end
+      doc = render("```ruby title=\"\"\n1\n```\n")
+      expect([doc.at('.code-title'), doc.at('.language-ruby code').text]).to eq([nil, "1\n"])
+    end
+
+    it 'takes an empty title out of a fence with no language' do
+      expect(process_markdown(processor, "``` title=\"\"\n1\n```\n")).to eq("```\n1\n```\n")
+    end
+  end
+
+  describe 'fences in html' do
+    def unchanged(markdown)
+      expect(process_markdown(processor, markdown)).to eq(markdown)
+    end
+
+    it 'leaves fences in an html block Kramdown keeps as it is' do
+      unchanged("<details>\n<summary>More</summary>\n\n```ruby title=\"a.rb\"\n1\n```\n\n</details>\n")
+      unchanged("<div markdown=\"0\">\n\n```ruby title=\"a.rb\"\n1\n```\n\n</div>\n")
+    end
+
+    it 'reads fences in an html block with markdown="1"' do
+      doc = render("<div markdown=\"1\">\n\n```ruby title=\"a.rb\"\n1\n```\n\n</div>\n")
+      expect(doc.at('div > .code-block > .code-title').text).to eq('a.rb')
+    end
+
+    it 'leaves fences in html comments' do
+      unchanged("<!--\n```ruby title=\"a.rb\"\n1\n```\n-->\n")
+      md = "<!-- ```ruby title=\"x\" -->\n\n```ruby title=\"a.rb\"\n1\n```\n"
+      expect(title_of(md)).to eq('a.rb')
+    end
+
+    it 'handles a fence after an html block' do
+      md = "<details>\n\n```ruby title=\"x\"\n0\n```\n\n</details>\n\n```ruby title=\"a.rb\"\n1\n```\n"
+      doc = render(md)
+      expect(doc.css('.code-title').map(&:text)).to eq(['a.rb'])
+      expect(doc.at('.code-block code').text).to eq("1\n")
+    end
+
+    it 'removes marker text Kramdown left as text' do
+      doc = process_html(processor, "<p>{: data-spaceship-code-title=\"a.rb\"}</p>" \
+                                    "<p>x {: data-spaceship-code-title=\"b\"}</p>")
+      expect(doc.at('body').inner_html).to eq('<p>x </p>')
+    end
+
+    it 'keeps marker text in code, and text that only names the attribute' do
+      body = "<p>data-spaceship-code-title</p><pre><code>{: data-spaceship-code-title=\"a\"}\n</code></pre>"
+      html = html_page(body)
+      expect(processor.on_handle_html(html)).to equal(html)
+    end
+  end
+
   describe 'styles' do
     it 'adds the default css to the head once' do
       doc = render("```ruby title=\"a\"\n1\n```\n\n```ruby title=\"b\"\n2\n```\n")
@@ -204,6 +305,29 @@ RSpec.describe Jekyll::Spaceship::CodeProcessor do
       doc = render("```ruby title=\"a\"\n1\n```\n", using: build_processor(described_class, 'class' => 'file-name'))
       expect(doc.at('.code-block > .file-name').text).to eq('a')
       expect(doc.at('head style').text).to include('.file-name')
+    end
+
+    it 'documents the hash of its default style for a Content-Security-Policy' do
+      style = render("```ruby title=\"a\"\n1\n```\n").at('head style[data-spaceship="code"]').text
+      digest = Base64.strict_encode64(Digest::SHA256.digest(style))
+      readme = File.read(File.expand_path('../../../README.md', __dir__))
+      expect(readme).to include("'sha256-#{digest}'")
+    end
+
+    it 'warns once about a class that is not a class name, and uses code-title' do
+      ['two words', '1st', '"><b>', ''].each do |name|
+        log = logged { @configured = build_processor(described_class, 'class' => name) }
+        expect(log.scan('not a valid class name').size).to eq(1), name
+        doc = render("```ruby title=\"a\"\n1\n```\n", using: @configured)
+        expect(doc.at('.code-block > .code-title').text).to eq('a')
+        expect(doc.at('head style').text).to include('.code-title{')
+      end
+    end
+
+    it 'takes a class name with dashes and underscores' do
+      log = logged { @configured = build_processor(described_class, 'class' => '-file_name-2') }
+      expect(log).to eq('')
+      expect(render("```ruby title=\"a\"\n1\n```\n", using: @configured).at('.-file_name-2').text).to eq('a')
     end
   end
 

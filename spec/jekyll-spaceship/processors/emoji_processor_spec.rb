@@ -251,6 +251,12 @@ RSpec.describe Jekyll::Spaceship::EmojiProcessor do
       expect(emoji_chars(body)).to eq(%w[🎉])
     end
 
+    it 'skips code block titles, and keeps emoji in other figure captions' do
+      body = render('<figure class="code-block"><figcaption class="code-title">:smile:</figcaption></figure>' \
+                    '<figure><figcaption>:tada:</figcaption></figure>', with: configured('exclude' => ''))
+      expect(emoji_chars(body)).to eq(%w[🎉])
+    end
+
     it 'still skips code when exclude is empty' do
       body = render('<code>:smile:</code>', with: configured('exclude' => ''))
       expect(body.css('.emoji')).to be_empty

@@ -118,6 +118,21 @@ module Jekyll::Spaceship
       page.content
     end
 
+    # The page's content as converted, before it is placed in its layout,
+    # and what page.content holds for feeds and jsonify: processors with
+    # handle_converted(page, html) finish there what their markdown stage
+    # started. Jekyll::Renderer#convert calls this.
+    def self.after_convert(page, output)
+      return output if !output.is_a?(String) || convert_containers(page).empty?
+
+      @@_processors.each do |processor|
+        next unless processor.respond_to?(:handle_converted)
+
+        output = self.with_context(processor, page) { processor.handle_converted(page, output) }
+      end
+      output
+    end
+
     # The containers Jekyll triggers pre_render hooks for on this page; an
     # excerpt and other renderables have none
     def self.convert_containers(page)
@@ -387,10 +402,11 @@ end
 
 module Jekyll::Spaceship
   # Hands a page's content to the markdown stage after Liquid has run and
-  # before it is converted.
+  # before it is converted, and the converted content back to the
+  # processors (Manager.after_convert).
   module RendererConvert
     def convert(content)
-      super(Manager.before_convert(document, content))
+      Manager.after_convert(document, super(Manager.before_convert(document, content)))
     end
   end
 end
