@@ -281,6 +281,18 @@ RSpec.describe Jekyll::Spaceship::EmojiProcessor do
     it 'replaces emoji after a lone dollar' do
       expect(emoji_chars(render('<p>costs $5 :smile:</p>'))).to eq(%w[😄])
     end
+
+    # what counts as math is what mathjax-processor takes for math
+    it 'replaces emoji between prices, which are no math' do
+      expect(emoji_chars(render('<p>costs $5 :smile: and $10</p>'))).to eq(%w[😄])
+    end
+
+    it 'replaces emoji in $ ... $ with whitespace just inside, unless mathjax allows it' do
+      expect(emoji_chars(render('<p>a $ :smile: $ b</p>'))).to eq(%w[😄])
+      Jekyll::Spaceship::Config.class_variable_get(:@@store)['mathjax-processor'] =
+        { 'dollars' => { 'allow_space' => true } }
+      expect(emoji_chars(render('<p>a $ :smile: $ b</p>'))).to eq([])
+    end
   end
 
   describe 'feeds' do

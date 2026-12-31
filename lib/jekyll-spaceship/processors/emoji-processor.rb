@@ -22,8 +22,6 @@ module Jekyll::Spaceship
     EMOJI_PATTERN = /:(#{ESCAPE_MARK})?([\w+-]+?):/.freeze
     # A shortcode can't start right after one of these: key:x:y, 12:30:00
     WORD_BEFORE = /[\w\\:]/.freeze
-    # Inline and display math, as MathJax reads it in text
-    MATH = /(?<!\\)\$\$.+?(?<!\\)\$\$|(?<![\\$])\$[^$\n]+?(?<!\\)\$|\\\(.+?\\\)|\\\[.+?\\\]/m.freeze
     # Never emojified, whatever the exclude setting: code, raw text,
     # and markup where an element can't go
     SKIPPED_TAGS = %w(code pre kbd samp script style textarea svg math).to_set.freeze
@@ -224,12 +222,9 @@ module Jekyll::Spaceship
       start.zero? || start == chain || !text[start - 1].match?(WORD_BEFORE)
     end
 
+    # Inline and display math, as mathjax-processor takes it
     def math_ranges(text)
-      return [] unless text.include?('$') || text.include?('\\')
-
-      ranges = []
-      text.scan(MATH) { ranges << (Regexp.last_match.begin(0)...Regexp.last_match.end(0)) }
-      ranges
+      MathSpans.current.ranges(text)
     end
   end
 end

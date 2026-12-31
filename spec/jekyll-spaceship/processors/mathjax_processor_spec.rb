@@ -31,8 +31,18 @@ RSpec.describe Jekyll::Spaceship::MathjaxProcessor do
       expect(described_class.config['src'].grep(/polyfill\.io/)).to be_empty
     end
 
-    it 'uses string keys so user config merges into it' do
-      expect(described_class.config['config'].keys).to eq(%w(tex svg))
+    # svg settings are read by the SVG output only, which tex-mml-chtml
+    # doesn't load
+    it 'uses string keys so user config merges into it, with no svg settings' do
+      expect(described_class.config['config'].keys).to eq(%w(tex))
+    end
+
+    it 'documents the hash of its default config script' do
+      html = build_processor(described_class).on_handle_html(html_page('<p>$x$</p>'))
+      script = head_scripts(html).find { |s| s['src'].nil? }.text
+      digest = Base64.strict_encode64(Digest::SHA256.digest(script))
+      readme = File.read(File.expand_path('../../../README.md', __dir__))
+      expect(readme).to include("'sha256-#{digest}'")
     end
   end
 
@@ -120,6 +130,170 @@ RSpec.describe Jekyll::Spaceship::MathjaxProcessor do
     it 'leaves text without math alone' do
       expect(escaped('no math here')).to eq('no math here')
     end
+
+    # what kramdown doesn't read as markdown is left as written: the page
+    # is what plain kramdown makes of it
+    describe 'text kramdown does not parse as markdown' do
+      def same_as_kramdown(source)
+        expect(markdown_to_html(escaped(source))).to eq(markdown_to_html(source))
+      end
+
+      it 'leaves indented code blocks alone' do
+        same_as_kramdown("Text\n\n    indented $a_b * c$ and \\$5\n\nmore\n")
+        same_as_kramdown("    first $a_b * c$\n")
+        same_as_kramdown("# Title\n    code $a_b * c$\n")
+        same_as_kramdown("Text\n\n\tcode $a_b * c$\n")
+        same_as_kramdown("> Quote\n>\n>     code $a_b * c$\n")
+      end
+
+      it 'leaves code indented in a list item alone' do
+        same_as_kramdown("- item\n\n      code $a_b * c$\n")
+      end
+
+      it 'leaves code following a fenced block alone' do
+        same_as_kramdown("```\nx\n```\n    code $a_b * c$\n")
+      end
+
+      it 'still sees math on lines continuing a paragraph or a list item' do
+        [
+          "Text\n    $x *y* z_1$\n",
+          "- item\n\n    $x *y* z_1$\n",
+          "1. item\n\n    $x *y* z_1$\n",
+          "`code` and\n    $x *y* z_1$\n"
+        ].each do |source|
+          html = markdown_to_html(escaped(source))
+          expect(html).to include('$x *y* z_1$'), source
+          expect(html).not_to include('<em>'), source
+        end
+      end
+
+      it 'leaves ~~~ fenced code alone' do
+        same_as_kramdown("~~~\ntilde $a_b * c$ code\n~~~\n")
+        same_as_kramdown("~~~ ruby\nx = \"$a_b * c$\"\n~~~\n\n$x$\n")
+      end
+
+      it 'leaves link and image destinations alone' do
+        same_as_kramdown("See [a](https://x.com/?a=$1_b&c=$2_d) here.\n")
+        same_as_kramdown("![i](/a_$1_b.png \"t $1_b\") and [b](</a b?x=$1_c>)\n")
+        same_as_kramdown("<https://x.com/?a=$1_b&c=$2_d>\n")
+      end
+
+      it 'leaves reference definitions alone' do
+        same_as_kramdown("See [a][id].\n\n[id]: https://x.com/?a=$1_b&c=$2_d \"$1_t\"\n")
+      end
+
+      it 'still sees math in link text' do
+        html = markdown_to_html(escaped('[$x *y* z_1$](https://x.com/?a=$1_b)'))
+        expect(Nokogiri::HTML5.fragment(html).at('a').text).to eq('$x *y* z_1$')
+        expect(Nokogiri::HTML5.fragment(html).at('a')['href']).to eq('https://x.com/?a=$1_b')
+      end
+
+      it 'leaves block-level raw html alone' do
+        same_as_kramdown("<div>\nraw $x_1 * y_2$ and \\$5\n</div>\n")
+        same_as_kramdown("Text\n<div class=\"a\">\n<div>\n</div>\nraw $x_1 * y_2$\n</div>\n")
+        same_as_kramdown("<!-- $x_1 * y_2$ -->\n")
+        same_as_kramdown("<script>\nvar a = '$x_1 * y_2$';\n</script>\n")
+      end
+
+      it 'still sees math after a raw html block, and in a span' do
+        html = markdown_to_html(escaped("<div>raw $a_b$</div> $x *y* z_1$\n\n<span>$x *y* z_1$</span>\n"))
+        expect(html).to include('<div>raw $a_b$</div>')
+        expect(html.scan('$x *y* z_1$').size).to eq(2)
+        expect(html).not_to include('<em>')
+      end
+
+      it 'still sees math in html parsed as markdown' do
+        html = markdown_to_html(escaped("<div markdown=\"1\">\n$x *y* z_1$\n\n<div>\nraw $a_b$\n</div>\n</div>\n"))
+        expect(html).to include('$x *y* z_1$', "raw $a_b$\n")
+        expect(html).not_to include('<em>')
+      end
+
+      it 'sees math in block html when kramdown parses it (parse_block_html)' do
+        processor = mathjax
+        site = double(config: { 'kramdown' => { 'parse_block_html' => true } })
+        processor.instance_variable_set(:@page, double(site: site))
+        expect(process_markdown(processor, "<div>\n$x *y* z_1$\n</div>\n"))
+          .to eq("<div>\n$x \\*y\\* z\\_1$\n</div>\n")
+      end
+    end
+
+    # a $ opens math before a non-space and closes it after one, unless a
+    # digit follows: prices aren't paired
+    describe 'dollar pairing' do
+      it 'pairs $ with whitespace just inside with dollars.allow_space' do
+        processor = mathjax('dollars' => { 'allow_space' => true })
+        expect(process_markdown(processor, 'a $ x_1 $ b')).to eq('a $ x\\_1 $ b')
+      end
+
+      it 'closes math before a digit with dollars.allow_digits' do
+        processor = mathjax('dollars' => { 'allow_digits' => true })
+        expect(process_markdown(processor, '$x_1$5')).to eq('$x\\_1$5')
+      end
+
+      it 'takes no $ for math when inlineMath has no $ pair' do
+        processor = mathjax('config' => { 'tex' => { 'inlineMath' => [['\\(', '\\)']] } })
+        expect(process_markdown(processor, '$x_1$ and \\(y_1\\)')).to eq('$x_1$ and \\\\(y\\_1\\\\)')
+      end
+
+      it 'takes no $$ for math when displayMath has no $$ pair' do
+        processor = mathjax('config' => { 'tex' => { 'displayMath' => [['\\[', '\\]']] } })
+        expect(process_markdown(processor, '$$x_1$$')).to eq('$$x_1$$')
+      end
+
+      describe 'the warning for $ with whitespace just inside' do
+        def page(name = 'notes/page.md')
+          double(relative_path: name, site: double(time: Time.at(0)))
+        end
+
+        def warnings(processor, markdown, page = self.page)
+          processor.instance_variable_set(:@page, page)
+          logged { process_markdown(processor, markdown) }
+        end
+
+        it 'names the page and says what to write' do
+          log = warnings(mathjax, "a $ x_1 $ b\n")
+          expect(log).to include('notes/page.md', '$ x_1 $', '`$x$`', 'mathjax.dollars.allow_space: true')
+        end
+
+        it 'warns once per page' do
+          processor = mathjax
+          page = self.page('once.md')
+          log = warnings(processor, "$ a $ and $ b $\n", page) + warnings(processor, "$ a $\n", page)
+          expect(log.scan('once.md').size).to eq(1)
+        end
+
+        it 'does not warn for prices, for math, or with allow_space' do
+          expect(warnings(mathjax, "Costs $5 for one and $ 10.\n")).to eq('')
+          expect(warnings(mathjax, "$x$ and $$ y $$\n")).to eq('')
+          expect(warnings(mathjax('dollars' => { 'allow_space' => true }), "a $ x $ b\n")).to eq('')
+        end
+      end
+
+      it 'does not pair prices' do
+        source = "Costs $5 for *one* and $10 for __two__ items.\n"
+        expect(escaped(source)).to eq(source)
+        html = markdown_to_html(escaped(source))
+        expect(html).to include('<em>one</em>', '<strong>two</strong>')
+      end
+
+      it 'does not take a $ before a space, or after one, for a delimiter' do
+        expect(escaped('a $ x_1 $ b')).to eq('a $ x_1 $ b')
+        expect(escaped('a $x_1 $ b')).to eq('a $x_1 $ b')
+        expect(escaped('a $ x_1$ b')).to eq('a $ x_1$ b')
+      end
+
+      it 'does not close math at a $ followed by a digit' do
+        expect(escaped('$x_1$5')).to eq('$x_1$5')
+      end
+
+      it 'does not pair $ across paragraphs' do
+        expect(escaped("a $x_1\n\ny_2$ b")).to eq("a $x_1\n\ny_2$ b")
+      end
+
+      it 'still pairs $$ with spaces inside' do
+        expect(escaped('$$ x_1 $$')).to eq('\\$\\$ x\\_1 \\$\\$')
+      end
+    end
   end
 
   describe 'html stage' do
@@ -172,8 +346,96 @@ RSpec.describe Jekyll::Spaceship::MathjaxProcessor do
     end
 
     it 'does not inject MathJax for escaped dollar signs alone' do
-      html = html_page('<p>costs \$5 and \$6</p>')
+      html = mathjax.on_handle_html(html_page('<p>costs \$5 and \$6</p>'))
+      expect(head_scripts(html)).to be_empty
+    end
+
+    # without MathJax, nothing would turn \$ into a dollar sign
+    it 'turns \$ into $ on a page left without MathJax, outside code' do
+      processor = mathjax
+      html = processor.on_handle_html(html_page('<p>costs \$5 and <em>\$6</em></p><pre>\$7</pre><code>\$8</code>'))
+      doc = parse_html(html)
+      expect(doc.at('p').text).to eq('costs $5 and $6')
+      expect([doc.at('pre').text, doc.at('code').text]).to eq(['\$7', '\$8'])
+      expect(processor.handled).to be true
+    end
+
+    it 'turns \$ into $ on a page without layout (no <head>) and without math' do
+      processor = mathjax
+      expect(processor.on_handle_html("<p>Price is \\$5 only.</p>\n<pre>\\$6</pre>\n"))
+        .to eq("<p>Price is $5 only.</p>\n<pre>\\$6</pre>\n")
+      expect(processor.handled).to be true
+    end
+
+    it 'keeps \$ on a page without layout that has math, and adds no script' do
+      html = "<p>Price is \\$5 for $x$.</p>\n"
       expect(mathjax.on_handle_html(html)).to equal(html)
+    end
+
+    it 'keeps \$ for MathJax on a page with math' do
+      html = mathjax.on_handle_html(html_page('<p>costs \$5 for $x$</p>'))
+      expect(parse_html(html).at('p').text).to eq('costs \$5 for $x$')
+    end
+
+    it 'keeps \$ when MathJax is added to every page' do
+      html = mathjax('optimize' => { 'enabled' => false }).on_handle_html(html_page('<p>costs \$5</p>'))
+      expect(parse_html(html).at('p').text).to eq('costs \$5')
+    end
+
+    it 'does not pair prices, nor $ next to a space' do
+      [
+        '<p>Costs $5 for <em>one</em> and $10 for <strong>two</strong> items.</p>',
+        '<p>a $ x $ b</p>', '<p>a $x $ b</p>', '<p>$x$5</p>'
+      ].each do |body|
+        html = html_page(body)
+        expect(mathjax.on_handle_html(html)).to equal(html), body
+      end
+      expect(script_srcs(mathjax.on_handle_html(html_page('<p>$$ x $$</p>')))).not_to be_empty
+    end
+
+    it 'follows the dollars settings' do
+      spaced = mathjax('dollars' => { 'allow_space' => true }).on_handle_html(html_page('<p>a $ x $ b</p>'))
+      digits = mathjax('dollars' => { 'allow_digits' => true }).on_handle_html(html_page('<p>$x$5</p>'))
+      expect([script_srcs(spaced), script_srcs(digits)]).to all(be_any)
+    end
+
+    it 'finds no $ math when inlineMath has no $ pair' do
+      processor = mathjax('config' => { 'tex' => { 'inlineMath' => [['\\(', '\\)']] } })
+      html = html_page('<p>$x$</p>')
+      expect(processor.on_handle_html(html)).to equal(html)
+    end
+
+    describe 'with MathJax loaded by the page itself' do
+      it 'adds neither its config nor its script' do
+        [
+          '<script src="https://cdn.example.com/MathJax/tex-chtml.js" defer></script>',
+          '<script>window.MathJax = { tex: {} };</script>',
+          '<script>MathJax={"tex":{}}</script>'
+        ].each do |head|
+          html = html_page('<p>$x$ and \$5</p>', head: head)
+          expect(mathjax.on_handle_html(html)).to equal(html), head
+        end
+      end
+
+      it 'still adds them for a script that only mentions MathJax' do
+        html = html_page('<p>$x$</p>', head: '<script>if (window.MathJax) { go(); }</script>')
+        expect(script_srcs(mathjax.on_handle_html(html))).not_to be_empty
+      end
+    end
+
+    it 'keeps the config script from closing early' do
+      macro = '</script><script>alert(1)</script>'
+      html = mathjax('config' => { 'tex' => { 'macros' => { 'x' => macro } } }).on_handle_html(html_page('<p>$x$</p>'))
+      scripts = head_scripts(html)
+      expect(scripts.size).to eq(2)
+      expect(scripts.first.text).to include('<\/script>')
+      expect(JSON.parse(scripts.first.text.delete_prefix('MathJax='))['tex']['macros']['x']).to eq(macro)
+    end
+
+    it 'writes the src as an attribute value' do
+      src = 'https://x.example/a.js" onload="alert(1)'
+      scripts = head_scripts(mathjax('src' => [src]).on_handle_html(html_page('<p>$x$</p>'))).select { |s| s['src'] }
+      expect(scripts.map { |s| [s['src'], s['onload']] }).to eq([[src, nil]])
     end
 
     it 'does not inject anything when the page has no math' do
