@@ -10,10 +10,16 @@ Gem::Specification.new do |spec|
   spec.authors       = ["jeffreytse"]
   spec.email         = ["jeffreytse.mail@gmail.com"]
   spec.summary       = "A Jekyll plugin to provide powerful supports for table, mathjax, plantuml, mermaid, emoji, video, audio, youtube, vimeo, dailymotion, spotify, soundcloud, etc."
-  spec.homepage      = "https://github.com/jeffreytse/jekyll-spaceship"
+  spec.homepage      = "https://jekyll-spaceship.jeffreytse.net"
   spec.license       = "MIT"
 
-  spec.files         = `git ls-files -z`.split("\x0").reject { |f| f.match(%r{^(test|spec|features|\.github)/}) }
+  spec.metadata      = {
+    "homepage_uri"      => spec.homepage,
+    "documentation_uri" => spec.homepage,
+    "source_code_uri"   => "https://github.com/jeffreytse/jekyll-spaceship",
+  }
+
+  spec.files         = `git ls-files -z`.split("\x0").reject { |f| f.match(%r{^(test|spec|features|docs|\.github)/}) }
   spec.require_paths = ["lib"]
 
   spec.required_ruby_version = ">= 2.3.0"

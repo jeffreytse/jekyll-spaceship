@@ -1,0 +1,17 @@
+{
+  "name": "jekyll-spaceship-website",
+  "private": true,
+  "description": "Website for jekyll-spaceship. The plugin itself is a Ruby gem; this is only for building the docs site.",
+  "type": "module",
+  "scripts": {
+    "dev": "vitepress dev",
+    "build": "vitepress build",
+    "preview": "vitepress preview"
+  },
+  "devDependencies": {
+    "vitepress": "^1.6.4"
+  },
+  "overrides": {
+    "vite": "^6.4.6"
+  }
+}

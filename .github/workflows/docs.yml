@@ -1,0 +1,77 @@
+name: Docs
+
+# Builds the website in docs/, and deploys it to GitHub Pages from develop, so
+# that it shows what is coming. See CONTRIBUTING.md.
+
+on:
+  push:
+    branches: [develop]
+    paths:
+      - docs/**
+      - README.md
+      - CONTRIBUTING.md
+      - lib/jekyll-spaceship/version.rb
+      - .github/workflows/docs.yml
+  pull_request:
+    paths:
+      - docs/**
+      - README.md
+      - CONTRIBUTING.md
+      - lib/jekyll-spaceship/version.rb
+      - .github/workflows/docs.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deploy at a time; don't cancel a deploy that has started.
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build the website
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: docs
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # full history for "Last updated" dates
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - run: npm ci
+
+      # Fails on dead links, on README regions a page includes but README.md
+      # no longer has, and on README anchors no page shows.
+      - run: npm run build
+
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+        if: github.ref == 'refs/heads/develop'
+
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        if: github.ref == 'refs/heads/develop'
+        with:
+          path: docs/.vitepress/dist
+
+  deploy:
+    name: Deploy the website
+    if: github.ref == 'refs/heads/develop'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        id: deployment

@@ -170,6 +170,52 @@ The release pull request is opened with `GITHUB_TOKEN`, so CI doesn't run on
 it. Either add a `RELEASE_PLEASE_TOKEN` secret (a token that can open pull
 requests), or re-run the tests by hand before merging.
 
+## Website
+
+The website, [jekyll-spaceship.jeffreytse.net](https://jekyll-spaceship.jeffreytse.net),
+is made from the Markdown files in `docs/` by [VitePress](https://vitepress.dev).
+It has its own `package.json` in `docs/`, so the gem stays free of npm files.
+To see your changes:
+
+```sh
+cd docs
+npm install
+npm run dev
+```
+
+Most pages include sections of `README.md`, marked with
+`<!-- #region name -->` and `<!-- #endregion name -->` comments, so the
+README stays the one place to document a feature. GitHub doesn't show these
+comments. Keep them when you edit the README, and add a region when a page
+needs a new section; the pages in `docs/processors/` show how to include
+one. `npm run build` fails on dead links, on a region a page includes that the
+README no longer has, and on a README link to an anchor that no page shows.
+
+The website is deployed from `develop` by the `docs` workflow, so that it
+shows what is coming. Mark what the released version doesn't have yet with
+the version that will bring it. The mark disappears by itself once
+`lib/jekyll-spaceship/version.rb` reaches that version, after the release
+is merged back into `develop`. Put the marks in `docs/`, not in the README:
+
+```md
+<Unreleased since="0.11.0">
+
+The `format` option. Version 0.10 always renders emoji as images.
+
+</Unreleased>
+```
+
+### Setup
+
+These are needed once:
+
+- **Pages**: in the settings of the repository, choose GitHub Actions as
+  the source of GitHub Pages, which lets the default branch, `develop`,
+  deploy.
+- **Domain**: set the custom domain to `jekyll-spaceship.jeffreytse.net`,
+  and turn on Enforce HTTPS once the certificate is issued. The domain
+  needs a `CNAME` record that points to `jeffreytse.github.io`.
+
 ## Pull requests
 
 - CI runs the suite on several Ruby and Jekyll versions; it must be green.

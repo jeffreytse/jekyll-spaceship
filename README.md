@@ -75,6 +75,7 @@
 
 <div align="center">
   <h4>
+    <a href="https://jekyll-spaceship.jeffreytse.net">Website</a> |
     <a href="#-features">Features</a> |
     <a href="#%EF%B8%8F-installation">Install</a> |
     <a href="#%EF%B8%8F-configuration">Config</a> |
@@ -406,6 +407,8 @@ jekyll-spaceship:
     highlight: true # ==text== highlights text with <mark>
 ```
 
+<!-- #region processors-option -->
+
 Listing `processors` replaces the default list. To add a processor that is not
 on by default, start the list with `defaults`:
 
@@ -422,6 +425,8 @@ Processors and their settings are named without the `-processor` suffix
 (`sitemap`, `sitemap:`); the full names (`sitemap-processor`) still work. A
 processor that doesn't exist is named in a warning. Given settings under both
 names, they are merged, the short one winning, with a warning.
+
+<!-- #endregion processors-option -->
 
 #### Build cache
 
@@ -480,6 +485,7 @@ Things to know before turning it on:
   page needs in `page_state`, as with the build cache.
 
 #### Per-page processors
+<!-- #region per-page-processors -->
 
 A page, post or collection document can turn the plugin off, or choose
 its processors, in its front matter. The processors must also be enabled
@@ -502,12 +508,15 @@ jekyll-spaceship:
 
 Pages without the key use every enabled processor.
 
+<!-- #endregion per-page-processors -->
+
 <!-- #endregion configuration -->
 
 ## 📚 Usage
 <!-- #region usage -->
 
 ### 1. Table Usage
+<!-- #region table -->
 
 **For now, these extended features are provided:**
 
@@ -903,7 +912,10 @@ Code above would be parsed as:
 
 Additionally, [here](https://kramdown.gettalong.org/syntax.html#block-ials) you can learn more details about IALs.
 
+<!-- #endregion table -->
+
 ### 2. MathJax Usage
+<!-- #region mathjax -->
 
 [MathJax](http://www.mathjax.org/) is an open-source JavaScript display engine for LaTeX, MathML, and AsciiMath notation that works in all modern browsers.
 
@@ -925,11 +937,15 @@ A page whose layout already loads MathJax (a `<script>` whose `src`
 contains `mathjax`, or an inline script setting `MathJax` or
 `window.MathJax`) gets neither the config nor the script a second time.
 
+<!-- #region csp-mathjax -->
+
 The config is added as an inline `<script>` (`MathJax={...}`) before the
 MathJax script. With the default config it is the same on every page, so a
 `Content-Security-Policy` can allow it by its hash:
 `'sha256-Sp6WiBivEhkdpTCmmw3uv9/oeZZEB8glM51sKMeeJSs='`. Any change to
 `config` changes the script, and so its hash.
+
+<!-- #endregion csp-mathjax -->
 
 #### 2.2 How to use?
 
@@ -1007,7 +1023,10 @@ Math can't contain a blank line, which ends the paragraph holding it. Only
 display math written as a block of its own can: `$$` alone on its first and
 last lines, with a blank line before and after.
 
+<!-- #endregion mathjax -->
+
 ### 3. PlantUML Usage
+<!-- #region plantuml -->
 
 [PlantUML](https://plantuml.com) is a component that allows to quickly write:
 
@@ -1182,7 +1201,10 @@ On GitHub Actions, Java and Graphviz can be installed with:
         run: sudo apt-get update && sudo apt-get install -y graphviz
 ```
 
+<!-- #endregion plantuml -->
+
 ### 4. Mermaid Usage
+<!-- #region mermaid -->
 
 [Mermaid](https://mermaid.js.org/) is a Javascript based diagramming and charting tool. It generates diagrams flowcharts and more, using markdown-inspired text for ease and speed.
 
@@ -1481,7 +1503,10 @@ Then pass it through `mmdc_args` as shown above. Mermaid CLI receives it as
 sandbox reduces isolation, so use these flags only on trusted, isolated CI
 runners where sandboxing is unavailable.
 
+<!-- #endregion mermaid -->
+
 ### 5. Media Usage
+<!-- #region media -->
 
 How often did you find yourself googling "**How to embed a video/audio in markdown?**"
 
@@ -1583,6 +1608,8 @@ for readers without JavaScript. In feeds, players and script embeds become
 that link. What the processor makes is marked with
 `data-spaceship-media="<the link as written>"`.
 
+<!-- #region csp-media -->
+
 **Click-to-load (facade).** With `facade: true`, a YouTube video shows as a
 button with its thumbnail (`i.ytimg.com/vi/{id}/hqdefault.jpg`), and the
 player, kept in a `<template>`, replaces it on click and starts playing:
@@ -1592,6 +1619,8 @@ player. Pages with a facade get an inline
 `<script data-spaceship="media">`, the same on every page, which a
 `Content-Security-Policy` can allow by its hash:
 `'sha256-Jv1vqSWwLyzXCWEJ+ow4tT5/SAi99KxQ+YP3eVQmhmc='`.
+
+<!-- #endregion csp-media -->
 
 ```yml
 jekyll-spaceship:
@@ -1782,7 +1811,10 @@ URL-encoded.
 
 <image width="300" src="https://user-images.githubusercontent.com/9413601/89762143-68181080-db22-11ea-8467-e8b2a8a96ae5.png">
 
+<!-- #endregion media -->
+
 ### 6. Hybrid HTML with Markdown
+<!-- #region markdown-in-html -->
 
 As markdown is not only a lightweight markup language with plain-text-formatting syntax, but also an easy-to-read and easy-to-write plain text format, so writing a hybrid HTML with markdown is an awesome choice.
 
@@ -1833,7 +1865,10 @@ int main() { return 0; }
 </details>
 ````
 
+<!-- #endregion markdown-in-html -->
+
 ### 7. Markdown Polyfill
+<!-- #region polyfill -->
 
 It allows us to polyfill features for extending markdown syntax.
 
@@ -1919,7 +1954,10 @@ jekyll-spaceship:
     highlight: false
 ```
 
+<!-- #endregion polyfill -->
+
 ### 8. Emoji Usage
+<!-- #region emoji -->
 GitHub-flavored emoji names would allow emojifying content such as: it's raining :cat:s and :dog:s!
 
 In any page or post, use emoji as you would normally, e.g.
@@ -2002,7 +2040,10 @@ jekyll-spaceship:
     exclude: '.no-emoji, blockquote'
 ```
 
+<!-- #endregion emoji -->
+
 ### 9. Modifying Element Usage
+<!-- #region element -->
 
 It allows us to modify elements via `CSS3 selectors`. Through it you can easily
 modify the attributes of an element tag, replace the children nodes and so on, 
@@ -2152,7 +2193,10 @@ jekyll-spaceship:
 `wrap` is applied after `name`, `props` and `children`, and each matched
 element gets its own wrapper.
 
+<!-- #endregion element -->
+
 ### 10. Search Index Usage
+<!-- #region search -->
 
 The search processor writes a JSON index of your posts (and, if you like,
 other collections and pages) into the built site,
@@ -2216,7 +2260,10 @@ page out, add `search: false` to its front matter. With `pages: true`, do
 this for pages that only list other pages, such as a paginated home page
 (its other pages follow it) or `404.html`.
 
+<!-- #endregion search -->
+
 ### 11. GitHub Alerts Usage
+<!-- #region alert -->
 
 [GitHub alerts](https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax#alerts)
 are blockquotes whose first line is `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`,
@@ -2354,7 +2401,10 @@ The class always names the type, so `> [!FAQ]` gets
 Unlike Obsidian, `important` and `caution` stay GitHub's own types rather
 than aliases of `tip` and `warning`.
 
+<!-- #endregion alert -->
+
 ### 12. Link Check Usage
+<!-- #region link-check -->
 
 Jekyll does not tell you when a link is broken. The link check processor
 looks at every page once the whole site is rendered and reports each link
@@ -2415,7 +2465,10 @@ jekyll-spaceship:
 Pages that turn the plugin off in their front matter
 (`jekyll-spaceship: false`) are not checked, though links to them are.
 
+<!-- #endregion link-check -->
+
 ### 13. Code Block Titles
+<!-- #region code -->
 
 Label a code block with its file name, as MkDocs and Docusaurus do, by adding
 `title="…"` (or `title='…'`) to the fence line, after the language if there is
@@ -2468,6 +2521,8 @@ jekyll-spaceship:
     class: code-title  # class of the title bar
 ```
 
+<!-- #region csp-code -->
+
 A class that isn't a class name (letters, digits, `-` and `_`, not starting
 with a digit) is reported with a warning, and `code-title` is used instead.
 The stylesheet is an inline `<style data-spaceship="code">`, the same on
@@ -2475,7 +2530,12 @@ every page, which a `Content-Security-Policy` can allow by its hash, with the
 default class:
 `'sha256-ELkuvRTzYXQ4WGBXkilSTi/59ajxXmbpgE65gcoL6rw='`.
 
+<!-- #endregion csp-code -->
+
+<!-- #endregion code -->
+
 ### 14. Content Tabs
+<!-- #region tabs -->
 
 Show the same content for several platforms or languages as tabs. The
 syntax is the one of MkDocs ([pymdownx.tabbed](https://facelessuser.github.io/pymdown-extensions/extensions/tabbed/)),
@@ -2535,7 +2595,10 @@ jekyll-spaceship:
     class: tabbed # class prefix: tabbed-labels, -content, -block
 ```
 
+<!-- #endregion tabs -->
+
 ### 15. GitHub References
+<!-- #region github -->
 
 On GitHub, `#123`, `owner/repo#45`, `@user` and commit SHAs become links.
 The GitHub processor links them on your site too, for release notes,
@@ -2578,7 +2641,10 @@ characters). A bare SHA must be lowercase hexadecimal with at least one digit
 and one letter, so plain numbers (`1234567`, `20240101`) and words written in
 hex letters (`deadbeef`, `effaced`) are not taken for commits.
 
+<!-- #endregion github -->
+
 ### 16. Heading Anchors
+<!-- #region anchor -->
 
 The anchor processor adds a link to each heading that has an id, as GitHub
 does, so readers can copy a link to a section. Kramdown gives headings ids
@@ -2622,7 +2688,10 @@ jekyll-spaceship:
 Headings matching a selector in `exclude`, or inside an element matching
 one, get no link.
 
+<!-- #endregion anchor -->
+
 ### 17. Kroki Diagrams
+<!-- #region kroki -->
 
 [Kroki](https://kroki.io) renders many diagram languages through one HTTP
 API: Graphviz, D2, BPMN, Excalidraw, Vega and Vega-Lite, WaveDrom, Ditaa,
@@ -2709,7 +2778,10 @@ depend on the Kroki server. Fetched diagrams are kept in the build cache. A
 diagram Kroki can't render, or a server that can't be reached, is reported as
 a warning and its code block is kept as it is; the build goes on.
 
+<!-- #endregion kroki -->
+
 ### 18. Image Sizes and Lazy Loading
+<!-- #region image -->
 
 An image without `width` and `height` takes no space until it has loaded,
 so the page jumps as images arrive (layout shift, part of Core Web Vitals).
@@ -2783,7 +2855,10 @@ the priority.
   `jekyll build --incremental` a page is built again when one of its images
   changes.
 
+<!-- #endregion image -->
+
 ### 19. Figure Captions
+<!-- #region figure -->
 
 Kramdown has no image captions. An image with a title, alone in its
 paragraph, becomes a figure whose caption is the title:
@@ -2815,7 +2890,10 @@ jekyll-spaceship:
     css: false        # true to add a small stylesheet for figures
 ```
 
+<!-- #endregion figure -->
+
 ### 20. Maps and 3D Models
+<!-- #region geo -->
 
 The geo processor renders fenced `geojson` and `topojson` blocks as
 interactive maps, and `stl` blocks as 3D models, as GitHub does. It is not
@@ -2877,7 +2955,10 @@ Point the URLs at your own copies to host the libraries yourself. Check
 the usage policy of the tile server you use: OpenStreetMap's tiles are meant
 for light use.
 
+<!-- #endregion geo -->
+
 ### 21. Keyboard Keys
+<!-- #region keys -->
 
 The keys processor renders key combinations written as in MkDocs
 ([pymdownx.keys](https://facelessuser.github.io/pymdown-extensions/extensions/keys/)),
@@ -2925,7 +3006,10 @@ jekyll-spaceship:
     separator: '+'  # text between keys; '' for none
 ```
 
+<!-- #endregion keys -->
+
 ### 22. Wiki Links
+<!-- #region wiki -->
 
 The wiki processor links pages the way Obsidian, Foam and other wiki-style
 note tools do, with `[[…]]`. It is not enabled by default: add
@@ -2985,7 +3069,10 @@ jekyll-spaceship:
     warn: true                        # false to log no warnings
 ```
 
+<!-- #endregion wiki -->
+
 ### 23. Pagination
+<!-- #region paginate -->
 
 The paginate processor splits a list of posts (or of any collection's items)
 across numbered pages. Add `paginate:` to the front matter of any page,
@@ -3694,6 +3781,8 @@ children is an item. The built-in list has it already:
 {% pagination style: more %}
 ```
 
+<!-- #region csp-pagination -->
+
 One list per page: the script uses the first `data-paginate-items` element
 and the last navigation with a `more` style. Scripts inside new items are
 left out. The script is inline and the same on every page, so a
@@ -3714,6 +3803,8 @@ jekyll-spaceship:
   paginate:
     css: false          # no inline <style>; the "Load more" script stays
 ```
+
+<!-- #endregion csp-pagination -->
 
 | Option | Default | Meaning |
 |:--- |:--- |:--- |
@@ -4032,7 +4123,10 @@ With `autopages:`:
 The deprecated `title_suffix` option is read as jekyll-paginate-v2 reads it:
 only when `title` is not set, which its default always is.
 
+<!-- #endregion paginate -->
+
 ### 24. Sitemap
+<!-- #region sitemap -->
 
 The sitemap processor writes `/sitemap.xml` and `/robots.txt`, as
 jekyll-sitemap does, for search engines to find every page of the site. It
@@ -4192,7 +4286,10 @@ Spaceship differs from jekyll-sitemap here:
 **GitHub Pages** builds sites in safe mode with its own list of plugins, so
 build with CI instead (see the [installation tip](#%EF%B8%8F-installation)).
 
+<!-- #endregion sitemap -->
+
 ### 25. Feed
+<!-- #region feed -->
 
 The feed processor writes Atom feeds of the posts, as jekyll-feed does, from
 the same `feed:` config, with the same feed and entry ids, so readers see
@@ -4406,7 +4503,10 @@ JSON Feed and RSS are not written.
 **GitHub Pages** builds sites in safe mode with its own list of plugins, so
 build with CI instead (see the [installation tip](#%EF%B8%8F-installation)).
 
+<!-- #endregion feed -->
+
 ### 26. SEO
+<!-- #region seo -->
 
 The SEO processor writes the tags search engines and link previews read, as
 jekyll-seo-tag does, from the same config and front matter, through the same
@@ -4607,6 +4707,8 @@ Spaceship differs from jekyll-seo-tag here, each a fix:
   hreflang links, the fallbacks, `fediverse:creator`, `og:video` and its
   `VideoObject`, the author's details in the JSON-LD, and the tags of
   themes without `{% seo %}`.
+
+<!-- #endregion seo -->
 
 <!-- #endregion usage -->
 
