@@ -374,6 +374,9 @@ jekyll-spaceship:
     svg_dir: assets/mermaid # where 'pre-build' writes SVG files
     src: https://mermaid.ink/svg/
   media:
+    privacy: true   # YouTube from youtube-nocookie.com, Vimeo with dnt=1
+    loading: lazy   # lazy or eager
+    facade: false   # YouTube: a thumbnail, the player loads on click
     default:
       id: 'media-{id}'
       class: 'media'
@@ -381,7 +384,7 @@ jekyll-spaceship:
       height: 350
       frameborder: 0
       style: 'max-width: 600px;outline: none'
-      allow: 'encrypted-media; picture-in-picture'
+      allow: 'encrypted-media; picture-in-picture; fullscreen'
   emoji:
     css:
       class: emoji
@@ -1307,7 +1310,7 @@ These options set up the element and are not sent with the link:
 | `id`, `class`, `style` | every embed (the `<div>` around a script embed) |
 | `width`, `height` | players and videos (pixels become attributes, other units the style) |
 | `allow` | players: `autoplay`, `encrypted-media`, `picture-in-picture`, `fullscreen`, `clipboard-write`, `web-share`, `accelerometer` and `gyroscope`; other features are dropped with a warning |
-| `autoplay`, `loop` | videos and audios; players get them as their own parameters |
+| `autoplay`, `loop` | videos and audios; players get them as their own parameters (see below for autoplay) |
 | `hidden` | audios |
 | `poster` | videos |
 
@@ -1323,6 +1326,51 @@ be `http(s)`, protocol-relative or a path: other schemes stay images. A path
 with spaces or non-ASCII characters is escaped. A script embed inside a
 sentence splits the paragraph, so the embed sits between two paragraphs.
 
+**Privacy and loading.** With `privacy: true` (the default), YouTube players
+come from `www.youtube-nocookie.com`, YouTube's
+[privacy-enhanced mode](https://support.google.com/youtube/answer/171780),
+which stores no cookies until the video is played, and Vimeo players get
+`dnt=1` (do not track). `privacy: false` embeds from `www.youtube.com` and
+without `dnt`. With `loading: lazy` (the default), players have
+`loading="lazy"`, so they load when scrolled to, and videos and audios
+`preload="metadata"`; `loading: eager` leaves both to the browser.
+
+```yml
+jekyll-spaceship:
+  media-processor:
+    privacy: false
+    loading: eager
+```
+
+**Autoplay.** Browsers only start a video by itself when it is muted: with
+`autoplay`, a video is `muted`, and a video player is muted with its own
+parameter (`mute=1`, or `muted=1` for Vimeo and Bilibili) and allowed
+`autoplay`. `autoplay=0` (or `false`) leaves the player alone. A `hidden`
+audio doesn't autoplay, since it could not be stopped; the processor warns
+and drops `autoplay`.
+
+**Fallback link.** Every player and script embed is followed by a
+`<noscript>` link to the media as written, named after its title or alt text,
+for readers without JavaScript. In feeds, players and script embeds become
+that link. What the processor makes is marked with
+`data-spaceship-media="<the link as written>"`.
+
+**Click-to-load (facade).** With `facade: true`, a YouTube video shows as a
+button with its thumbnail (`i.ytimg.com/vi/{id}/hqdefault.jpg`), and the
+player, kept in a `<template>`, replaces it on click and starts playing:
+nothing is loaded from YouTube until then. The button is keyboard
+accessible, and the fallback link stays. A video with `autoplay` keeps its
+player. Pages with a facade get an inline
+`<script data-spaceship="media">`, the same on every page, which a
+`Content-Security-Policy` can allow by its hash:
+`'sha256-Jv1vqSWwLyzXCWEJ+ow4tT5/SAi99KxQ+YP3eVQmhmc='`.
+
+```yml
+jekyll-spaceship:
+  media-processor:
+    facade: true
+```
+
 #### Youtube Usage
 
 ```markdown
@@ -1331,9 +1379,23 @@ sentence splits the paragraph, so the embed sits between two paragraphs.
 ![](//www.youtube.com/watch?v=Ptk_1Dc2iPY?width=800&height=500)
 ```
 
-To embed with YouTube's [privacy-enhanced mode](https://support.google.com/youtube/answer/171780),
-which stores no cookies until the video is played, link to
-`youtube-nocookie.com`; the player keeps that domain:
+Shorts, live videos and playlists embed too; a video in a playlist keeps
+its list. A start time (`t` or `start`) given as `42`, `42s` or `1m2s`
+becomes `start` in seconds:
+
+```markdown
+![](https://www.youtube.com/shorts/Ptk_1Dc2iPY)
+
+![](https://www.youtube.com/live/Ptk_1Dc2iPY)
+
+![](https://www.youtube.com/playlist?list=PLx0sYbCqOb8TBPRdmBHs5Iftvv9TPboYG)
+
+![](https://www.youtube.com/watch?v=Ptk_1Dc2iPY&list=PLx0sYbCqOb8TBPRdmBHs5Iftvv9TPboYG)
+
+![](https://youtu.be/Ptk_1Dc2iPY?t=1m2s)
+```
+
+A `youtube-nocookie.com` link keeps that domain, even with `privacy: false`:
 
 ```markdown
 ![](https://www.youtube-nocookie.com/embed/Ptk_1Dc2iPY)
@@ -1347,10 +1409,17 @@ which stores no cookies until the video is played, link to
 ![](https://vimeo.com/263856289?width=500&height=320)
 ```
 
-An unlisted video's link holds its hash, which the player keeps:
+An unlisted video's link holds its hash, which the player keeps. Player,
+channel and group links embed too:
 
 ```markdown
 ![](https://vimeo.com/263856289/abcdef1234)
+
+![](https://player.vimeo.com/video/263856289)
+
+![](https://vimeo.com/channels/staffpicks/263856289)
+
+![](https://vimeo.com/groups/shortfilms/videos/263856289)
 ```
 
 #### DailyMotion Usage
@@ -1365,6 +1434,13 @@ An unlisted video's link holds its hash, which the player keeps:
 
 ```markdown
 ![](http://open.spotify.com/track/4Dg5moVCTqxAb7Wr8Dq2T5)
+```
+
+Albums, playlists, shows and artists embed too, also from localized links
+(`open.spotify.com/intl-de/...`); the `si` tracking parameter is dropped:
+
+```markdown
+![](https://open.spotify.com/album/4aawyAB9vmqN3uQ7FjRGTy?si=abc)
 ```
 
 <image width="600" src="https://user-images.githubusercontent.com/9413601/89762618-5d11b000-db23-11ea-81db-35cc3682b234.png">
@@ -1431,6 +1507,8 @@ change that.
 ![](https://www.bilibili.com/video/BV1GJ411x7h7)
 
 ![](https://www.bilibili.com/video/BV1GJ411x7h7?autoplay=0&height=500)
+
+![](https://www.bilibili.com/video/av170001)
 ```
 
 #### asciinema Usage

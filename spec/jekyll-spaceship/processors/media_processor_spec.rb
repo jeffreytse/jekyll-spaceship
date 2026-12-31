@@ -1,5 +1,8 @@
 # frozen_string_literal: true
 
+require 'base64'
+require 'digest'
+
 RSpec.describe Jekyll::Spaceship::MediaProcessor do
   subject(:processor) { configured({}) }
 
@@ -27,17 +30,17 @@ RSpec.describe Jekyll::Spaceship::MediaProcessor do
   describe 'youtube' do
     it 'embeds watch?v= links' do
       expect(iframe('https://www.youtube.com/watch?v=Ptk_1Dc2iPY')['src'])
-        .to eq('https://www.youtube.com/embed/Ptk_1Dc2iPY')
+        .to eq('https://www.youtube-nocookie.com/embed/Ptk_1Dc2iPY')
     end
 
     it 'embeds embed/ links' do
       expect(iframe('http://www.youtube.com/embed/w-m_yZCLF5Q')['src'])
-        .to eq('https://www.youtube.com/embed/w-m_yZCLF5Q')
+        .to eq('https://www.youtube-nocookie.com/embed/w-m_yZCLF5Q')
     end
 
     it 'embeds youtu.be short links' do
       expect(iframe('//youtu.be/mEP3YXaSww8')['src'])
-        .to eq('https://www.youtube.com/embed/mEP3YXaSww8')
+        .to eq('https://www.youtube-nocookie.com/embed/mEP3YXaSww8')
     end
 
     it 'uses the video id in the element id' do
@@ -47,7 +50,7 @@ RSpec.describe Jekyll::Spaceship::MediaProcessor do
 
     it 'does not forward the v parameter to the embed url' do
       expect(iframe('https://www.youtube.com/watch?v=Ptk_1Dc2iPY&width=800')['src'])
-        .to eq('https://www.youtube.com/embed/Ptk_1Dc2iPY')
+        .to eq('https://www.youtube-nocookie.com/embed/Ptk_1Dc2iPY')
     end
 
     it 'keeps the privacy-enhanced youtube-nocookie.com domain' do
@@ -55,9 +58,14 @@ RSpec.describe Jekyll::Spaceship::MediaProcessor do
         .to eq('https://www.youtube-nocookie.com/embed/OvWuS0HNpJ4')
     end
 
-    it 'embeds youtube.com links from youtube.com' do
-      expect(iframe('https://www.youtube.com/watch?v=OvWuS0HNpJ4')['src'])
+    it 'embeds youtube.com links from youtube.com without privacy' do
+      expect(process_html(configured('privacy' => false), '<img src="https://www.youtube.com/watch?v=OvWuS0HNpJ4">').at('iframe')['src'])
         .to eq('https://www.youtube.com/embed/OvWuS0HNpJ4')
+    end
+
+    it 'embeds youtube.com links from youtube-nocookie.com with privacy' do
+      expect(iframe('https://www.youtube.com/watch?v=OvWuS0HNpJ4')['src'])
+        .to eq('https://www.youtube-nocookie.com/embed/OvWuS0HNpJ4')
     end
 
     it 'supports the README style "?v=ID?width=800&height=500"' do
@@ -69,7 +77,7 @@ RSpec.describe Jekyll::Spaceship::MediaProcessor do
   describe 'vimeo' do
     it 'embeds video links with the player url' do
       expect(iframe('https://vimeo.com/263856289')['src'])
-        .to eq('https://player.vimeo.com/video/263856289')
+        .to eq('https://player.vimeo.com/video/263856289?dnt=1')
     end
   end
 
@@ -332,7 +340,7 @@ RSpec.describe Jekyll::Spaceship::MediaProcessor do
 
     it 'forwards player parameters to the embed url, and not the size' do
       expect(iframe("#{link}?width=500&autoplay=1")['src'])
-        .to eq('https://player.vimeo.com/video/263856289?autoplay=1')
+        .to eq('https://player.vimeo.com/video/263856289?autoplay=1&dnt=1&muted=1')
     end
 
     it 'overrides id, class and style from the query string' do
@@ -425,7 +433,7 @@ RSpec.describe Jekyll::Spaceship::MediaProcessor do
     end
 
     it 'does not fail on a malformed query string' do
-      expect(iframe('https://www.youtube.com/watch?v=abc&x=%ZZ')['src']).to start_with('https://www.youtube.com/embed/abc')
+      expect(iframe('https://www.youtube.com/watch?v=abc&x=%ZZ')['src']).to start_with('https://www.youtube-nocookie.com/embed/abc')
     end
 
     it 'warns once and leaves the image when the url cannot be handled' do
@@ -477,12 +485,12 @@ RSpec.describe Jekyll::Spaceship::MediaProcessor do
   describe 'options are not sent to the provider' do
     it 'keeps presentational options out of the embed url' do
       src = 'https://vimeo.com/263856289?id=v&class=c&style=s&width=1&height=2&frameborder=0&allow=fullscreen&hidden=1&poster=p'
-      expect(iframe(src)['src']).to eq('https://player.vimeo.com/video/263856289')
+      expect(iframe(src)['src']).to eq('https://player.vimeo.com/video/263856289?dnt=1')
     end
 
     it 'keeps the parameters the provider needs' do
       expect(iframe('https://www.youtube.com/watch?v=Ptk_1Dc2iPY&t=42&list=PL1&width=800')['src'])
-        .to eq('https://www.youtube.com/embed/Ptk_1Dc2iPY?t=42&list=PL1')
+        .to eq('https://www.youtube-nocookie.com/embed/Ptk_1Dc2iPY?list=PL1&start=42')
     end
 
     it 'keeps options out of a file url' do
@@ -492,7 +500,7 @@ RSpec.describe Jekyll::Spaceship::MediaProcessor do
 
     it 'does not send codepen options to other providers' do
       expect(iframe('https://vimeo.com/263856289?default-tab=html&file=a.rb')['src'])
-        .to eq('https://player.vimeo.com/video/263856289')
+        .to eq('https://player.vimeo.com/video/263856289?dnt=1')
     end
   end
 
@@ -517,7 +525,7 @@ RSpec.describe Jekyll::Spaceship::MediaProcessor do
   describe 'vimeo unlisted videos' do
     it 'keeps the privacy hash' do
       expect(iframe('https://vimeo.com/263856289/abcdef1234')['src'])
-        .to eq('https://player.vimeo.com/video/263856289?h=abcdef1234')
+        .to eq('https://player.vimeo.com/video/263856289?h=abcdef1234&dnt=1')
     end
   end
 
@@ -542,7 +550,7 @@ RSpec.describe Jekyll::Spaceship::MediaProcessor do
 
     it 'matches hosts case-insensitively and keeps the id case' do
       expect(iframe('https://WWW.YOUTUBE.COM/watch?v=Ptk_1Dc2iPY')['src'])
-        .to eq('https://www.youtube.com/embed/Ptk_1Dc2iPY')
+        .to eq('https://www.youtube-nocookie.com/embed/Ptk_1Dc2iPY')
     end
 
     it 'matches file extensions case-insensitively' do
@@ -614,6 +622,205 @@ RSpec.describe Jekyll::Spaceship::MediaProcessor do
     it 'accepts the frameborder option' do
       frame = iframe('https://vimeo.com/263856289?frameborder=1')
       expect([frame.key?('frameborder'), frame['style']]).to eq([false, 'max-width: 600px;outline: none'])
+    end
+  end
+
+  describe 'privacy' do
+    it 'embeds youtube from youtube-nocookie.com by default' do
+      expect(iframe('https://www.youtube.com/watch?v=Ptk_1Dc2iPY')['src'])
+        .to eq('https://www.youtube-nocookie.com/embed/Ptk_1Dc2iPY')
+    end
+
+    it 'asks vimeo not to track by default' do
+      expect(iframe('https://vimeo.com/263856289')['src']).to eq('https://player.vimeo.com/video/263856289?dnt=1')
+    end
+
+    context 'when turned off' do
+      subject(:processor) { configured('privacy' => false) }
+
+      it 'embeds youtube from youtube.com and vimeo without dnt' do
+        expect(iframe('https://www.youtube.com/watch?v=Ptk_1Dc2iPY')['src'])
+          .to eq('https://www.youtube.com/embed/Ptk_1Dc2iPY')
+        expect(iframe('https://vimeo.com/263856289')['src']).to eq('https://player.vimeo.com/video/263856289')
+      end
+
+      it 'keeps a youtube-nocookie.com link' do
+        expect(iframe('https://www.youtube-nocookie.com/embed/Ptk_1Dc2iPY')['src'])
+          .to eq('https://www.youtube-nocookie.com/embed/Ptk_1Dc2iPY')
+      end
+    end
+  end
+
+  describe 'loading' do
+    it 'loads players lazily, and video and audio metadata first' do
+      expect(iframe('https://vimeo.com/263856289')['loading']).to eq('lazy')
+      expect(render('/a.mp4').at('video')['preload']).to eq('metadata')
+      expect(render('/a.mp3').at('audio')['preload']).to eq('metadata')
+    end
+
+    context 'when eager' do
+      subject(:processor) { configured('loading' => 'eager') }
+
+      it 'leaves loading to the browser' do
+        expect(iframe('https://vimeo.com/263856289').key?('loading')).to be(false)
+        expect(render('/a.mp4').at('video').key?('preload')).to be(false)
+      end
+    end
+  end
+
+  describe 'more url forms' do
+    def src(link)
+      iframe(link)['src']
+    end
+
+    it 'embeds youtube shorts and live videos' do
+      expect(src('https://www.youtube.com/shorts/Ptk_1Dc2iPY')).to eq('https://www.youtube-nocookie.com/embed/Ptk_1Dc2iPY')
+      expect(src('https://youtube.com/live/Ptk_1Dc2iPY?feature=share')).to eq('https://www.youtube-nocookie.com/embed/Ptk_1Dc2iPY?feature=share')
+    end
+
+    it 'embeds youtube playlists' do
+      expect(src('https://www.youtube.com/playlist?list=PLx0sYbCqOb8TBPRdmBHs5Iftvv9TPboYG'))
+        .to eq('https://www.youtube-nocookie.com/embed/videoseries?list=PLx0sYbCqOb8TBPRdmBHs5Iftvv9TPboYG')
+    end
+
+    it 'keeps the list of a video in a playlist' do
+      expect(src('https://www.youtube.com/watch?v=Ptk_1Dc2iPY&list=PL1')).to eq('https://www.youtube-nocookie.com/embed/Ptk_1Dc2iPY?list=PL1')
+    end
+
+    it 'turns a youtube start time into seconds' do
+      { 't=42' => 42, 't=42s' => 42, 't=1m2s' => 62, 'start=1h1m1s' => 3661, 'start=7' => 7 }.each do |time, seconds|
+        expect(src("https://youtu.be/Ptk_1Dc2iPY?#{time}")).to eq("https://www.youtube-nocookie.com/embed/Ptk_1Dc2iPY?start=#{seconds}")
+      end
+    end
+
+    it 'embeds every kind of spotify link, without the tracking parameter' do
+      %w(album playlist show artist).each do |type|
+        expect(src("https://open.spotify.com/#{type}/4aawyAB9vmqN3uQ7FjRGTy?si=abc"))
+          .to eq("https://open.spotify.com/embed/#{type}/4aawyAB9vmqN3uQ7FjRGTy")
+      end
+      expect(src('https://open.spotify.com/intl-de/track/4Dg5moVCTqxAb7Wr8Dq2T5?si=x'))
+        .to eq('https://open.spotify.com/embed/track/4Dg5moVCTqxAb7Wr8Dq2T5')
+    end
+
+    it 'embeds vimeo player, channel and group links' do
+      %w(https://player.vimeo.com/video/263856289 https://vimeo.com/channels/staffpicks/263856289
+         https://vimeo.com/groups/shortfilms/videos/263856289).each do |link|
+        expect(src(link)).to eq('https://player.vimeo.com/video/263856289?dnt=1')
+      end
+    end
+
+    it 'embeds bilibili av ids' do
+      expect(src('https://www.bilibili.com/video/av170001')).to eq('https://player.bilibili.com/player.html?aid=170001')
+    end
+  end
+
+  describe 'autoplay' do
+    it 'allows autoplay and mutes a player' do
+      frame = iframe('https://www.youtube.com/watch?v=Ptk_1Dc2iPY&autoplay=1')
+      expect(frame['src']).to eq('https://www.youtube-nocookie.com/embed/Ptk_1Dc2iPY?autoplay=1&mute=1')
+      expect(frame['allow'].split('; ')).to include('autoplay')
+    end
+
+    it 'mutes vimeo with its own parameter' do
+      expect(iframe('https://vimeo.com/263856289?autoplay=1')['src'])
+        .to eq('https://player.vimeo.com/video/263856289?autoplay=1&dnt=1&muted=1')
+    end
+
+    it 'leaves a player alone when autoplay is off' do
+      frame = iframe('https://www.bilibili.com/video/BV1GJ411x7h7?autoplay=0')
+      expect([frame['src'], frame['allow'].include?('autoplay')])
+        .to eq(['https://player.bilibili.com/player.html?bvid=BV1GJ411x7h7&autoplay=0', false])
+    end
+
+    it 'mutes a video' do
+      video = render('/a.mp4?autoplay=1').at('video')
+      expect([video.key?('autoplay'), video.key?('muted')]).to eq([true, true])
+    end
+
+    it 'drops autoplay from hidden audio, with a warning' do
+      audio = nil
+      expect(logged { audio = render('/a.mp3?hidden=1&autoplay=1').at('audio') }).to match(/autoplay/)
+      expect(audio.key?('autoplay')).to be(false)
+    end
+  end
+
+  describe 'default allow' do
+    it 'allows fullscreen' do
+      frame = iframe('https://vimeo.com/263856289')
+      expect([frame['allow'], frame.key?('allowfullscreen')]).to eq(['encrypted-media; picture-in-picture; fullscreen', true])
+    end
+  end
+
+  describe 'fallback link' do
+    it 'follows a player with a link to the link as written' do
+      doc = render('https://youtu.be/Ptk_1Dc2iPY', alt: 'A talk')
+      link = doc.at('iframe + noscript a')
+      expect([link['href'], link.text]).to eq(['https://youtu.be/Ptk_1Dc2iPY', 'A talk'])
+    end
+
+    it 'names the link after the title, or the provider' do
+      expect(render('https://vimeo.com/263856289', title: 'T', alt: 'A').at('noscript a').text).to eq('T')
+      expect(render('https://vimeo.com/263856289').at('noscript a').text).to eq('Vimeo video')
+    end
+
+    it 'puts a link in a script embed' do
+      link = render('https://asciinema.org/a/335480', alt: 'Demo').at('div > noscript a')
+      expect([link['href'], link.text]).to eq(['https://asciinema.org/a/335480', 'Demo'])
+    end
+  end
+
+  describe 'marks' do
+    it 'marks what it makes with the link as written' do
+      doc = process_html(processor, '<p><img src="https://vimeo.com/263856289?id=x&class=y"></p>' \
+                                    '<p><img src="/a.mp4"></p><p><img src="/a.mp3"></p>' \
+                                    '<p><img src="https://asciinema.org/a/335480"></p>')
+      expect(doc.css('[data-spaceship-media]').map { |n| [n.name, n['data-spaceship-media']] }).to eq([
+        ['iframe', 'https://vimeo.com/263856289?id=x&class=y'], ['video', '/a.mp4'], ['audio', '/a.mp3'],
+        ['div', 'https://asciinema.org/a/335480']
+      ])
+    end
+  end
+
+  describe 'facade' do
+    subject(:processor) { configured('facade' => true) }
+
+    let(:link) { 'https://www.youtube.com/watch?v=Ptk_1Dc2iPY' }
+
+    it 'shows a button with the thumbnail instead of the player' do
+      doc = render(link, alt: 'A talk')
+      button = doc.at('button')
+      image = button.at('img')
+      expect([doc.at('iframe').ancestors('template').size, button['type'], image['src'], image['alt']])
+        .to eq([1, 'button', 'https://i.ytimg.com/vi/Ptk_1Dc2iPY/hqdefault.jpg', 'A talk'])
+      expect(button['aria-label']).to eq('Play: A talk')
+      expect(button['data-spaceship-media']).to eq(link)
+    end
+
+    it 'keeps the player, starting on click, in a template' do
+      frame = Nokogiri::HTML5.fragment(render(link).at('template').inner_html).at('iframe')
+      expect(frame['src']).to eq('https://www.youtube-nocookie.com/embed/Ptk_1Dc2iPY?autoplay=1')
+      expect(frame['allow']).to include('autoplay')
+    end
+
+    it 'keeps the fallback link' do
+      expect(render(link, alt: 'A talk').at('noscript a')['href']).to eq(link)
+    end
+
+    it 'adds its script once' do
+      doc = process_html(processor, "<p><img src=\"#{link}\"></p><p><img src=\"#{link}\"></p>")
+      scripts = doc.css('script[data-spaceship="media"]')
+      expect([doc.css('button').size, scripts.size, scripts.first.text])
+        .to eq([2, 1, Jekyll::Spaceship::MediaProcessor::FACADE_SCRIPT])
+    end
+
+    it 'documents the hash of its script' do
+      digest = Base64.strict_encode64(Digest::SHA256.digest(Jekyll::Spaceship::MediaProcessor::FACADE_SCRIPT))
+      readme = File.read(File.expand_path('../../../README.md', __dir__))
+      expect(readme).to include("'sha256-#{digest}'")
+    end
+
+    it 'leaves other providers as players' do
+      expect(render('https://vimeo.com/263856289').at('iframe')).not_to be_nil
     end
   end
 end

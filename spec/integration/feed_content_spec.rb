@@ -8,8 +8,8 @@ require 'nokogiri'
 RSpec.describe 'feed content (feed-processor)' do
   include SiteHelpers
 
-  def build(files, processors: [], options: nil, config: {})
-    spaceship = { 'processors' => ['feed-processor'] + processors }
+  def build(files, processors: [], options: nil, config: {}, sections: {})
+    spaceship = { 'processors' => ['feed-processor'] + processors }.merge(sections)
     spaceship['feed-processor'] = options if options
     config = { 'url' => 'https://example.com' }.merge(config).merge('jekyll-spaceship' => spaceship)
     @built = build_site(files, config: config)
@@ -192,10 +192,26 @@ RSpec.describe 'feed content (feed-processor)' do
         ![gist](https://gist.github.com/someone/0123456789abcdef0123456789abcdef)
       MARKDOWN
       html = content
-      expect(html.css('iframe, script')).to be_empty
-      expect(html.css('a').map { |a| [a['href'], a.text] }.first).to eq(['https://www.youtube.com/embed/XA2WjJbmmoM', 'A talk'])
+      expect(html.css('iframe, script, noscript')).to be_empty
+      expect(html.css('p > a').map { |a| [a['href'], a.text] }).to eq([
+        ['https://www.youtube.com/watch?v=XA2WjJbmmoM', 'A talk'],
+        ['https://gist.github.com/someone/0123456789abcdef0123456789abcdef', 'gist']
+      ])
       expect(html.at('video source')['src']).to eq('https://example.com/assets/clip.mp4')
-      expect(html.css('a').map(&:text)).to include('View the embed')
+    end
+
+    it 'turns players with their own id and class, and facades, into links' do
+      build(post(<<~MARKDOWN), processors: %w[media-processor], sections: { 'media-processor' => { 'facade' => true } })
+        ![talk](https://www.youtube.com/watch?v=XA2WjJbmmoM)
+
+        ![clip](https://vimeo.com/263856289?id=v&class=player)
+      MARKDOWN
+      html = content
+      expect(html.css('iframe, button, template, img')).to be_empty
+      expect(html.css('p > a').map { |a| [a['href'], a.text] }).to eq([
+        ['https://www.youtube.com/watch?v=XA2WjJbmmoM', 'talk'],
+        ['https://vimeo.com/263856289?id=v&class=player', 'clip']
+      ])
     end
 
     it 'drops heading anchors, and keeps code titles as text' do

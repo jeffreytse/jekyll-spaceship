@@ -35,7 +35,7 @@ RSpec.describe 'figure captions in a site' do
     end
 
     it 'leaves media embeds alone' do
-      expect(html.at('iframe[src*="youtube.com/embed/XA2WjJbmmoM"]').parent.name).not_to eq('figure')
+      expect(html.at('iframe[src*="youtube-nocookie.com/embed/XA2WjJbmmoM"]').parent.name).not_to eq('figure')
       expect(html.at('video').ancestors.map(&:name)).not_to include('figure')
     end
 

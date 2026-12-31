@@ -9,13 +9,13 @@ RSpec.describe 'Media usage (README)' do
   describe 'Youtube' do
     it 'embeds a watch link' do
       frame = iframe("![](https://www.youtube.com/watch?v=Ptk_1Dc2iPY)\n")
-      expect(frame['src']).to eq('https://www.youtube.com/embed/Ptk_1Dc2iPY')
+      expect(frame['src']).to eq('https://www.youtube-nocookie.com/embed/Ptk_1Dc2iPY')
     end
 
     it 'applies width and height given after the video id' do
       frame = iframe("![](//www.youtube.com/watch?v=Ptk_1Dc2iPY?width=800&height=500)\n")
       expect([frame['width'], frame['height']]).to eq(%w(800 500))
-      expect(frame['src']).to start_with('https://www.youtube.com/embed/Ptk_1Dc2iPY')
+      expect(frame['src']).to start_with('https://www.youtube-nocookie.com/embed/Ptk_1Dc2iPY')
       expect(frame['src']).not_to include('v=')
     end
 
@@ -28,7 +28,7 @@ RSpec.describe 'Media usage (README)' do
   describe 'Vimeo' do
     it 'embeds a video link' do
       expect(iframe("![](https://vimeo.com/263856289)\n")['src'])
-        .to eq('https://player.vimeo.com/video/263856289')
+        .to eq('https://player.vimeo.com/video/263856289?dnt=1')
     end
 
     it 'applies width and height' do
@@ -163,7 +163,7 @@ RSpec.describe 'Media usage (README)' do
   describe 'Reference-style links' do
     it 'embeds media referenced by name' do
       frame = iframe("![][video]\n\n[video]: https://vimeo.com/263856289\n")
-      expect(frame['src']).to eq('https://player.vimeo.com/video/263856289')
+      expect(frame['src']).to eq('https://player.vimeo.com/video/263856289?dnt=1')
     end
   end
 
@@ -173,7 +173,7 @@ RSpec.describe 'Media usage (README)' do
     it 'uses the documented defaults' do
       expect(frame.to_h.slice('id', 'class', 'width', 'height', 'style', 'allow')).to eq(
         'id' => 'media-263856289', 'class' => 'media', 'width' => '100%', 'height' => '350',
-        'style' => 'max-width: 600px;outline: none;border: 0', 'allow' => 'encrypted-media; picture-in-picture'
+        'style' => 'max-width: 600px;outline: none;border: 0', 'allow' => 'encrypted-media; picture-in-picture; fullscreen'
       )
     end
 

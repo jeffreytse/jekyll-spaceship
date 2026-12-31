@@ -53,7 +53,7 @@ RSpec.describe 'Hybrid HTML with Markdown (README)' do
   end
 
   it 'embeds media' do
-    expect(doc.at('iframe')['src']).to eq('https://www.youtube.com/embed/Ptk_1Dc2iPY')
+    expect(doc.at('iframe')['src']).to eq('https://www.youtube-nocookie.com/embed/Ptk_1Dc2iPY')
   end
 
   it 'leaves other scripts alone' do
