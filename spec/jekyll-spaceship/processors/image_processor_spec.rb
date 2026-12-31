@@ -6,9 +6,13 @@ require 'fileutils'
 # #159: width and height of local images, and lazy loading
 RSpec.describe Jekyll::Spaceship::ImageProcessor do
 
-  ImageSpecSite = Struct.new(:source, :static_files, :baseurl, :config)
+  ImageSpecSite = Struct.new(:source, :static_files, :baseurl, :config, :regenerator) do
+    def in_source_dir(*paths)
+      File.expand_path(File.join(*paths), source)
+    end
+  end
   ImageSpecStatic = Struct.new(:url, :path)
-  ImageSpecPage = Struct.new(:site, :url)
+  ImageSpecPage = Struct.new(:site, :url, :path)
 
   subject(:processor) { build_processor(Jekyll::Spaceship::ImageProcessor, config) }
 
@@ -92,6 +96,12 @@ RSpec.describe Jekyll::Spaceship::ImageProcessor do
       expect(size_of(svg_bytes('width="100%" height="2em" viewBox="0 0 16 9"'), 'svg')).to eq([16, 9])
     end
 
+    it 'ignores SVG sizes in units other than px, and uses the viewBox' do
+      expect(size_of(svg_bytes('width="7cm" height="3cm"'), 'svg')).to be_nil
+      expect(size_of(svg_bytes('width="1in" height="20mm" viewBox="0 0 40 20"'), 'svg')).to eq([40, 20])
+      expect(size_of(svg_bytes('width="7cm" height="35" viewBox="0 0 40 20"'), 'svg')).to eq([70, 35])
+    end
+
     it 'is nil for an SVG without a size' do
       expect(size_of(svg_bytes('width="100%"'), 'svg')).to be_nil
     end
@@ -123,6 +133,80 @@ RSpec.describe Jekyll::Spaceship::ImageProcessor do
     it 'is nil for a missing file' do
       expect(image_size.read(File.join(dir, 'missing.png'))).to be_nil
     end
+
+    # A JPEG with an Exif APP1 segment holding the given IFD0 entries
+    # ([tag, type, count, value bytes]) in the given byte order.
+    def exif_jpeg(width, height, entries: nil, orientation: 1, order: 'MM', tiff: nil)
+      short, long = order == 'II' ? %w[v V] : %w[n N]
+      entries ||= [[0x0112, 3, 1, [orientation].pack(short) + "\0\0".b]]
+      tiff ||= order.b + [42, 8].pack("#{short}#{long}") + [entries.length].pack(short) +
+               entries.map { |tag, type, count, value| [tag, type, count].pack("#{short}#{short}#{long}") + value }.join +
+               [0].pack(long)
+      app1 = "Exif\0\0".b + tiff
+      jpeg = jpeg_bytes(width, height)
+      jpeg.byteslice(0, 2) + "\xFF\xE1".b + [app1.bytesize + 2].pack('n') + app1 + jpeg.byteslice(2..)
+    end
+
+    it 'swaps the JPEG size for Exif orientations that rotate by 90 degrees' do
+      (5..8).each do |orientation|
+        expect(size_of(exif_jpeg(200, 100, orientation: orientation), 'jpg')).to eq([100, 200])
+        expect(size_of(exif_jpeg(200, 100, orientation: orientation, order: 'II'), 'jpg')).to eq([100, 200])
+      end
+    end
+
+    it 'keeps the JPEG size for Exif orientations that do not rotate by 90 degrees' do
+      [1, 2, 3, 4, 0, 9].each do |orientation|
+        expect(size_of(exif_jpeg(200, 100, orientation: orientation), 'jpg')).to eq([200, 100])
+      end
+    end
+
+    it 'finds the orientation among other Exif entries' do
+      entries = [[0x010F, 2, 4, 'Cam'.b + "\0".b], [0x0112, 3, 1, "\x00\x06\x00\x00".b]]
+      expect(size_of(exif_jpeg(200, 100, entries: entries), 'jpg')).to eq([100, 200])
+    end
+
+    it 'keeps the JPEG size for malformed Exif data' do
+      broken = [
+        'XX'.b + "\x00\x2A\x00\x00\x00\x08".b,                           # unknown byte order
+        'MM'.b + "\x00\x2B\x00\x00\x00\x08".b,                           # wrong magic number
+        'MM'.b + "\x00\x2A\xFF\xFF\xFF\xF0".b,                           # IFD offset past the end
+        'MM'.b + "\x00\x2A\x00\x00\x00\x08\x01\x00\x01\x12\x00".b,  # truncated entries
+        'MM'.b + "\x00\x2A".b,                                         # truncated header
+        ''.b
+      ]
+      broken.each do |tiff|
+        expect(size_of(exif_jpeg(200, 100, tiff: tiff), 'jpg')).to eq([200, 100])
+      end
+      # orientation of another type than SHORT
+      entries = [[0x0112, 4, 1, "\x00\x00\x00\x06".b]]
+      expect(size_of(exif_jpeg(200, 100, entries: entries), 'jpg')).to eq([200, 100])
+    end
+
+    it 'ignores APP1 segments that are not Exif' do
+      xmp = "http://ns.adobe.com/xap/1.0/\0<x:xmpmeta tiff:Orientation='6'/>".b
+      jpeg = jpeg_bytes(200, 100)
+      jpeg = jpeg.byteslice(0, 2) + "\xFF\xE1".b + [xmp.bytesize + 2].pack('n') + xmp + jpeg.byteslice(2..)
+      expect(size_of(jpeg, 'jpg')).to eq([200, 100])
+    end
+
+    it 'ignores svg elements in comments and CDATA sections' do
+      svg = %(<?xml version="1.0"?>\n<!-- <svg width="1" height="1"> -->\n) +
+            %(<svg xmlns="http://www.w3.org/2000/svg" width="70" height="35"><![CDATA[<svg width="2">]]></svg>)
+      expect(size_of(svg, 'svg')).to eq([70, 35])
+      svg = %(<![CDATA[ <svg width="2" height="2"> ]]><svg width="70" height="35"/>)
+      expect(size_of(svg, 'svg')).to eq([70, 35])
+    end
+
+    it 'skips the XML declaration and a doctype with an internal subset' do
+      svg = %(<?xml version="1.0" encoding="UTF-8"?>\n<?xml-stylesheet href="<svg width='3'>"?>\n) +
+            %(<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd" ) +
+            %([\n  <!ENTITY icon "<svg width='4' height='4'>">\n]>\n<svg width="70" height="35"/>)
+      expect(size_of(svg, 'svg')).to eq([70, 35])
+    end
+
+    it 'is nil for an SVG whose only svg element is in an unclosed comment' do
+      expect(size_of('<!-- <svg width="1" height="1">', 'svg')).to be_nil
+    end
   end
 
   describe '.config' do
@@ -132,7 +216,7 @@ RSpec.describe Jekyll::Spaceship::ImageProcessor do
 
     it 'has the documented defaults' do
       expect(described_class.config).to eq(
-        'sizes' => true, 'lazy' => true, 'skip_first' => 1, 'exclude' => []
+        'sizes' => true, 'lazy' => true, 'skip_first' => 1, 'fetchpriority' => false, 'exclude' => []
       )
     end
 
@@ -174,14 +258,23 @@ RSpec.describe Jekyll::Spaceship::ImageProcessor do
       expect(image['height']).to be_nil
     end
 
-    it 'falls back to files of the source directory' do
+    it 'sizes only files the site publishes' do
       write('_private/raw.gif', gif_bytes(6, 3))
-      expect(img('<img src="/_private/raw.gif">')['width']).to eq('6')
+      expect(img('<img src="/_private/raw.gif">')['width']).to be_nil
+    end
+
+    it 'matches paths case-sensitively, as the web server does' do
+      expect(img('<img src="/ASSETS/PHOTO.PNG">')['width']).to be_nil
+      expect(img('<img src="/assets/Photo.png">')['width']).to be_nil
     end
 
     it 'never reads files outside the site source' do
       outside = write('../outside-spaceship.png', png_bytes(9, 9))
       expect(img('<img src="/../../outside-spaceship.png">')['width']).to be_nil
+      expect(img('<img src="/%2e%2e/%2e%2e/outside-spaceship.png">')['width']).to be_nil
+      expect(img('<img src="/assets/..%2f..%2f..%2foutside-spaceship.png">')['width']).to be_nil
+      expect(img('<img src="../../../../outside-spaceship.png">')['width']).to be_nil
+      expect(img('<img src="/../../../../../../etc/passwd">')['width']).to be_nil
     ensure
       File.delete(outside) if outside && File.exist?(outside)
     end
@@ -205,6 +298,13 @@ RSpec.describe Jekyll::Spaceship::ImageProcessor do
     it 'computes the missing width from the aspect ratio' do
       image = img('<img src="/assets/photo.png" height="10">')
       expect([image['width'], image['height']]).to eq(%w[13 10])
+    end
+
+    it 'invents no size from a width or height that is not positive' do
+      ['width="0"', 'height="0"', 'width="0.0"', 'width="-5"', 'height="abc"', 'width=""'].each do |attribute|
+        image = img(%(<img src="/assets/photo.png" #{attribute}>))
+        expect([image['width'], image['height']].compact.length).to eq(1), attribute
+      end
     end
 
     it 'never overrides sizes that are set' do
@@ -246,6 +346,28 @@ RSpec.describe Jekyll::Spaceship::ImageProcessor do
       expect(img('<img src="/assets/photo.png">')['width']).to eq('4')
     end
 
+    describe 'incremental builds' do
+      let(:regenerator) { double('regenerator', disabled?: false, add_dependency: nil) }
+
+      def page_with(regenerator)
+        ImageSpecPage.new(site.tap { |s| s.regenerator = regenerator }, page_url, 'docs/guide.md')
+      end
+
+      it 'makes the page depend on the image files it was sized from' do
+        img('<img src="/assets/photo.png"><img src="https://cdn.example.org/a.png">', page: page_with(regenerator))
+        expect(regenerator).to have_received(:add_dependency)
+          .with(File.join(dir, 'docs/guide.md'), File.join(dir, 'assets/photo.png')).once
+      end
+
+      it 'adds no dependency when the regenerator is disabled or missing' do
+        allow(regenerator).to receive(:disabled?).and_return(true)
+        img('<img src="/assets/photo.png">', page: page_with(regenerator))
+        expect(regenerator).not_to have_received(:add_dependency)
+        expect(img('<img src="/assets/photo.png">', page: page_with(nil))['width']).to eq('40')
+        expect(img('<img src="/assets/photo.png">', page: ImageSpecPage.new(site, page_url))['width']).to eq('40')
+      end
+    end
+
     it 'works without a page site, e.g. in a fragment' do
       expect(img('<img src="/assets/photo.png">', page: nil)['width']).to be_nil
     end
@@ -275,6 +397,59 @@ RSpec.describe Jekyll::Spaceship::ImageProcessor do
     it 'can be turned off' do
       images = render('<img src="a.png"><img src="b.png">', with: build_processor(described_class, 'lazy' => false)).css('img')
       expect(images.map { |i| i['loading'] }).to eq([nil, nil])
+    end
+  end
+
+  describe 'fetchpriority' do
+    let(:config) { { 'fetchpriority' => true } }
+
+    def priorities(body, with: processor)
+      render(body, with: with).css('img').map { |i| i['fetchpriority'] }
+    end
+
+    it 'is off by default' do
+      expect(priorities('<img src="a.png"><img src="b.png">', with: build_processor(described_class))).to eq([nil, nil])
+    end
+
+    it 'marks the first image, which loads right away, as high priority' do
+      expect(priorities('<img src="a.png"><img src="b.png"><img src="c.png">')).to eq(['high', nil, nil])
+      eager = build_processor(described_class, 'fetchpriority' => true, 'skip_first' => 2)
+      expect(priorities('<img src="a.png"><img src="b.png"><img src="c.png">', with: eager)).to eq(['high', nil, nil])
+    end
+
+    it 'keeps a fetchpriority that is set, and gives none to another image' do
+      expect(priorities('<img src="a.png" fetchpriority="low"><img src="b.png">')).to eq(['low', nil])
+    end
+
+    it 'marks no image when none loads right away' do
+      none = build_processor(described_class, 'fetchpriority' => true, 'skip_first' => 0)
+      expect(priorities('<img src="a.png"><img src="b.png">', with: none)).to eq([nil, nil])
+    end
+
+    it 'marks the first image that is not excluded among those loading right away' do
+      logo = build_processor(described_class, 'fetchpriority' => true, 'skip_first' => 2, 'exclude' => ['.logo'])
+      expect(priorities('<img class="logo" src="logo.png"><img src="hero.png"><img src="c.png">', with: logo))
+        .to eq([nil, 'high', nil])
+    end
+  end
+
+  describe 'media facades' do
+    let(:config) { { 'fetchpriority' => true } }
+    let(:facade) do
+      '<button type="button" data-spaceship-media="https://youtu.be/x" data-spaceship-facade="">' \
+        '<img src="https://i.ytimg.com/vi/x/hqdefault.jpg" alt="Video"></button>'
+    end
+
+    it 'leaves the facade thumbnail alone, and does not count it' do
+      images = render("#{facade}<img src=\"a.png\"><img src=\"b.png\">").css('img')
+      expect(images[0].attributes.keys).to eq(%w[src alt])
+      expect(images[1].to_h.values_at('loading', 'fetchpriority')).to eq([nil, 'high'])
+      expect(images[2]['loading']).to eq('lazy')
+    end
+
+    it 'leaves images marked as media alone' do
+      images = render('<img src="a.png"><img src="b.png" data-spaceship-media="b.png">').css('img')
+      expect(images[1].attributes.keys).to eq(%w[src data-spaceship-media])
     end
   end
 

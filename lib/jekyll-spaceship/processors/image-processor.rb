@@ -21,6 +21,8 @@ module Jekyll::Spaceship
         'lazy' => true,
         # images at the top of the page that are loaded right away
         'skip_first' => 1,
+        # fetchpriority="high" on the first image that loads right away
+        'fetchpriority' => false,
         # CSS selectors of images, or of elements holding images, to leave alone
         'exclude' => []
       }
@@ -37,6 +39,9 @@ module Jekyll::Spaceship
     # any other scheme (data:, blob:, ...)
     SCHEME = /\A[a-z][a-z\d+\-.]*:/i.freeze
     SKIPPED_ANCESTORS = %w(pre code).freeze
+    # the mark of media players and facades (MediaProcessor::MARK), whose
+    # images the media processor manages
+    MEDIA = 'data-spaceship-media'
     EXTENSIONS = %w(.png .gif .jpg .jpeg .jpe .jfif .webp .svg).freeze
 
     # size per file, path and modification time; nil for files without one
@@ -53,15 +58,17 @@ module Jekyll::Spaceship
       excluded = excluded_images(body)
       emoji = emoji_class
       count = 0
+      prioritized = !config['fetchpriority']
       body.css('img').each do |img|
-        next if img.ancestors.any? { |node| SKIPPED_ANCESTORS.include?(node.name) }
-        next if emoji && img.classes.include?(emoji)
+        next if skipped?(img, emoji)
 
         count += 1
         next if excluded.include?(img.pointer_id)
 
         set_size(img) if config['sizes'] && img.parent&.name != 'picture'
-        lazy_load(img) if config['lazy'] && count > config['skip_first']
+        eager = count <= config['skip_first']
+        lazy_load(img) if config['lazy'] && !eager
+        prioritized = prioritize(img) if eager && !prioritized
       end
     end
 
@@ -77,8 +84,8 @@ module Jekyll::Spaceship
       memo = @dependency
       return memo.last if memo && memo.first.equal?(site.static_files)
 
-      files = site.static_files.select { |file| EXTENSIONS.include?(File.extname(file.path).downcase) }
-      parts = files.map { |file| [file.path, *signature(file.path)].join(':') }.sort
+      files = published_files(site).select { |file| EXTENSIONS.include?(File.extname(file.path).downcase) }
+      parts = files.map { |file| [file.path, *signature(file.path)].join(':') }.uniq.sort
       digest = Digest::SHA256.hexdigest(parts.join("\0"))
       @dependency = [site.static_files, digest]
       digest
@@ -105,15 +112,27 @@ module Jekyll::Spaceship
       self.class.signature(file)
     end
 
+    # Images in code, emoji and the images of media players and facades
+    # are neither changed nor counted.
+    def skipped?(img, emoji)
+      return true if emoji && img.classes.include?(emoji)
+
+      img.key?(MEDIA) || img.ancestors.any? do |node|
+        SKIPPED_ANCESTORS.include?(node.name) || (node.respond_to?(:key?) && node.key?(MEDIA))
+      end
+    end
+
     def set_size(img)
       width = img['width']
       height = img['height']
       return if width && height
-      return if [width, height].compact.any? { |value| !value.strip.match?(/\A\d+(\.\d+)?\z/) }
+      return unless [width, height].compact.all? { |value| positive?(value) }
 
       file = local_file(img['src'])
       size = file && self.class.dimensions(file)
       return if size.nil?
+
+      add_dependency(file)
 
       natural_width, natural_height = size
       if width
@@ -125,6 +144,31 @@ module Jekyll::Spaceship
       end
       img['width'] = width.to_s
       img['height'] = height.to_s
+      self.handled = true
+    end
+
+    def positive?(value)
+      value.strip.match?(/\A\d+(\.\d+)?\z/) && value.to_f.positive?
+    end
+
+    # Lets an incremental build render the page again when the image
+    # changes.
+    def add_dependency(file)
+      site = page.site
+      regenerator = site.respond_to?(:regenerator) && site.regenerator
+      return unless regenerator && page.respond_to?(:path) && page.path
+      return if regenerator.respond_to?(:disabled?) && regenerator.disabled?
+
+      regenerator.add_dependency(site.in_source_dir(page.path), file)
+    end
+
+    # fetchpriority="high" on an image loading right away, unless it has
+    # one; true once an image has a fetchpriority.
+    def prioritize(img)
+      return false if img['loading'].to_s.casecmp?('lazy')
+      return true if img.key?('fetchpriority')
+
+      img['fetchpriority'] = 'high'
       self.handled = true
     end
 
@@ -155,15 +199,18 @@ module Jekyll::Spaceship
     end
 
     # The file of the site an image source points to, nil for images that
-    # are not part of the site.
+    # are not part of the site. Only files the site publishes count, found
+    # by their url as the web server does: case-sensitively, never files
+    # in _ directories or excluded ones.
     def local_file(src)
       site = page.respond_to?(:site) && page.site
-      return if src.nil? || !site.respond_to?(:source)
+      return if src.nil? || !site.respond_to?(:static_files)
 
       path = site_path(src.strip, site)
       return if path.nil?
 
-      static_file(site, path) || source_file(site, path)
+      file = static_file(site, path)
+      file if file && File.file?(file)
     end
 
     # The path of the source within the site (baseurl removed), decoded.
@@ -207,19 +254,23 @@ module Jekyll::Spaceship
 
       unless @static_index && @static_index.first.equal?(files)
         index = {}
-        files.each { |file| index[file.url] ||= file.path }
+        published_files(site).each { |file| index[file.url] ||= file.path }
         @static_index = [files, index]
       end
       @static_index.last[path]
     end
 
-    # A file in the source directory, never outside it.
-    def source_file(site, path)
-      source = File.expand_path(site.source)
-      file = File.expand_path(File.join(source, path))
-      return unless file.start_with?("#{source}/") && File.file?(file)
-
-      file
+    # The static files the site writes, those of collections included
+    # (Jekyll 3 keeps them out of site.static_files).
+    def published_files(site)
+      files = site.static_files.to_a
+      collections = site.respond_to?(:collections) && site.collections
+      if collections.respond_to?(:each_value)
+        collections.each_value do |collection|
+          files += collection.files.to_a if collection.respond_to?(:files)
+        end
+      end
+      files.select { |file| !file.respond_to?(:write?) || file.write? }
     end
 
     # Reads the pixel size of PNG, GIF, JPEG, WebP and SVG files from their
@@ -232,6 +283,16 @@ module Jekyll::Spaceship
       SOF = ((0xC0..0xCF).to_a - [0xC4, 0xC8, 0xCC]).freeze
       # markers without a length
       STANDALONE = ([0x01] + (0xD0..0xD9).to_a).freeze
+      APP1 = 0xE1
+      EXIF = "Exif\0\0".b
+      ORIENTATION = 0x0112
+      # Exif orientations that turn the image by 90 degrees: the displayed
+      # width is the stored height
+      TRANSPOSED = (5..8).freeze
+      # comments, CDATA sections, processing instructions (<?xml ...?>)
+      # and doctypes, with an internal subset, which may contain "<svg";
+      # cut off ones end the text
+      SVG_PROLOG = /<!--.*?(?:-->|\z)|<!\[CDATA\[.*?(?:\]\]>|\z)|<\?.*?(?:\?>|\z)|<!DOCTYPE(?:[^\[>]|\[.*?(?:\]|\z))*(?:>|\z)/mi.freeze
 
       # [width, height], or nil for unknown formats and broken files
       def self.read(file)
@@ -267,6 +328,7 @@ module Jekyll::Spaceship
 
       def self.jpeg(io)
         io.seek(2)
+        orientation = nil
         loop do
           byte = io.readbyte
           return unless byte == 0xFF
@@ -283,11 +345,46 @@ module Jekyll::Spaceship
             return if data.nil? || data.bytesize < 5
 
             height, width = data[1, 4].unpack('nn')
-            return [width, height]
+            return TRANSPOSED.include?(orientation) ? [height, width] : [width, height]
           end
-          io.seek(length - 2, IO::SEEK_CUR)
+          if marker == APP1 && orientation.nil?
+            data = io.read(length - 2).to_s
+            orientation = exif_orientation(data) if data.start_with?(EXIF)
+          else
+            io.seek(length - 2, IO::SEEK_CUR)
+          end
         end
       rescue EOFError
+        nil
+      end
+
+      # The Orientation tag of IFD0 in an Exif APP1 segment, nil when it is
+      # missing or the data is malformed.
+      def self.exif_orientation(data)
+        tiff = data.byteslice(EXIF.bytesize..).to_s
+        short, long = case tiff.byteslice(0, 2)
+                      when 'II' then %w[v V]
+                      when 'MM' then %w[n N]
+                      else return
+                      end
+        return unless tiff.bytesize >= 8 && tiff.byteslice(2, 2).unpack1(short) == 42
+
+        ifd = tiff.byteslice(4, 4).unpack1(long)
+        count = tiff.byteslice(ifd, 2)&.unpack1(short)
+        return if count.nil?
+
+        count.times do |index|
+          entry = tiff.byteslice(ifd + 2 + (index * 12), 12)
+          return if entry.nil? || entry.bytesize < 12
+
+          tag, type = entry.unpack("#{short}#{short}")
+          next unless tag == ORIENTATION
+
+          # a SHORT value, in the first two bytes of the value field
+          return type == 3 ? entry.byteslice(8, 2).unpack1(short) : nil
+        end
+        nil
+      rescue StandardError
         nil
       end
 
@@ -317,7 +414,7 @@ module Jekyll::Spaceship
       end
 
       def self.svg(text)
-        text = text.dup.force_encoding(Encoding::UTF_8).scrub
+        text = text.dup.force_encoding(Encoding::UTF_8).scrub.gsub(SVG_PROLOG, '')
         tag = text[/<svg\b[^>]*>/m]
         return if tag.nil?
 

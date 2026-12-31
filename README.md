@@ -2480,6 +2480,7 @@ jekyll-spaceship:
     sizes: true     # false to leave width and height alone
     lazy: true      # false to leave loading and decoding alone
     skip_first: 1   # images at the top of the page that load right away
+    fetchpriority: false # true: fetchpriority="high" on the first of them
     exclude: []     # CSS selectors, e.g. ['.hero', '.no-lazy']
 ```
 
@@ -2496,22 +2497,41 @@ img {
 }
 ```
 
-An image is local when its source is a file of your site: a path such as
-`/assets/photo.png` (with your `baseurl`), a path relative to the page, or a
-full URL on your site's own `url`. Remote images get `loading` and `decoding`
-but no size, since nothing is requested over the network. Files whose format
-is unknown are skipped.
+An image is local when its source is a file your site publishes: a path
+such as `/assets/photo.png` (with your `baseurl`), a path relative to the
+page, or a full URL on your site's own `url`. Paths match the published
+files exactly, upper and lower case included, as on most web servers; files
+in `_` folders, excluded files and other unpublished files get no size.
+Remote images get `loading` and `decoding` but no size, since nothing is
+requested over the network. Files whose format is unknown are skipped.
+
+With `fetchpriority: true`, the first image that loads right away gets
+`fetchpriority="high"`, so the browser fetches it before other resources;
+use it when that image is the largest one at the top of your pages (the
+Largest Contentful Paint). An image that already has a `fetchpriority`
+keeps it. A logo in your layout counts as the first image of every page:
+add it to `exclude` and set `skip_first: 2`, so the image after it gets
+the priority.
 
 - When only one of `width` and `height` is set, the other is computed from
   the image's aspect ratio. Sizes and `loading`/`decoding` that are set are
   never changed.
+- A `width` or `height` that is zero, negative or not a number is left as
+  it is, and the other one is not computed.
 - Images in `pre` and `code`, emoji images and images matching a selector of
   `exclude` (or inside an element matching one) are left alone. Images in a
   `<picture>` get no size, as its sources can have another aspect ratio.
+- The thumbnails of media facades are left alone and not counted in
+  `skip_first`: the media processor's `loading` option applies to them.
+- JPEG photos turned by their Exif orientation (as phone cameras save
+  them) get the size they are displayed at, width and height swapped.
 - SVG sizes come from the `width` and `height` attributes of the `<svg>`
-  element in pixels, otherwise from its `viewBox`.
+  element in pixels, otherwise from its `viewBox`. Comments, CDATA sections
+  and the doctype are skipped.
 - Sizes are cached by file and modification time. With the build cache,
-  pages are processed again when an image of the site changes.
+  pages are processed again when an image of the site changes, and with
+  `jekyll build --incremental` a page is built again when one of its images
+  changes.
 
 ### 19. Figure Captions
 
