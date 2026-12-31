@@ -21,7 +21,7 @@ RSpec.describe 'Table usage (README)' do
         | Pyruvaye oxidation |          2 NADH |      5 ATP |
         |  Citric acid cycle |          2 ATP              ||
         | ^^                 |          6 NADH |     15 ATP |
-        | ^^                 |          2 FADH |      3 ATP |
+        | ^^                 |         2 FADH2 |      3 ATP |
         |                               30--32 ATP        |||
       MD
     end
@@ -151,7 +151,12 @@ RSpec.describe 'Table usage (README)' do
 
     it 'combines rowspan and colspan in one cell' do
       big = cells(rows(doc)[1]).first
-      expect([big['rowspan'], big['colspan'], big['style']]).to eq(['4', '2', 'text-align: center'])
+      # 3: the row of ^^ cells only is removed
+      expect([big['rowspan'], big['colspan'], big['style']]).to eq(['3', '2', 'text-align: center'])
+    end
+
+    it 'leaves no row without cells' do
+      expect(rows(doc).map { |row| cells(row).size }).to eq([3, 2, 1, 1])
     end
 
     it 'joins the merged rows of a spanning cell with <br>' do
@@ -189,6 +194,15 @@ RSpec.describe 'Table usage (README)' do
 
     it 'keeps math expressions for MathJax' do
       expect(doc.at('table ol').text).to include('$I = \int \rho R^{2} dV$')
+    end
+
+    it 'leaves no row without cells' do
+      expect(rows(doc).map { |row| cells(row).size }).to eq([3, 2, 1, 1])
+    end
+
+    it 'spans the merged cell over the rows left' do
+      big = cells(rows(doc)[1]).first
+      expect([big['rowspan'], big['colspan']]).to eq(%w(3 2))
     end
 
     it 'renders bold text inside a cell' do
@@ -237,6 +251,27 @@ RSpec.describe 'Table usage (README)' do
 
     it 'keeps html blocks inside cells' do
       expect(doc.at('table td div[style="color: red;"]')).not_to be_nil
+    end
+  end
+
+  # not a README example: math in a cell, with the default processors
+  describe 'Math in cells' do
+    def cell(text)
+      render_page("| h |\n|---|\n| #{text} |\n").at('td')
+    end
+
+    it 'keeps $...$ math as written' do
+      td = cell('$p*q*r$')
+      expect([td.at('em'), td.text]).to eq([nil, '$p*q*r$'])
+    end
+
+    it 'keeps \\(...\\) math as written, rendering the text around it' do
+      td = cell('\\(p*q*r\\) and *e*')
+      expect([td.at('em')&.text, td.text]).to eq(['e', '\\(p*q*r\\) and e'])
+    end
+
+    it 'keeps backslashes and html special characters in math' do
+      expect(cell('$a \\\\ b < c_1 * d_2$').text).to eq('$a \\\\ b < c_1 * d_2$')
     end
   end
 end

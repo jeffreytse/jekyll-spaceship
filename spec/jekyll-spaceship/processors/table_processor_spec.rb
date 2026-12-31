@@ -21,6 +21,10 @@ RSpec.describe Jekyll::Spaceship::TableProcessor do
     table(markdown).css('tbody tr')
   end
 
+  def squish(node)
+    node.text.gsub(/[[:space:]]+/, ' ').strip
+  end
+
   def cell_texts(row)
     row.css('td').map { |td| td.text.strip }
   end
@@ -210,7 +214,7 @@ RSpec.describe Jekyll::Spaceship::TableProcessor do
         | Pyruvaye oxidation |          2 NADH |      5 ATP |
         |  Citric acid cycle |          2 ATP              ||
         | ^^                 |          6 NADH |     15 ATP |
-        | ^^                 |          2 FADH |      3 ATP |
+        | ^^                 |         2 FADH2 |      3 ATP |
         |                               30--32 ATP        |||
       MARKDOWN
     end
@@ -229,8 +233,10 @@ RSpec.describe Jekyll::Spaceship::TableProcessor do
   end
 
   describe 'markdown stage' do
+    let(:mark) { '{: data-spaceship-table="1"}' }
+
     it 'escapes emphasis markers in table rows so cells are formatted later' do
-      expect(processor.on_handle_markdown("| *a* |\n")).to eq("| \\*a\\* |\n")
+      expect(processor.on_handle_markdown("| *a* |\n")).to eq("| \\*a\\* |\n#{mark}\n")
     end
 
     it 'leaves lines outside tables alone' do
@@ -263,6 +269,8 @@ RSpec.describe Jekyll::Spaceship::TableProcessor do
   end
 
   describe 'finding table rows' do
+    let(:mark) { '{: data-spaceship-table="1"}' }
+
     it 'escapes every row, even one that starts with the text of another' do
       out = process_markdown(processor, "| a *b* |\n| a *b* | *c* |\n")
       expect(out.lines.last).not_to match(/(?<!\\)\*c/)
@@ -284,7 +292,7 @@ RSpec.describe Jekyll::Spaceship::TableProcessor do
     end
 
     it 'keeps the closing pipe of a last row with no line after it' do
-      expect(process_markdown(processor, "| a \\ |")).to eq("| a \\ |")
+      expect(process_markdown(processor, "| a \\ |")).to eq("| a \\ |\n#{mark}")
     end
 
     it 'leaves a line whose pipes are all inside math alone' do
@@ -292,7 +300,7 @@ RSpec.describe Jekyll::Spaceship::TableProcessor do
     end
 
     it 'keeps the blank line after a multiline row' do
-      expect(process_markdown(processor, "| a \\ |\n\nText\n")).to eq("| a \\ \n\nText\n")
+      expect(process_markdown(processor, "| a \\ |\n\nText\n")).to eq("| a \\ \n#{mark}\n\nText\n")
     end
   end
 
@@ -401,13 +409,221 @@ RSpec.describe Jekyll::Spaceship::TableProcessor do
       expect(rows.last.at_xpath('./td[2]/span').text).to eq('test')
     end
 
-    it "handles a nested table's rows within that table" do
-      html = '<table><tr><td>x</td><td><table><tr><td>1</td></tr><tr><td>^^</td></tr></table></td></tr></table>'
+    it "leaves an html table in a cell of a markdown table alone" do
+      html = '<table data-spaceship-table="1"><tr><td>x</td><td><table><tr><td>1</td></tr><tr><td>^^</td></tr></table></td></tr></table>'
       outer = process_html(processor, html).at('table')
       inner = outer.at('td table')
-      expect(inner.css('td').map { |td| [td.text, td['rowspan']] }).to eq([['1', '2']])
+      expect(inner.css('td').map { |td| [td.text, td['rowspan']] }).to eq([['1', nil], ['^^', nil]])
       expect(outer.xpath('./tbody/tr | ./tr').size).to eq(1)
     end
+  end
+
+  describe 'escaped html in cells' do
+    def cell(text)
+      table("| h |\n|---|\n| #{text} |\n").at('td')
+    end
+
+    it 'keeps an escaped script tag as text' do
+      td = cell('&lt;script&gt;alert(1)&lt;/script&gt;')
+      expect([td.at('script'), td.text]).to eq([nil, '<script>alert(1)</script>'])
+    end
+
+    it 'keeps escaped tags as text, as plain kramdown does' do
+      td = cell('&lt;b&gt;not bold&lt;/b&gt;')
+      expect([td.at('b'), td.text]).to eq([nil, '<b>not bold</b>'])
+    end
+
+    it 'keeps backslash-escaped tags as text' do
+      td = cell('\\<em>x\\</em>')
+      expect([td.at('em'), td.text]).to eq([nil, '<em>x</em>'])
+    end
+
+    it 'keeps an escaped tag next to raw html' do
+      td = cell('<b>bold</b> &lt;i&gt;')
+      expect([td.at('b')&.text, td.at('i'), td.text]).to eq(['bold', nil, 'bold <i>'])
+    end
+
+    it 'keeps a raw html block written after text in a cell' do
+      td = cell('see <div class="x">*y*</div>')
+      expect([td.at('div.x')&.text, td.text]).to eq(['y', 'see y'])
+    end
+  end
+
+  describe '^^ after a multiline row' do
+    it 'merges into the cells of the multiline row' do
+      rows = body_rows("| a | b |\n|---|---|\n| a1 | b1 \\\n| a2 | b2 |\n| ^^ a3 | b3 |\n")
+      first = rows.first.css('td')
+      expect(first.map { |td| squish(td) }).to eq(['a1 a2 a3', 'b1 b2'])
+      expect(first.map { |td| td['rowspan'] }).to eq(['2', nil])
+      expect(cell_texts(rows.last)).to eq(['b3'])
+    end
+
+    it 'keeps the content of a row made only of ^^ cells' do
+      rows = body_rows("| a | b |\n|---|---|\n| a1 | b1 \\\n| a2 | b2 |\n| ^^ a3 | ^^ b3 |\n")
+      expect(rows.size).to eq(1)
+      expect(rows.first.css('td').map { |td| [squish(td), td['rowspan']] })
+        .to eq([['a1 a2 a3', nil], ['b1 b2 b3', nil]])
+    end
+  end
+
+  describe 'indented code blocks' do
+    it 'leaves table rows in a code block indented with spaces alone' do
+      doc = render_markdown(processor, "Text\n\n    | a | *b* ||\n    | : c : |\n")
+      expect(doc.at('pre').text).to eq("| a | *b* ||\n| : c : |\n")
+    end
+
+    it 'leaves table rows in a code block indented with a tab alone' do
+      doc = render_markdown(processor, "\t| a | *b* ||\n")
+      expect(doc.at('pre').text).to eq("| a | *b* ||\n")
+    end
+
+    it 'still handles a table indented as list item content' do
+      doc = render_markdown(processor, "- item\n\n    | a | b |\n    |---|---|\n    | 1 ||\n")
+      expect(doc.at('li table td')['colspan']).to eq('2')
+    end
+  end
+
+  describe 'alignment markers' do
+    def aligned(cell)
+      table("| h |\n|---|\n| #{cell} |\n").at('td')
+    end
+
+    it 'leaves a cell made of an emoji shortcode alone' do
+      td = aligned(':white_check_mark:')
+      expect([td.text, td['style']]).to eq([':white_check_mark:', nil])
+    end
+
+    it 'keeps a shortcode closing the text' do
+      td = aligned('done :x:')
+      expect([td.text, td['style']]).to eq(['done :x:', nil])
+    end
+
+    it 'keeps a trailing colon written next to the text' do
+      td = aligned('10:')
+      expect([td.text, td['style']]).to eq(['10:', nil])
+    end
+
+    it 'aligns a shortcode wrapped in markers' do
+      td = aligned(': :x: :')
+      expect([td.text, td['style']]).to eq([':x:', 'text-align: center'])
+    end
+
+    it 'keeps inline html in an aligned cell' do
+      td = aligned(': <b>x</b> :')
+      expect([td.at('b')&.text, td['style']]).to eq(['x', 'text-align: center'])
+    end
+  end
+
+  describe 'html tables' do
+    it 'leaves a table written in html alone' do
+      doc = render_markdown(processor, "<table><tr><td>: a :</td><td>b ||</td></tr><tr><td>^^</td><td>c</td></tr></table>\n")
+      expect(doc.css('td').map { |td| [td.text, td['style'], td['colspan'], td['rowspan']] })
+        .to eq([[': a :', nil, nil, nil], ['b ||', nil, nil, nil], ['^^', nil, nil, nil], ['c', nil, nil, nil]])
+    end
+
+    it 'handles a markdown table and removes its marker' do
+      doc = render_markdown(processor, "| a | b |\n|---|---|\n| 1 ||\n")
+      expect(doc.at('td')['colspan']).to eq('2')
+      expect(doc.to_html).not_to include('spaceship')
+    end
+
+    it 'handles a table in a block quote' do
+      doc = render_markdown(processor, "> | a | b |\n> |---|---|\n> | 1 ||\n")
+      expect(doc.at('blockquote td')['colspan']).to eq('2')
+    end
+
+    it 'leaves no marker on other elements or in html blocks' do
+      doc = render_markdown(processor, "# a | b\n\n<div>\nx | y\n</div>\n\n| a |\n|---|\n| 1 |\n")
+      expect(doc.to_html).not_to include('spaceship')
+      expect(doc.at('div').text.strip).to eq('x | y')
+    end
+
+    it 'handles a table marked in the markdown stage' do
+      html = '<table data-spaceship-table="1"><tr><td>a ||</td><td></td></tr></table>'
+      doc = process_html(processor, html)
+      expect([doc.at('td')['colspan'], doc.at('table')['data-spaceship-table']]).to eq(['2', nil])
+    end
+  end
+
+  describe 'colspan that would drop content' do
+    it 'keeps every cell of | a || b | c | in a 3-column table' do
+      out = nil
+      log = logged { out = body_rows("| x | y | z |\n|---|---|---|\n| a || b | c |\n") }
+      expect(out.first.css('td').map { |td| [squish(td), td['colspan']] })
+        .to eq([['a', nil], ['b', nil], ['c', nil]])
+      expect(log.scan(/colspan/i).size).to eq(1)
+    end
+
+    it 'keeps every cell of || x | y |' do
+      rows = body_rows("| x | y | z |\n|---|---|---|\n|| x | y |\n")
+      expect(rows.first.css('td').map { |td| [squish(td), td['colspan']] })
+        .to eq([['', nil], ['x', nil], ['y', nil]])
+    end
+
+    it 'warns once per page' do
+      log = logged { body_rows("| x | y | z |\n|---|---|---|\n| a || b | c |\n| d || e | f |\n") }
+      expect(log.scan(/colspan/i).size).to eq(1)
+    end
+
+    it 'limits a colspan to the columns of the table' do
+      td = body_rows("| a | b |\n|---|---|\n| x ||||\n").first.at('td')
+      expect([squish(td), td['colspan']]).to eq(['x', '2'])
+    end
+  end
+
+  describe 'rows made only of ^^ cells' do
+    it 'removes the empty row and its rowspan' do
+      rows = body_rows("| a | b |\n|---|---|\n| x | y |\n| ^^ | ^^ |\n")
+      expect(rows.size).to eq(1)
+      expect(rows.first.css('td').map { |td| td['rowspan'] }).to eq([nil, nil])
+    end
+
+    it 'decreases the rowspan of cells covering the removed row' do
+      rows = body_rows("| a | b |\n|---|---|\n| x | y |\n| ^^ | ^^ |\n| ^^ | z |\n")
+      expect(rows.size).to eq(2)
+      expect(rows.first.css('td').map { |td| td['rowspan'] }).to eq(['2', nil])
+      expect(rows.css('tr:empty')).to be_empty
+    end
+  end
+
+  describe 'header scope' do
+    it 'sets scope="col" on header cells' do
+      expect(table("| a | b |\n|---|---|\n| 1 | 2 |\n").css('thead th').map { |th| th['scope'] }).to eq(%w(col col))
+    end
+
+    it 'sets scope="colgroup" on a header cell spanning columns' do
+      expect(table("| a ||\n|---|---|\n| 1 | 2 |\n").at('thead th')['scope']).to eq('colgroup')
+    end
+
+    it 'keeps a scope set by an attribute list' do
+      expect(table("| a {: scope=\"row\"} |\n|---|\n| 1 |\n").at('thead th')['scope']).to eq('row')
+    end
+
+    it 'sets scope="row" on header cells in body rows' do
+      html = '<table data-spaceship-table="1"><tbody><tr><th>h</th><td>x</td></tr></tbody></table>'
+      expect(process_html(processor, html).at('tbody th')['scope']).to eq('row')
+    end
+  end
+
+  describe 'event handler attributes in attribute lists' do
+    it 'drops on* attributes from an IAL and keeps the rest' do
+      td = nil
+      log = logged { td = table("| h |\n|---|\n| c {: onclick=\"alert(1)\" .x style=\"color: red\"} |\n").at('td') }
+      expect([td['onclick'], td['class'], td['style']]).to eq([nil, 'x', 'color: red'])
+      expect(log).to include('onclick')
+    end
+
+    it 'drops on* attributes from a definition, warning once' do
+      tds = nil
+      log = logged { tds = table("{:ev: onMouseOver=\"x()\" .y}\n\n| h |\n|---|\n| c {: ev} |\n| d {: ev} |\n").css('td') }
+      expect(tds.map { |td| [td['onmouseover'], td['class']] }).to eq([[nil, 'y'], [nil, 'y']])
+      expect(log.scan(/attribute/i).size).to eq(1)
+    end
+  end
+
+  it 'merges a ^^ cell into an empty cell without a line break' do
+    td = body_rows("| a | b |\n|---|---|\n| | 1 |\n| ^^ y | 2 |\n").first.at('td')
+    expect([td.inner_html.strip, td['rowspan']]).to eq(%w(y 2))
   end
 
   describe 'skip checks' do
@@ -421,8 +637,9 @@ RSpec.describe Jekyll::Spaceship::TableProcessor do
       expect(processor.cell_html(cell)).to eq('')
     end
 
-    it 'needs a table in html' do
-      expect(['<TABLE>', '<p>x</p>'].map { |h| processor.html_may_apply?(h) }).to eq([true, false])
+    it 'needs a table marked in the markdown stage in html' do
+      expect(['<table data-spaceship-table="1">', '<TABLE>', '<p>x</p>'].map { |h| processor.html_may_apply?(h) })
+        .to eq([true, false, false])
     end
   end
 end
