@@ -66,17 +66,11 @@ module Jekyll::Spaceship
     HIGHLIGHT_INLINE = %w(a abbr b bdi bdo br cite data del dfn em i img ins q
                           s small span strong sub sup time u wbr code kbd samp).freeze
 
-    # Math in text, which MathJax typesets and no highlight reaches into:
-    # $$...$$, \(...\), \[...\] and $...$, whose $ touch the math (so a
-    # price is no delimiter). \$ is a dollar sign. NUL stands for an
-    # element no math spans.
-    MATH = /
-      (?<!\\)\$\$[^\u0000]+?(?<!\\)\$\$ |
-      \\\([^\u0000]+?\\\) |
-      \\\[[^\u0000]+?\\\] |
-      (?<![\\$])\$(?=[^\s$])[^\u0000$]*?(?<![\s\\])\$(?!\d)
-    /x.freeze
+    # Math in text, which MathJax typesets and no highlight reaches into,
+    # as mathjax-processor takes it (MathSpans). NUL stands for an element
+    # no math spans.
     NO_MATH = "\u0000"
+    MATH_CHAR = '[^\u0000]'
 
     # Hiding code, math and liquid can't create a match (a hidden span
     # ends with its closing delimiter), so a match must exist up front
@@ -332,9 +326,7 @@ module Jekyll::Spaceship
             text << NO_MATH
           end
         end
-        return [] unless text.include?('$') || text.include?('\\(') || text.include?('\\[')
-
-        text.to_enum(:scan, MATH).map { Regexp.last_match.begin(0)...Regexp.last_match.end(0) }
+        MathSpans.current.ranges(text, MATH_CHAR)
       end
 
       # Whether the == at pos in a text node touches math

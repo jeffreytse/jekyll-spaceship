@@ -16,8 +16,12 @@ module Jekyll::Spaceship
           'tex' => {
             'inlineMath' => [['$','$'], ['\\(','\\)']],
             'displayMath' => [['$$','$$'], ['\\[','\\]']]
-          },
-          'svg' => { 'fontCache' => 'global' }
+          }
+        },
+        # how a single $ pairs (MathSpans): by default, the Pandoc rule
+        'dollars' => {
+          'allow_space' => false,
+          'allow_digits' => false
         },
         'optimize' => {
           'enabled' => true,
@@ -39,20 +43,55 @@ module Jekyll::Spaceship
 
     def on_handle_markdown(content)
       # pre-handle mathjax expressions in markdown, in one pass so that
-      # nothing is escaped twice
+      # nothing is escaped twice, and only in text kramdown reads as
+      # markdown: code, link destinations and raw html stay as written
       patterns = get_math_patterns()
-      content.gsub(markdown_math_pattern(patterns)) do |expr|
-        next '\\\\$' if expr == '\\$'
+      warn_spaced_dollars(content)
+      text = MarkdownText.new(content, parse_block_html: parse_block_html?, code: @exclusion_store)
+      text.escape do |markdown|
+        markdown.gsub(markdown_math_pattern(patterns)) do |expr|
+          next '\\\\$' if expr == '\\$'
 
-        math_markdown(expr, patterns)
+          math_markdown(expr, patterns)
+        end
       end
+    end
+
+    # $ ... $ with whitespace just inside was math before the Pandoc rule:
+    # say so, once per page
+    def warn_spaced_dollars(content)
+      expr = math_spans.spaced(content, MathSpans::IN_PARAGRAPH)
+      return if expr.nil?
+
+      name = page_name
+      site = @page.respond_to?(:site) ? @page.site : nil
+      time = site.respond_to?(:time) ? site.time : nil
+      return unless Logger.once?([:mathjax_dollars, site.object_id, time, name])
+
+      expr = "#{expr[0, 37]}...$" if expr.size > 40
+      logger.warn "#{name}: `#{expr}` is not math, as whitespace sits just inside its $: " \
+                  'write `$x$`, or set `mathjax.dollars.allow_space: true`'
+    end
+
+    def page_name
+      %i(relative_path path).each do |name|
+        return @page.public_send(name).to_s if @page.respond_to?(name)
+      end
+      'a page'
+    end
+
+    # Whether kramdown parses the content of block html as markdown
+    def parse_block_html?
+      site = @page.respond_to?(:site) ? @page.site : nil
+      config = site.respond_to?(:config) ? site.config : nil
+      config.is_a?(Hash) && config.dig('kramdown', 'parse_block_html') == true
     end
 
     # \$ outside math is a dollar sign; kramdown would drop its backslash,
     # so it gets another one and MathJax's processEscapes shows a $. Then
     # every expression, in the order of the patterns.
     def markdown_math_pattern(patterns)
-      Regexp.union(ESCAPED_DOLLAR, *patterns['include'])
+      Regexp.union(ESCAPED_DOLLAR, *patterns['markdown'])
     end
 
     def math_markdown(expr, patterns)
@@ -74,7 +113,7 @@ module Jekyll::Spaceship
 
     # Whether the expression has a body, by the pattern matching all of it
     def math_body?(expr, patterns)
-      patterns['include'].any? do |pattern|
+      patterns['markdown'].any? do |pattern|
         match = pattern.match(expr)
         match && match[0] == expr && !match[2].to_s.empty?
       end
@@ -98,35 +137,91 @@ module Jekyll::Spaceship
     end
 
     def on_handle_html_document(doc)
+      # a page loading MathJax itself gets no second copy
+      return if mathjax_loaded?(doc)
+
+      # the body, or the fragment of a page without layout
+      root = Html.body(doc)
+      unless self.has_mathjax_expression?(doc, root)
+        # no MathJax to show \$ as a dollar sign
+        self.handled = true if unescape_dollars(root)
+        return
+      end
+      # without <head>, there is nowhere to add MathJax
       head = doc.at('head')
       return if head.nil?
-      return if not self.has_mathjax_expression? doc
 
       self.handled = true
 
-      # add mathjax config
-      cfg = config['config'].to_json
-      head.add_child("<script>MathJax=#{cfg}</script>")
+      # add mathjax config; </ can't end the script early
+      script = doc.create_element('script')
+      script.content = "MathJax=#{config['config'].to_json.gsub('</', '<\/')}"
+      head.add_child(script)
 
       # add mathjax dependencies
       config['src'].each do |src|
-        head.add_child("<script src=\"#{src}\" defer></script>")
+        script = doc.create_element('script')
+        script['src'] = src
+        script['defer'] = ''
+        head.add_child(script)
+      end
+    end
+
+    # MathJax= or window.MathJax=, not MathJax== or x.MathJax=
+    MATHJAX_SETTER = /(?:\bwindow\s*\.\s*|(?<![\w$.]))MathJax\s*=(?!=)/.freeze
+
+    # Whether the page loads MathJax, or sets its config, itself
+    def mathjax_loaded?(doc)
+      doc.css('script').any? do |script|
+        src = script['src']
+        next src.downcase.include?('mathjax') unless src.nil?
+
+        type = script['type'].to_s
+        next false unless type.empty? || type.match?(/javascript|ecmascript|module/i)
+
+        script.content.match?(MATHJAX_SETTER)
       end
     end
 
     # Feed readers run no MathJax: math stays as its TeX source, and
-    # math scripts (Kramdown's older output) become that source
+    # math scripts (Kramdown's older output) become that source; \$
+    # outside math becomes the dollar sign MathJax would show
     def on_handle_feed(body, _url)
       body.css('script[type^="math/tex"]').each do |script|
         display = script['type'].include?('mode=display')
         script.replace(body.document.create_text_node(display ? "\\[#{script.content}\\]" : "\\(#{script.content}\\)"))
       end
+      unescape_dollars(body)
     end
 
-    def has_mathjax_expression?(doc)
+    # Elements whose text \$ is left in
+    UNESCAPED_ELEMENTS = %w(code pre kbd samp script style textarea).freeze
+
+    # Turns \$ in the text of root, outside math and code, into $;
+    # whether it changed anything
+    def unescape_dollars(root)
+      return false if root.nil?
+
+      pattern = Regexp.union(*get_math_patterns['include'], ESCAPED_DOLLAR)
+      changed = false
+      root.xpath('.//text()').each do |node|
+        next unless node.content.include?('\\$')
+        next if node.ancestors.any? { |a| UNESCAPED_ELEMENTS.include?(a.name) }
+
+        text = node.content.gsub(pattern) { |match| match == '\\$' ? '$' : match }
+        next if text == node.content
+
+        node.content = text
+        changed = true
+      end
+      changed
+    end
+
+    # root: where to look, the body by default
+    def has_mathjax_expression?(doc, root = doc.at('body'))
       return true unless config['optimize']['enabled'] == true
-      return false unless may_have_mathjax_expression?(doc)
-      scan_mathjax_expression(doc) do
+      return false if root.nil? || !may_have_mathjax_expression?(root)
+      scan_mathjax_expression(root) do
         return true
       end
       false
@@ -134,18 +229,19 @@ module Jekyll::Spaceship
 
     # Cheap pre-check: an expression needs an opening delimiter somewhere in
     # the body text, unless custom include patterns are configured.
-    def may_have_mathjax_expression?(doc)
+    def may_have_mathjax_expression?(root)
       return true unless config['optimize']['include'].empty?
-      text = doc.css('body').text
+      text = root.text
       math_openers.any? { |opener| text.include?(opener) }
     end
 
     def math_openers
-      ['tex', 'tex2jax'].flat_map do |t|
-        ['inlineMath', 'displayMath'].flat_map do |m|
-          (config.dig('config', t, m) || []).map(&:first)
-        end
-      end
+      math_spans.openers
+    end
+
+    # What counts as math, by this processor's settings
+    def math_spans
+      get_math_patterns['spans']
     end
 
     # Compiled once per config: config is frozen, so this can't go stale
@@ -157,30 +253,24 @@ module Jekyll::Spaceship
     end
 
     def build_math_patterns
-      delimiters = ['tex', 'tex2jax'].flat_map do |t|
-        ['inlineMath', 'displayMath'].flat_map { |m| config.dig('config', t, m) || [] }
-      end
-      # the longest opener first, so $$x$$ is taken as display math rather
-      # than as two empty $ expressions; not after a lone backslash, which
-      # escapes the delimiter
-      patterns = delimiters.sort_by { |open, _| -open.size }.map do |open, close|
-        btag = Regexp.escape(open)
-        etag = Regexp.escape(close)
-        /((?<!(?<!\\)\\)#{btag}([\s\S]*?)(?<!(?<!\\)\\)#{etag})/
-      end
-      config['optimize']['include'].each do |pattern|
+      spans = MathSpans.new(config)
+      custom = config['optimize']['include'].map do |pattern|
         # group 1 is the expression, group 2 its body (here: all of it)
-        patterns <<= /((#{pattern}))/
+        /((#{pattern}))/
       end
       {
-        'include' => patterns.freeze,
+        'spans' => spans,
+        'include' => (spans.patterns(MathSpans::ANY) + custom).freeze,
+        # in markdown, math doesn't hold a blank line, which ends the
+        # paragraph: kramdown takes a $$ block holding one as its own
+        'markdown' => (spans.patterns(MathSpans::IN_PARAGRAPH) + custom).freeze,
         'exclude' => config['optimize']['exclude'].map { |pe| Regexp.new(pe) }.freeze
       }.freeze
     end
 
-    # Elements whose text can't hold an expression for MathJax
     # a dollar sign escaped for MathJax's processEscapes
     ESCAPED_DOLLAR = /(?<!\\)\\\$/
+    # Elements whose text can't hold an expression for MathJax
     SKIPPED_ELEMENTS = ['code', 'pre', 'figure'].freeze
     # Children an element may have and still be scanned as one text:
     # inline elements, so a paragraph with bold or italic text counts,
@@ -190,19 +280,24 @@ module Jekyll::Spaceship
       strong em b i u s del ins mark sub sup small abbr cite q time
     ).freeze
 
-    def scan_mathjax_expression(doc, &block)
+    # root: the body, or a fragment
+    def scan_mathjax_expression(body, &block)
       patterns = get_math_patterns()
-      body = doc.at('body')
-      return if body.nil?
 
       each_scanned_element(body) do |node|
         children = scanned_children(node)
         # filter invalid nodes
         next if children.empty?
-        next unless children.all? { |child| SCANNED_CHILDREN.include?(child.name) }
 
-        text = scanned_text(node)
-        patterns['include'].each do |pattern|
+        # an element holding blocks is no one text, but its own text
+        # nodes are (e.g. the \[...\] kramdown makes of a $$ block)
+        texts =
+          if children.all? { |child| SCANNED_CHILDREN.include?(child.name) }
+            [scanned_text(node)]
+          else
+            children.select(&:text?).map(&:content)
+          end
+        patterns['include'].product(texts).each do |pattern, text|
           # check normal mathjax expression
           text.scan(pattern) do |result|
             expr = result[0]
@@ -219,13 +314,13 @@ module Jekyll::Spaceship
       end
     end
 
-    # Yield the body elements that could hold an expression, leaving out
-    # code, pre, figure and non-math scripts with everything inside them.
-    # An expression starts with the first character of an opening
-    # delimiter, so only elements around a text node holding one can
-    # match; they are yielded as they are found, so a caller looking for
-    # any expression stops early. Custom include patterns have no known
-    # delimiter, so every element is yielded.
+    # Yield the body and its elements that could hold an expression,
+    # leaving out code, pre, figure and non-math scripts with everything
+    # inside them. An expression starts with the first character of an
+    # opening delimiter, so only elements around a text node holding one
+    # can match; they are yielded as they are found, so a caller looking
+    # for any expression stops early. Custom include patterns have no
+    # known delimiter, so every element is yielded.
     def each_scanned_element(body, &block)
       chars = config['optimize']['include'].empty? ? math_openers.map { |o| o[0] }.uniq : []
       return all_scanned_elements(body).each(&block) if chars.empty?
@@ -239,9 +334,11 @@ module Jekyll::Spaceship
 
         ancestors = []
         node = text.parent
-        until node.nil? || node.equal?(body)
+        until node.nil?
           break ancestors = nil if skipped_node?(node)
           ancestors << node
+          break if node.equal?(body)
+
           node = node.parent
         end
         ancestors&.each do |element|
@@ -255,7 +352,7 @@ module Jekyll::Spaceship
 
     # body elements in document order, without the skipped ones
     def all_scanned_elements(body)
-      elements = []
+      elements = [body]
       stack = scanned_children(body).reverse
       until stack.empty?
         node = stack.pop

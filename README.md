@@ -340,8 +340,9 @@ jekyll-spaceship:
         displayMath:
           - ['$$','$$']
           - ['\[','\]']
-      svg:
-        fontCache: 'global'
+    dollars: # how a single $ pairs (see "2.2 How to use?")
+      allow_space: false  # true: `$ x $`, with whitespace just inside, is math
+      allow_digits: false # true: a digit may follow the closing $
     optimize: # optimization on building stage to check and add mathjax scripts
       enabled: true # value `false` for adding to all pages
       include: []   # include patterns for math expressions checking (regexp)
@@ -915,25 +916,91 @@ Some of the main features of MathJax include:
 
 At building stage, the MathJax engine script will be added by automatically checking whether there is a math expression in the page, this feature can help you improve the page performance  on loading speed.
 
+A page whose layout already loads MathJax (a `<script>` whose `src`
+contains `mathjax`, or an inline script setting `MathJax` or
+`window.MathJax`) gets neither the config nor the script a second time.
+
+The config is added as an inline `<script>` (`MathJax={...}`) before the
+MathJax script. With the default config it is the same on every page, so a
+`Content-Security-Policy` can allow it by its hash:
+`'sha256-Sp6WiBivEhkdpTCmmw3uv9/oeZZEB8glM51sKMeeJSs='`. Any change to
+`config` changes the script, and so its hash.
+
 #### 2.2 How to use?
 
 Put your math expression within \$...\$
 
 ```markdown
-$ a * b = c ^ b $
+$a * b = c ^ b$
 ```
 
 ```markdown
-$ 2^{\frac{n-1}{3}} $
+$2^{\frac{n-1}{3}}$
 ```
 
 ```markdown
-$ \int\_a^b f(x)\,dx. $
+$\int\_a^b f(x)\,dx.$
 ```
 
 Code above would be parsed as:
 
 <image alt="MathJax Expression" height="180" src="https://user-images.githubusercontent.com/9413601/82814245-5a5ed180-9ec9-11ea-9d5b-fba303c627ac.png"></image>
+
+Display math goes within `$$...$$` (or `\[...\]`), and inline math can
+also go within `\(...\)`.
+
+A single `$` follows the Pandoc rule: it opens math only before a
+non-space character, and closes it only after a non-space character that
+isn't followed by a digit. So prices are left as text: in
+`Costs $5 for *one* and $10 for two.`, there is no math, and `*one*` is
+emphasis. `$ x $`, with whitespace just inside, isn't math either: write
+`$x$`.
+
+> [!WARNING]
+> Breaking change: `$ x $`, with whitespace just inside the dollars, was
+> math in earlier versions and no longer is. A page holding one gets a
+> build warning naming the page, once per page (text that looks like a
+> price, with a digit right after the `$`, gets none). Write `$x$`, or keep
+> the earlier rule:
+
+```yml
+jekyll-spaceship:
+  mathjax:
+    dollars:
+      allow_space: true  # `$ x $` is math
+      allow_digits: false # true: math may close right before a digit, `$x$5`
+```
+
+The same rule tells the other processors what is math, which they leave
+alone: emoji in `$...$` stay as written, and so does `==` (highlight). If
+`config.tex.inlineMath` has no `['$','$']` pair, a single `$` is never
+math, and if `displayMath` has no `['$$','$$']` pair, neither is `$$`.
+
+Write `\$` for a literal dollar sign. It shows as `$` on every page: MathJax
+shows it on pages with math, and on pages without math it is written as
+`$`. MathJax in the browser doesn't apply the rule above, so on a page with
+math, write `\$` for each dollar sign that isn't math.
+
+Math is only looked for in text that Markdown reads as text: code (inline,
+fenced or indented), link and image URLs, and HTML blocks whose content
+Markdown leaves as it is (a `<div>` without `markdown="1"`, for example) are
+left as written.
+
+A LaTeX environment such as `\begin{align}...\end{align}` needs `$$`
+around it:
+
+```markdown
+$$
+\begin{align}
+x &= y \\
+z &= w
+\end{align}
+$$
+```
+
+Math can't contain a blank line, which ends the paragraph holding it. Only
+display math written as a block of its own can: `$$` alone on its first and
+last lines, with a blank line before and after.
 
 ### 3. PlantUML Usage
 
@@ -1774,8 +1841,8 @@ Code above would be parsed as:
 The markers must touch the highlighted text (`a == b == c` stays as it is),
 and a highlight stays within one paragraph. Code (`` `a==b` ``, fenced and
 indented blocks, `<code>` and `<pre>`) and math (`$a==b$`, `$$...$$`,
-`\(...\)`, `\[...\]`) are never highlighted, and a highlight can't start
-or end inside them. Write `\==` for two equals signs that shouldn't start
+`\(...\)`, `\[...\]`, as [MathJax](#22-how-to-use) takes it) are never
+highlighted, and a highlight can't start or end inside them. Write `\==` for two equals signs that shouldn't start
 or end a highlight; in code, alt text, link titles and html attributes,
 `\==` is left as it is. Browsers show `<mark>` with a yellow background;
 style it with CSS as you like.
@@ -1816,7 +1883,8 @@ A shortcode is only replaced where it starts a word: `key:x:y`, `12:30:00`,
 `std::one::two` and `Hello:smile:world` stay as they are, while
 `:+1::smile:`, `:cat:s` and `中文:smile:中文` work. Emoji are never replaced
 in `code`, `pre`, `kbd` and `samp` elements, in math (`$…$`, `$$…$$`,
-`\(…\)`, `\[…\]`), in scripts, styles and attributes.
+`\(…\)`, `\[…\]`, as [MathJax](#22-how-to-use) takes it), in scripts,
+styles and attributes.
 
 To write a shortcode as text, escape it with a backslash: `\:smile:` shows
 `:smile:`.
@@ -4158,7 +4226,8 @@ content is the post as the page shows it, made safe for readers:
 - relative `href`, `src`, `srcset` and `poster` become absolute;
 - diagrams (Mermaid, PlantUML, Kroki) keep their image; one inlined as SVG
   becomes a link to the post;
-- math keeps its TeX source as text, and MathML stays;
+- math keeps its TeX source as text, and MathML stays; `\$` outside math
+  and code becomes `$`;
 - tabs become a heading per tab, followed by its content;
 - maps and 3D models become a link to the post;
 - alerts become quotes with their title in bold;

@@ -178,6 +178,14 @@ RSpec.describe 'feed content (feed-processor)' do
       expect(content.at('p').text).to eq('\\(a^2\\) and \\[b^2\\]')
     end
 
+    # feed readers run no MathJax to turn \$ into a dollar sign
+    it 'writes a dollar sign for \\$, outside math and code' do
+      build(post("Price \\$5 for $x \\$ y$ and `\\$6`.\n"), processors: %w[mathjax-processor])
+      paragraph = content.at('p')
+      expect(paragraph.text).to eq('Price $5 for $x \\$ y$ and \\$6.')
+      expect(paragraph.at('code').text).to eq('\\$6')
+    end
+
     it 'expands tabs into headed sections' do
       build(post(<<~MARKDOWN), processors: %w[tabs-processor])
         === "Ruby"

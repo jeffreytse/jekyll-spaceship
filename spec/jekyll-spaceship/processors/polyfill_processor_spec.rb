@@ -281,6 +281,14 @@ RSpec.describe Jekyll::Spaceship::PolyfillProcessor do
         expect(highlighted('costs $5 or ==less== at $4')).to include('<mark>less</mark>')
       end
 
+      # what counts as math is what mathjax-processor takes for math
+      it 'highlights in $ ... $ with whitespace just inside, unless mathjax allows it' do
+        expect(highlighted('a $ x ==y== z $ b')).to include('<mark>y</mark>')
+        Jekyll::Spaceship::Config.class_variable_get(:@@store)['mathjax-processor'] =
+          { 'dollars' => { 'allow_space' => true } }
+        expect(highlighted('a $ x ==y== z $ b')).not_to include('<mark>')
+      end
+
       it 'leaves math scripts alone' do
         body = '<script type="math/tex; mode=display">a==b==c</script><p>==x==</p>'
         expect(html_highlighted(body)).to eq(

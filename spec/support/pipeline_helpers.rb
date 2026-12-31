@@ -100,10 +100,11 @@ module PipelineHelpers
   end
 
   def apply_layout(html, layout)
+    # a block, so backslashes in html are not read as references
     case layout
     when nil then html
-    when :default then DEFAULT_LAYOUT.sub('{{ content }}', html)
-    else layout.sub('{{ content }}', html)
+    when :default then DEFAULT_LAYOUT.sub('{{ content }}') { html }
+    else layout.sub('{{ content }}') { html }
     end
   end
 
