@@ -359,7 +359,11 @@ jekyll-spaceship:
     java: java         # java command running the jar
     plantuml_args: []  # extra command line arguments for local rendering
     svg_dir: assets/plantuml
-    src: https://www.plantuml.com/plantuml/svg/
+    server_fallback: true  # false: never send a diagram local rendering failed on to the server
+    timeout:           # seconds, for pre-fetch
+      open: 5          # to connect to the server
+      read: 15         # to wait for its answer
+    src: https://www.plantuml.com/plantuml/svg/  # {encoded} or {hexcode} mark where the diagram goes
   mermaid:
     # 'pre-fetch' fetches the SVG while building; 'pre-build' and
     # 'pre-build-inline' render it locally with Mermaid CLI (see below)
@@ -963,6 +967,71 @@ Code above would be parsed as:
 
 ![PlantUML Diagram](https://user-images.githubusercontent.com/9413601/82813883-9180b300-9ec8-11ea-8778-f450e0056938.png)
 
+Fences can use backticks or tildes (`~~~plantuml!`), and diagrams work inside
+blockquotes, alerts and list items. Code is never a diagram: markers in code
+spans (`` `@startuml` ``), in other code blocks (e.g. a `text` block showing a
+` ```plantuml! ` example) and in indented code are left as they are. Write
+`\@startuml` and `\@enduml` to show the markers as text.
+
+The image's `alt` text is the diagram's `title` (`title Checkout flow`), else
+"PlantUML diagram"; images load lazily. An inlined `<svg>` gets `role="img"`
+and the same text as its `aria-label`.
+
+#### Where diagrams are rendered
+
+In the default mode each diagram is an `<img>` whose URL holds the diagram
+source, in PlantUML's own compressed encoding. Every reader's browser then
+loads it from `www.plantuml.com`, which sees their IP address and the page
+that referred them, and a site with a Content Security Policy must allow it:
+`img-src https://www.plantuml.com`. A diagram whose URL is longer than about
+8000 characters, which servers may refuse, is logged with a warning: render
+it with the `pre-build` modes instead.
+
+To keep readers away from plantuml.com, either inline the SVG at build time
+(`pre-fetch`, `pre-build`, `pre-build-inline`), or run your own PlantUML
+server:
+
+```sh
+docker run -d -p 8080:8080 plantuml/plantuml-server:jetty
+```
+
+```yaml
+jekyll-spaceship:
+  plantuml:
+    mode: pre-fetch                  # only the build asks the server
+    src: http://localhost:8080/svg/  # the diagram is appended
+    # or mark its place: http://localhost:8080/svg/{encoded}
+    # a server taking hex: http://localhost:8080/svg/{hexcode}
+```
+
+In the default mode readers' browsers ask the server themselves, so `src`
+must then be a server they can reach, e.g. one behind your own domain.
+
+In `pre-fetch` mode the build waits at most `timeout.open` seconds (5) to
+connect to the server and `timeout.read` seconds (15) for each diagram. A
+server that can't be reached is tried once per build: the next diagrams link
+to it without waiting again, and a single warning is logged. The Mermaid and
+Kroki processors take the same `timeout` option and skip such servers too.
+
+An SVG fetched from the server or rendered locally is inlined without
+scripts, event handler attributes, `javascript:` links and `foreignObject`.
+
+#### Dark mode
+
+Diagrams have a white background by default, which stands out on a dark
+page. Make it transparent, or pick a theme, in the diagram:
+
+```
+@startuml
+skinparam backgroundColor transparent
+!theme cyborg
+Bob -> Alice : hello
+@enduml
+```
+
+Settings shared by every diagram can go in a file passed with
+`plantuml_args: ['-config', 'plantuml.cfg']` when rendering locally.
+
 #### Links in diagrams
 
 PlantUML links such as `[[https://example.com label]]` can't be clicked in
@@ -1016,6 +1085,17 @@ logs PlantUML's message. If Java, the jar or `plantuml` is missing, or
 PlantUML fails otherwise, a warning is logged and the diagram falls back to
 `pre-fetch` (which sends it to the server), then to the configured URL: a
 missing PlantUML never breaks the build.
+
+To make sure no diagram ever leaves the build, set `server_fallback: false`:
+a diagram PlantUML can't render locally is then shown as its source, in a
+code block, with a warning, and nothing is sent to the server.
+
+```yaml
+jekyll-spaceship:
+  plantuml:
+    mode: pre-build
+    server_fallback: false
+```
 
 On GitHub Actions, Java and Graphviz can be installed with:
 
