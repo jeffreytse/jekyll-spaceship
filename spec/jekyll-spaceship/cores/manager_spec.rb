@@ -38,6 +38,38 @@ RSpec.describe Jekyll::Spaceship::Manager do
     end
   end
 
+  describe '.add' do
+    around do |example|
+      saved = described_class.class_variable_get(:@@_processors)
+      described_class.class_variable_set(:@@_processors, [])
+      example.run
+    ensure
+      described_class.class_variable_set(:@@_processors, saved)
+    end
+
+    # processors of the same priority run in the order they are listed in
+    # _config.yml, every build, not in whatever order an unstable sort leaves
+    it 'keeps processors of the same priority in the order they were added' do
+      Jekyll::Spaceship::Config.short_names.each { |name| Jekyll::Spaceship::Register.use(name) }
+      added = described_class.class_variable_get(:@@_processors).map(&:class)
+      expect(added.size).to be > 8 # an unstable sort reorders lists of this size
+      described_class.class_variable_set(:@@_processors, [])
+      added.each { |klass| described_class.add(klass.new) }
+      expected = added.each_with_index.sort_by { |klass, index| [-klass.new.priority, index] }.map(&:first)
+      expect(described_class.class_variable_get(:@@_processors).map(&:class)).to eq(expected)
+    end
+
+    it 'puts higher priorities first' do
+      %w[element tabs table].each { |name| Jekyll::Spaceship::Register.use(name) }
+      described_class.class_variable_set(:@@_processors, [])
+      %w[ElementProcessor TableProcessor TabsProcessor].each do |name|
+        described_class.add(Jekyll::Spaceship.const_get(name).new)
+      end
+      expect(described_class.class_variable_get(:@@_processors).map(&:priority))
+        .to eq(described_class.class_variable_get(:@@_processors).map(&:priority).sort.reverse)
+    end
+  end
+
   describe 'page state' do
     let(:a) { page }
     let(:b) { page }
