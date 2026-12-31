@@ -10,3 +10,8 @@
 .DS_Store
 *.gem
 /spec/examples.txt
+
+# website
+node_modules/
+docs/.vitepress/dist/
+docs/.vitepress/cache/

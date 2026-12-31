@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img" aria-labelledby="title desc">
+  <title id="title">jekyll-spaceship</title>
+  <desc id="desc">A spaceship made of colored triangles, above the words JEKYLL-SPACESHIP and A jekyll plugin to provide powerful supports</desc>
+  <g stroke-width="1.5" stroke-linejoin="round">
+    <polygon fill="#007fff" stroke="#007fff" points="642.9,414.4 626.9,363.3 578.3,394.7"/>
+    <polygon fill="#007fff" stroke="#007fff" points="476.8,278.1 433.7,265.6 382.5,381.5"/>
+    <polygon fill="#f39c12" stroke="#f39c12" points="578.9,307.6 285.5,488 577.1,579.4"/>
+    <polygon fill="#3498db" stroke="#3498db" points="578.3,394.7 575.6,666.6 771,545 723,439"/>
+    <polygon fill="#e67e22" stroke="#e67e22" points="576.5,579.3 385.2,519.2 287,626 286.4,762.7 575,582.5"/>
+    <polygon fill="#1abc9c" stroke="#1abc9c" points="438.6,667.7 189,823 418,801"/>
+    <polygon fill="#1abc9c" stroke="#1abc9c" points="575.6,666.6 600,819 835,805"/>
+    <polygon fill="#2ecc71" stroke="#2ecc71" points="575,35 383,251 578.9,307.6"/>
+    <polygon fill="#27ae60" stroke="#27ae60" points="576.3,126 578.3,394.7 674,333"/>
+    <polygon fill="#16a085" stroke="#16a085" points="577.7,307.7 476.8,278.1 285.5,488"/>
+    <polygon fill="#e74c3c" stroke="#e74c3c" points="438.6,667.7 547,822 575.6,666.6"/>
+    <polygon fill="#2980b9" stroke="#2980b9" points="575.6,666.6 582,670 721.7,744.6 669.5,608.2"/>
+    <polygon fill="#2c3e50" stroke="#2c3e50" points="576.5,579.3 438.6,667.7 575.6,666.6"/>
+  </g>
+  <g font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" text-anchor="middle">
+    <text x="510.5" y="921" font-size="47" fill="#333333" textLength="447" lengthAdjust="spacingAndGlyphs">JEKYLL-SPACESHIP</text>
+    <text x="510" y="963" font-size="22" fill="#7f7f7f" textLength="434" lengthAdjust="spacingAndGlyphs">A jekyll plugin to provide powerful supports</text>
+  </g>
+</svg>
