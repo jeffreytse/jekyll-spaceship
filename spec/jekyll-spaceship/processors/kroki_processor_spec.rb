@@ -141,7 +141,15 @@ RSpec.describe 'Jekyll::Spaceship::KrokiProcessor' do
 
     it 'inlines the fetched svg' do
       stub_http(url, body: '<?xml version="1.0"?><svg width="1"></svg>', content_type: 'image/svg+xml')
-      expect(render(markdown, 'mode' => 'pre-fetch')).to eq("<svg class=\"kroki\" width=\"1\"></svg>\n")
+      expect(render(markdown, 'mode' => 'pre-fetch')).to eq("<svg class=\"kroki\" width=\"1\" role=\"img\" aria-label=\"d2 diagram\"></svg>\n")
+    end
+
+    it 'keeps html labels, without scripts' do
+      body = '<svg><foreignObject><p>Label</p><script>x()</script></foreignObject></svg>'
+      stub_http(url, body: body, content_type: 'image/svg+xml')
+      html = render(markdown, 'mode' => 'pre-fetch')
+      expect(Nokogiri::HTML5.fragment(html).at('foreignObject, foreignobject').text).to eq('Label')
+      expect(html).not_to include('script')
     end
 
     it 'drops the doctype, declaration and comments of the svg' do
@@ -153,13 +161,13 @@ RSpec.describe 'Jekyll::Spaceship::KrokiProcessor' do
         <svg width="1"></svg>
       SVG
       stub_http(url, body: svg, content_type: 'image/svg+xml')
-      expect(render(markdown, 'mode' => 'pre-fetch')).to eq("<svg class=\"kroki\" width=\"1\"></svg>\n")
+      expect(render(markdown, 'mode' => 'pre-fetch')).to eq("<svg class=\"kroki\" width=\"1\" role=\"img\" aria-label=\"d2 diagram\"></svg>\n")
     end
 
     it 'fetches a diagram once' do
       stub_http(url, body: '<svg></svg>', content_type: 'image/svg+xml')
       2.times { render(markdown, 'mode' => 'pre-fetch') }
-      expect(Net::HTTP).to have_received(:get_response).once
+      expect(Net::HTTP).to have_received(:start).once
     end
 
     it 'leaves the code block and warns when kroki rejects the diagram' do
@@ -170,10 +178,17 @@ RSpec.describe 'Jekyll::Spaceship::KrokiProcessor' do
     end
 
     it 'leaves the code block when kroki cannot be reached' do
-      allow(Net::HTTP).to receive(:get_response).and_raise(SocketError, 'getaddrinfo failed')
+      allow(Net::HTTP).to receive(:start).and_raise(SocketError, 'getaddrinfo failed')
       html = nil
       expect(logged { html = render(markdown, 'mode' => 'pre-fetch') }).to match(/getaddrinfo failed/)
       expect(html).to eq(markdown)
+    end
+  end
+
+  describe 'accessibility' do
+    it 'describes the image by its diagram language' do
+      img = img("```d2\na -> b\n```\n")
+      expect([img['alt'], img['loading'], img['decoding']]).to eq(['d2 diagram', 'lazy', 'async'])
     end
   end
 

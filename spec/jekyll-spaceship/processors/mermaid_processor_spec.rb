@@ -118,18 +118,33 @@ RSpec.describe Jekyll::Spaceship::MermaidProcessor do
     end
   end
 
+  describe 'accessibility' do
+    it 'describes the image as a Mermaid diagram' do
+      img = img("```mermaid!\ngraph TD; A-->B\n```\n")
+      expect([img['alt'], img['loading'], img['decoding']]).to eq(['Mermaid diagram', 'lazy', 'async'])
+    end
+  end
+
   describe 'pre-fetch mode' do
     let(:markdown) { "@startmermaid\nA\n@endmermaid" }
     let(:url) { mermaid.get_url('A') }
 
     it 'inlines the fetched svg' do
       stub_http(url, body: '<svg width="1"></svg>', content_type: 'image/svg+xml')
-      expect(render(markdown, 'mode' => 'pre-fetch')).to eq('<svg class="mermaid" width="1"></svg>')
+      expect(render(markdown, 'mode' => 'pre-fetch')).to eq('<svg class="mermaid" width="1" role="img" aria-label="Mermaid diagram"></svg>')
+    end
+
+    it 'keeps html labels, without scripts' do
+      body = '<svg><foreignObject><div onclick="x()"><span>Label</span><script>x()</script></div></foreignObject></svg>'
+      stub_http(url, body: body, content_type: 'image/svg+xml')
+      html = render(markdown, 'mode' => 'pre-fetch')
+      expect(Nokogiri::HTML5.fragment(html).at('foreignObject, foreignobject').text).to eq('Label')
+      expect(html).not_to match(/onclick|script/)
     end
 
     it 'adds the css class to a class the svg already has' do
       stub_http(url, body: '<svg class="flowchart" width="1"></svg>', content_type: 'image/svg+xml')
-      expect(render(markdown, 'mode' => 'pre-fetch')).to eq('<svg class="mermaid flowchart" width="1"></svg>')
+      expect(render(markdown, 'mode' => 'pre-fetch')).to eq('<svg class="mermaid flowchart" width="1" role="img" aria-label="Mermaid diagram"></svg>')
     end
 
     it 'falls back to the image url when fetching fails' do
@@ -176,7 +191,7 @@ RSpec.describe Jekyll::Spaceship::MermaidProcessor do
 
       it 'inlines the svg, keeping backslashes' do
         html, = local(markdown, mode)
-        expect(html).to eq('<svg class="mermaid" id="x"><style>p{content:"\201C"}</style></svg>')
+        expect(html).to eq('<svg class="mermaid" id="x" role="img" aria-label="Mermaid diagram"><style>p{content:"\201C"}</style></svg>')
       end
 
       it "runs the site's mmdc with the code on stdin and the mermaid config" do
@@ -207,7 +222,7 @@ RSpec.describe Jekyll::Spaceship::MermaidProcessor do
         stub_http(mermaid.get_url('A'), body: '<svg width="1"></svg>', content_type: 'image/svg+xml')
         html = nil
         expect(logged { html, = local(markdown, mode) }).to match(/mmdc failed/)
-        expect(html).to eq('<svg class="mermaid" width="1"></svg>')
+        expect(html).to eq('<svg class="mermaid" width="1" role="img" aria-label="Mermaid diagram"></svg>')
       end
 
       it 'falls back when mmdc cannot be started' do

@@ -1,5 +1,11 @@
 # frozen_string_literal: true
 
+require 'base64'
+require 'cgi'
+require 'net/http'
+require 'nokogiri'
+require 'openssl'
+
 module Jekyll::Spaceship
   # Raised when a processor fails, naming the processor and the page; the
   # original error is its cause.
@@ -344,8 +350,32 @@ module Jekyll::Spaceship
       content
     end
 
-    def self.fetch_img_data(url)
-      Cache.fetch("img:#{url}") { request_img_data(url) }
+    # timeout: { 'open' => seconds to connect, 'read' => seconds to answer }
+    def self.fetch_img_data(url, timeout = nil)
+      Cache.fetch("img:#{url}") { request_img_data(url, timeout) }
+    end
+
+    HTTP_TIMEOUTS = { 'open' => 5, 'read' => 15 }.freeze
+
+    # Errors of a server that can't be reached or doesn't answer, rather
+    # than one answering with an error
+    CONNECTION_ERRORS = [
+      SocketError, SystemCallError, Timeout::Error, IOError, OpenSSL::SSL::SSLError
+    ].freeze
+
+    # Servers that couldn't be reached during the current build ("host:port")
+    @@unreachable_hosts = {}
+
+    def self.reset_unreachable_hosts
+      @@unreachable_hosts = {}
+    end
+
+    def self.http_timeouts(timeout)
+      timeout = {} unless timeout.is_a?(Hash)
+      HTTP_TIMEOUTS.to_h do |key, default|
+        value = timeout[key] || timeout[key.to_sym]
+        [key, value.is_a?(Numeric) && value.positive? ? value : default]
+      end
     end
 
     # The status of a failed response, with its body when that is a short
@@ -356,9 +386,20 @@ module Jekyll::Spaceship
       "#{url[0, 80]}#{'...' if url.length > 80} returned #{res.code}#{detail}"
     end
 
-    def self.request_img_data(url)
+    # A server that can't be reached is tried once a build: each request
+    # would otherwise wait for the timeout again
+    def self.request_img_data(url, timeout = nil)
+      uri = URI(url)
+      host = "#{uri.host}:#{uri.port}"
+      return if @@unreachable_hosts.key?(host)
+
+      timeouts = http_timeouts(timeout)
       begin
-        res = Net::HTTP.get_response URI(url)
+        res = Net::HTTP.start(
+          uri.host, uri.port,
+          use_ssl: uri.scheme == 'https',
+          open_timeout: timeouts['open'], read_timeout: timeouts['read']
+        ) { |http| http.request(Net::HTTP::Get.new(uri)) }
         raise http_error(url, res) unless res.is_a?(Net::HTTPSuccess)
 
         content_type = res.header['Content-Type']
@@ -369,6 +410,12 @@ module Jekyll::Spaceship
           'type' => content_type,
           'body' => content_body
         }
+      rescue *CONNECTION_ERRORS => e
+        @@unreachable_hosts[host] = true
+        Logger.new(self.class_name).warn(
+          "#{host} can't be reached (#{e.message}): skipping it for the rest of the build"
+        )
+        nil
       rescue StandardError => msg
         Logger.new(self.class_name).warn msg
         nil
@@ -376,8 +423,14 @@ module Jekyll::Spaceship
     end
 
     # Add css_class to an svg's attributes; an svg can already have a class
-    # (e.g. Mermaid's "flowchart"), and a second class attribute is dropped
-    def self.svg_attrs_with_class(attrs, css_class)
+    # (e.g. Mermaid's "flowchart"), and a second class attribute is dropped.
+    # With a label, the svg is an image named by it, unless it has its own
+    # role and name.
+    def self.svg_attrs_with_class(attrs, css_class, label = nil)
+      unless label.nil? || label.empty?
+        attrs += ' role="img"' unless attrs.match?(/\srole\s*=/i)
+        attrs += " aria-label=\"#{CGI.escapeHTML(label)}\"" unless attrs.match?(/\saria-label(?:ledby)?\s*=/i)
+      end
       return attrs if css_class.nil? || css_class.empty?
 
       existing = /\sclass="([^"]*)"/
@@ -386,21 +439,79 @@ module Jekyll::Spaceship
       attrs.sub(existing) { " class=\"#{css_class} #{Regexp.last_match(1)}\"" }
     end
 
+    # An img tag (data 'type' 'url', or an image inlined as a data url) or
+    # the svg itself, sanitized. data: 'class', 'alt' (the diagram's text
+    # alternative), 'foreign_object' (keep the svg's html labels).
     def self.make_img_tag(data)
       css_class = data['class']
       type = data['type']
       body = data['body']
+      alt = data['alt']
       if type == 'url'
-        "<img class=\"#{css_class}\" src=\"#{body}\">"
+        img_tag(css_class, body, alt)
       elsif type.include?('svg')
-        body.gsub(/\<\?xml.*?\?>/, '')
-          .gsub(/<!--[^\0]*?-->/, '')
-          .sub(/<svg\b([^>]*)>/) { "<svg#{svg_attrs_with_class(Regexp.last_match(1), css_class)}>" }
+        body = body.gsub(/\<\?xml.*?\?>/, '').gsub(/<!--[^\0]*?-->/, '')
+        sanitize_svg(body, foreign_object: data['foreign_object'])
+          .sub(/<svg\b([^>]*)>/) { "<svg#{svg_attrs_with_class(Regexp.last_match(1), css_class, alt)}>" }
       else
         body = Base64.encode64(body)
-        body = "data:#{type};base64, #{body}"
-        "<img class=\"#{css_class}\" src=\"#{body}\">"
+        img_tag(css_class, "data:#{type};base64, #{body}", alt)
       end
+    end
+
+    def self.img_tag(css_class, src, alt)
+      alt = alt.nil? ? '' : " alt=\"#{CGI.escapeHTML(alt)}\""
+      "<img class=\"#{css_class}\" src=\"#{src}\"#{alt} loading=\"lazy\" decoding=\"async\">"
+    end
+
+    # Only an svg holding one of these is parsed: a clean one is left as is
+    SVG_RISK = /script|foreignobject|\son\w+\s*=|href|<(?:set|animate)|<(?:iframe|object|embed)/i.freeze
+    # elements an svg from elsewhere can't bring into the page
+    SVG_UNSAFE = %w[script iframe object embed].freeze
+
+    # An svg from a server (or a local renderer) without what could run
+    # script in the page: script elements, event handler attributes,
+    # javascript: links and animations setting a link; foreignObject (html
+    # inside the svg) too, unless foreign_object keeps it (Mermaid's and
+    # D2's labels), cleaned the same way. Parsed as the browser will parse
+    # the inlined svg: as html.
+    def self.sanitize_svg(svg, foreign_object: false)
+      return svg unless svg.match?(SVG_RISK)
+
+      fragment = Nokogiri::HTML5.fragment(svg)
+      changed = false
+      fragment.traverse do |node|
+        next unless node.element?
+
+        if unsafe_svg_node?(node, foreign_object)
+          node.unlink
+          changed = true
+          next
+        end
+        node.attribute_nodes.each do |attr|
+          next unless unsafe_svg_attribute?(attr)
+
+          attr.unlink
+          changed = true
+        end
+      end
+      changed ? fragment.to_html : svg
+    end
+
+    def self.unsafe_svg_node?(node, foreign_object)
+      name = node.name.downcase
+      return true if SVG_UNSAFE.include?(name)
+      return true if name == 'foreignobject' && !foreign_object
+
+      %w[set animate].include?(name) && node['attributeName'].to_s.match?(/href/i)
+    end
+
+    def self.unsafe_svg_attribute?(attr)
+      # xlink:href as well as href
+      name = attr.name.downcase.sub(/\A.*:/, '')
+      return true if name.start_with?('on')
+
+      name == 'href' && attr.value.gsub(/[\x00-\x20]/, '').downcase.start_with?('javascript:')
     end
 
     def self.handle_bang_link(
@@ -429,4 +540,6 @@ module Jekyll::Spaceship
       end
     end
   end
+
+  Jekyll::Hooks.register(:site, :after_reset) { Processor.reset_unreachable_hosts }
 end

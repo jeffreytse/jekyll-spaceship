@@ -99,7 +99,13 @@ module Jekyll::Spaceship
       data ||= fallback_mermaid_data(code, mode)
 
       # return img tag
-      data['class'] = self.config['css']['class']
+      # the fetched data is cached: change a copy
+      data = data.merge(
+        'class' => self.config['css']['class'],
+        'alt' => 'Mermaid diagram',
+        # Mermaid's labels are html in the svg
+        'foreign_object' => true
+      )
       self.class.make_img_tag(data)
     end
 
@@ -108,7 +114,7 @@ module Jekyll::Spaceship
       fallback = { 'type' => 'url', 'body' => url }
       return fallback unless PRE_FETCH_MODES.include?(mode)
 
-      data = self.class.fetch_img_data(url)
+      data = self.class.fetch_img_data(url, config['timeout'])
       data || fallback
     end
 

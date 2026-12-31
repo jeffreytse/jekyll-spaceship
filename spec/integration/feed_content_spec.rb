@@ -125,6 +125,30 @@ RSpec.describe 'feed content (feed-processor)' do
       expect(html.css('a').map { |a| [a['href'], a.text] }).to eq([[URL, 'View the diagram']])
     end
 
+    it "keeps a diagram image's text alternative" do
+      build(post(<<~MARKDOWN), processors: %w[plantuml-processor])
+        ```plantuml!
+        title Checkout
+        A -> B
+        ```
+
+        Inline code: `@startuml` and `@enduml`.
+      MARKDOWN
+      html = content
+      expect(html.css('img').map { |img| img['alt'] }).to eq(['Checkout'])
+      expect(html.at('code').text).to eq('@startuml')
+    end
+
+    it 'links to the entry for a PlantUML diagram inlined as svg' do
+      body = "```plantuml!\nA -> B\n```\n"
+      stub_http('https://www.plantuml.com/plantuml/svg/SoWkIImgAStDuN9KqBLJSE9oICrB0N81',
+                body: '<svg class="x"><g></g></svg>', content_type: 'image/svg+xml')
+      build(post(body), processors: %w[plantuml-processor], sections: { 'plantuml-processor' => { 'mode' => 'pre-fetch' } })
+      html = content
+      expect(html.at('svg')).to be_nil
+      expect(html.css('a').map { |a| [a['href'], a.text] }).to eq([[URL, 'View the diagram']])
+    end
+
     it 'keeps math as its TeX source, and MathML as it is' do
       build(post("Inline $$a^2$$ and\n\n$$\nb^2\n$$\n\n<math><mi>c</mi></math>\n"),
             processors: %w[mathjax-processor])

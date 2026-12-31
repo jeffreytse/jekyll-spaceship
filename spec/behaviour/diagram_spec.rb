@@ -1,12 +1,15 @@
 # frozen_string_literal: true
 
 require 'base64'
+require 'zlib'
 
 # README "3. PlantUML Usage" and "4. Mermaid Usage".
 RSpec.describe 'Diagram usage (README)' do
+  # PlantUML's encoding: deflated, then base64 with its own alphabet
   def plantuml_source(img)
-    hex = img['src'][%r{/~h(\h+)\z}, 1]
-    [hex].pack('H*')
+    data = img['src'][%r{/([0-9A-Za-z_-]+)\z}, 1]
+    deflated = Base64.decode64(data.tr('0-9A-Za-z\\-_', 'A-Za-z0-9+/'))
+    Zlib::Inflate.new(-Zlib::MAX_WBITS).inflate(deflated).force_encoding('UTF-8')
   end
 
   def mermaid_payload(img)
@@ -28,7 +31,12 @@ RSpec.describe 'Diagram usage (README)' do
 
     it 'serves images from the plantuml.com server over https' do
       doc = render_page("```plantuml!\nA -> B\n```\n")
-      expect(doc.at('img.plantuml')['src']).to start_with('https://www.plantuml.com/plantuml/svg/~h')
+      expect(doc.at('img.plantuml')['src']).to start_with('https://www.plantuml.com/plantuml/svg/')
+    end
+
+    it 'describes the image for screen readers' do
+      doc = render_page("```plantuml!\ntitle Greeting\nBob -> Alice : hello\n```\n")
+      expect(doc.at('img.plantuml')['alt']).to eq('Greeting')
     end
 
     it 'leaves the diagram source out of the page' do
@@ -48,11 +56,11 @@ RSpec.describe 'Diagram usage (README)' do
       expect(doc.css('img.diagram').map { |img| plantuml_source(img) })
         .to eq(["@startuml\nA -> B\n@enduml", "@startuml\nC -> D\n@enduml"])
       expect(doc.css('img.diagram').map { |img| img['src'] })
-        .to all(start_with('https://kroki.example/plantuml/svg/~h'))
+        .to all(start_with('https://kroki.example/plantuml/svg/'))
     end
 
     it 'inlines the svg at build time in pre-fetch mode' do
-      url = 'https://www.plantuml.com/plantuml/svg/~h' + "@startuml\nA -> B\n@enduml".unpack1('H*')
+      url = 'https://www.plantuml.com/plantuml/svg/SoWkIImgAStDuN9KqBLJSE9oICrB0N81'
       stub_http(url, body: '<?xml version="1.0"?><svg width="1"></svg>', content_type: 'image/svg+xml')
       doc = render_page("```plantuml!\nA -> B\n```\n",
                         config: { 'plantuml-processor' => { 'mode' => 'pre-fetch' } })

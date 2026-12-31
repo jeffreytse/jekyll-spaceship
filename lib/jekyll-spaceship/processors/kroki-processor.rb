@@ -62,11 +62,16 @@ module Jekyll::Spaceship
       data = { 'type' => 'url', 'body' => url }
       if self.config['mode'] == 'pre-fetch'
         # failures are warned about; the code block stays readable
-        data = self.class.fetch_img_data(url)
+        data = self.class.fetch_img_data(url, self.config['timeout'])
         return if data.nil?
       end
       # the fetched data is cached: change a copy
-      data = data.merge('class' => self.config['css']['class'])
+      # D2 and others write labels as html in the svg
+      data = data.merge(
+        'class' => self.config['css']['class'],
+        'alt' => "#{type} diagram",
+        'foreign_object' => true
+      )
       if data['type'].include?('svg')
         # Graphviz and others send a doctype, out of place inside a page
         data['body'] = data['body'].sub(/<!DOCTYPE[^>]*>/i, '')

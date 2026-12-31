@@ -202,7 +202,7 @@ RSpec.describe Jekyll::Spaceship::Processor do
 
     it 'links to the url' do
       tag = described_class.make_img_tag('type' => 'url', 'body' => 'https://x/a.svg', 'class' => 'c')
-      expect(tag).to eq('<img class="c" src="https://x/a.svg">')
+      expect(tag).to eq('<img class="c" src="https://x/a.svg" loading="lazy" decoding="async">')
     end
 
     it 'inlines svg without the xml declaration and comments' do
@@ -214,6 +214,80 @@ RSpec.describe Jekyll::Spaceship::Processor do
     it 'embeds other images as base64 data urls' do
       tag = described_class.make_img_tag('type' => 'image/png', 'body' => 'PNG', 'class' => 'c')
       expect(tag).to include('src="data:image/png;base64, UE5H')
+    end
+
+    context 'with a text alternative' do
+      def tag(type, body, alt = 'A "flow" & more')
+        Nokogiri::HTML5.fragment(
+          described_class.make_img_tag('type' => type, 'body' => body, 'class' => 'c', 'alt' => alt)
+        ).children.first
+      end
+
+      it 'gives an image alt text, lazy loading and async decoding' do
+        img = tag('url', 'https://x/a.svg')
+        expect([img['alt'], img['loading'], img['decoding']]).to eq(['A "flow" & more', 'lazy', 'async'])
+      end
+
+      it 'gives an embedded image the same attributes' do
+        expect(tag('image/png', 'PNG')['alt']).to eq('A "flow" & more')
+      end
+
+      it 'gives an inline svg the img role and the text as its label' do
+        svg = tag('image/svg+xml', '<svg width="1"></svg>')
+        expect([svg['role'], svg['aria-label']]).to eq(['img', 'A "flow" & more'])
+      end
+
+      it 'keeps the role and label an svg already has' do
+        svg = tag('image/svg+xml', '<svg role="graphics-document document" aria-label="Own"></svg>')
+        expect([svg['role'], svg['aria-label']]).to eq(['graphics-document document', 'Own'])
+      end
+    end
+
+    context 'when inlining an svg from elsewhere' do
+      def inline(body, extra = {})
+        html = described_class.make_img_tag({ 'type' => 'image/svg+xml', 'body' => body, 'class' => 'c' }.merge(extra))
+        Nokogiri::HTML5.fragment(html)
+      end
+
+      it 'removes scripts' do
+        doc = inline('<svg><script>alert(1)</script><g></g></svg>')
+        expect([doc.at('script'), doc.at('g')]).to match([nil, be_truthy])
+      end
+
+      it 'removes event handler attributes' do
+        doc = inline('<svg onload="alert(1)"><rect ONCLICK="alert(2)" width="1"/></svg>')
+        expect(doc.to_html).not_to match(/onload|onclick/i)
+        expect(doc.at('rect')['width']).to eq('1')
+      end
+
+      it 'removes javascript: links, whatever their case and spacing' do
+        doc = inline('<svg xmlns:xlink="http://www.w3.org/1999/xlink"><a href=" JavaScript:alert(1)"><text>a</text></a>' \
+                     '<a xlink:href="java&#9;script:alert(2)"><text>b</text></a><a href="https://x/"><text>c</text></a></svg>')
+        expect(doc.css('a').map { |a| a.attributes.values.map(&:value) }).to eq([[], [], ['https://x/']])
+      end
+
+      it 'removes animations that set a link' do
+        doc = inline('<svg><a><set attributeName="href" to="javascript:alert(1)"/><text>a</text></a></svg>')
+        expect(doc.at('set')).to be_nil
+      end
+
+      it 'removes foreignObject' do
+        doc = inline('<svg><foreignObject><div>html</div></foreignObject><g></g></svg>')
+        expect(doc.at('foreignObject, foreignobject')).to be_nil
+      end
+
+      it "keeps foreignObject's html when asked, without its scripts and handlers" do
+        doc = inline('<svg><foreignObject><div onclick="x()">label<script>x()</script>' \
+                     '<iframe src="https://x/"></iframe></div></foreignObject></svg>', 'foreign_object' => true)
+        expect(doc.at('div').text).to eq('label')
+        expect(doc.to_html).not_to match(/onclick|script|iframe/)
+      end
+
+      it 'leaves a clean svg exactly as it was' do
+        body = '<svg width="1"><a href="https://x/"><path d="M0 0"/></a></svg>'
+        expect(described_class.make_img_tag('type' => 'image/svg+xml', 'body' => body, 'class' => ''))
+          .to eq(body)
+      end
     end
   end
 
@@ -240,14 +314,61 @@ RSpec.describe Jekyll::Spaceship::Processor do
     it 'requests each URL only once' do
       stub_http('https://x/a.svg', body: '<svg></svg>', content_type: 'image/svg+xml')
       2.times { described_class.fetch_img_data('https://x/a.svg') }
-      expect(Net::HTTP).to have_received(:get_response).once
+      expect(Net::HTTP).to have_received(:start).once
     end
 
     it 'retries a URL whose request failed' do
       stub_http('https://x/a.svg', body: 'nope', status: 500)
       log = logged { 2.times { described_class.fetch_img_data('https://x/a.svg') } }
       expect(log).to match(/nope.*nope/m)
-      expect(Net::HTTP).to have_received(:get_response).twice
+      expect(Net::HTTP).to have_received(:start).twice
+    end
+
+    it 'gives up on a slow server: 5 s to connect and 15 s to answer by default' do
+      stub_http('https://x/a.svg', body: '<svg></svg>', content_type: 'image/svg+xml')
+      described_class.fetch_img_data('https://x/a.svg')
+      expect(Net::HTTP).to have_received(:start)
+        .with('x', 443, hash_including(use_ssl: true, open_timeout: 5, read_timeout: 15))
+    end
+
+    it 'takes the timeouts given' do
+      stub_http('http://x/a.svg', body: '<svg></svg>', content_type: 'image/svg+xml')
+      described_class.fetch_img_data('http://x/a.svg', 'open' => 1, 'read' => 2)
+      expect(Net::HTTP).to have_received(:start)
+        .with('x', 80, hash_including(use_ssl: false, open_timeout: 1, read_timeout: 2))
+    end
+
+    context 'when a server cannot be reached' do
+      before { allow(Net::HTTP).to receive(:start).and_raise(Net::OpenTimeout, 'execution expired') }
+
+      it 'warns once and skips the server for the rest of the build' do
+        log = logged do
+          %w[a b c].each { |name| expect(described_class.fetch_img_data("https://x/#{name}.svg")).to be_nil }
+        end
+        expect(Net::HTTP).to have_received(:start).once
+        expect(log.lines.size).to eq(1)
+        expect(log).to match(/x:443.*execution expired.*skipping/)
+      end
+
+      it 'still asks other servers' do
+        described_class.fetch_img_data('https://x/a.svg')
+        described_class.fetch_img_data('https://y/a.svg')
+        expect(Net::HTTP).to have_received(:start).twice
+      end
+
+      it 'asks the server again in the next build' do
+        described_class.fetch_img_data('https://x/a.svg')
+        Jekyll::Site.new(Jekyll.configuration('quiet' => true)) # resets, as a new build does
+        described_class.fetch_img_data('https://x/a.svg')
+        expect(Net::HTTP).to have_received(:start).twice
+      end
+    end
+
+    it 'does not skip a server that answered with an error' do
+      stub_http('https://x/a.svg', body: 'nope', status: 500)
+      stub_http('https://x/b.svg', body: '<svg></svg>', content_type: 'image/svg+xml')
+      logged { described_class.fetch_img_data('https://x/a.svg') }
+      expect(described_class.fetch_img_data('https://x/b.svg')).not_to be_nil
     end
   end
 
