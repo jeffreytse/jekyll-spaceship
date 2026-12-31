@@ -10,8 +10,14 @@ RSpec.describe Jekyll::Spaceship::ElementProcessor do
   # and may hold another spec's site config.
   def processor_with(css)
     processor = described_class.new
-    processor.instance_variable_set(:@config, described_class.config.merge('css' => css))
+    config = described_class.prepare_config(described_class.config.merge('css' => css))
+    processor.instance_variable_set(:@config, config)
     processor
+  end
+
+  # The warnings given while the rules are read, once per config load.
+  def warnings_for(css)
+    logged { processor_with(css) }
   end
 
   def render(css, body = sample_body)
@@ -71,6 +77,25 @@ RSpec.describe Jekyll::Spaceship::ElementProcessor do
         expect(render([{ 'a' => { 'props' => { 'title' => nil } } }]).at('a').key?('title'))
           .to be false
       end
+
+      it 'sets an empty boolean attribute for true' do
+        input = render([{ 'input' => { 'props' => { 'disabled' => true } } }], '<input>').at('input')
+        expect([input.key?('disabled'), input['disabled']]).to eq([true, ''])
+      end
+
+      it 'removes the attribute for false' do
+        input = render([{ 'input' => { 'props' => { 'disabled' => false } } }], '<input disabled>').at('input')
+        expect(input.key?('disabled')).to be false
+      end
+
+      it 'sets a number as text' do
+        expect(render([{ 'p' => { 'props' => { 'tabindex' => 0 } } }]).at('p')['tabindex']).to eq('0')
+      end
+
+      it 'adds a class by pattern without a leading space' do
+        rule = { 'p' => { 'props' => { 'class' => ['(^.*$)', '\0 ext-link'] } } }
+        expect(render([rule]).at('p')['class']).to eq('ext-link')
+      end
     end
 
     describe 'children' do
@@ -117,6 +142,13 @@ RSpec.describe Jekyll::Spaceship::ElementProcessor do
         expect(children_of([child])).to eq('<span style="color: red"></span>')
       end
 
+      it 'sets the props of created elements like those of matched ones' do
+        child = { 'name' => 'input',
+                  'props' => { 'title' => nil, 'hidden' => false, 'disabled' => true,
+                               'class' => ['^$', 'a b'], 'tabindex' => 1 } }
+        expect(children_of([child])).to eq('<input disabled="" class="a b" tabindex="1">')
+      end
+
       it 'fills an empty element' do
         body = render([{ 'p' => { 'children' => [nil, '<b>x</b>'] } }], '<p></p>')
         expect(body.at('p').inner_html).to eq('<b>x</b>')
@@ -157,6 +189,144 @@ RSpec.describe Jekyll::Spaceship::ElementProcessor do
       body = nil
       expect(logged { body = render([{ 'table' => { 'wrap' => 'just text' } }], table) }).to match(/wrap.*element/)
       expect(body.at('table').parent.name).to eq('body')
+    end
+  end
+
+  describe 'config validation' do
+    it 'names the rule and key of an invalid selector' do
+      expect { processor_with([{ 'p' => {} }, { 'div[' => '<b>x</b>' }]) }
+        .to raise_error(Jekyll::Spaceship::ProcessorError, /css rule 2 \("div\["\): invalid selector "div\[": unexpected/)
+    end
+
+    it 'names the selector of an array key that is invalid' do
+      expect { processor_with([{ ['a', 'p:::x'] => {} }]) }
+        .to raise_error(Jekyll::Spaceship::ProcessorError, /css rule 1 \("a", "p:::x"\): invalid selector "p:::x"/)
+    end
+
+    it 'names the rule and prop of an invalid regex' do
+      expect { processor_with([{ 'p' => { 'props' => { 'title' => ['(', 'x'] } } }]) }
+        .to raise_error(Jekyll::Spaceship::ProcessorError, /css rule 1 \("p"\): props\.title: invalid pattern "\(":/)
+    end
+
+    it 'checks the regexes of created children' do
+      rule = { 'p' => { 'children' => [{ 'name' => 'i', 'props' => { 'title' => ['[', 'x'] } }] } }
+      expect { processor_with([rule]) }
+        .to raise_error(Jekyll::Spaceship::ProcessorError, /css rule 1 \("p"\): children\[1\]\.props\.title: invalid pattern/)
+    end
+
+    it 'gives no warning for valid rules' do
+      rule = { 'a' => { 'name' => 'span', 'props' => { 'class' => ['^$', 'x'], 'style' => { 'a' => 'b' } },
+                        'children' => [nil, '<b>x</b>', { 'name' => 'i' }], 'wrap' => { 'name' => 'div' } } }
+      expect(warnings_for([rule, { 'p' => '<b>y</b>' }])).to eq('')
+    end
+
+    {
+      'a props pair of another length' => [{ 'p' => { 'props' => { 'title' => %w(a b c) } } },
+                                           /css rule 1 \("p"\): props\.title: .*\[pattern, replacement\].*ignored/],
+      'a rule value of another type' => [{ 'p' => 5 }, /css rule 1 \("p"\): .*ignored/],
+      'a rule without a value' => ['p', /css rule 1 \("p"\): no value, ignored/],
+      'a rule key without a value' => [{ 'p' => nil }, /css rule 1 \("p"\): no value, ignored/],
+      'a child without a name' => [{ 'p' => { 'children' => [{ 'props' => { 'a' => 1 } }] } },
+                                   /css rule 1 \("p"\): children\[1\] has no name, ignored/],
+      'children for a void element' => [{ 'p' => { 'name' => 'img', 'children' => '<b>x</b>' } },
+                                        /css rule 1 \("p"\): <img> is a void element.*children/],
+      'children for a void child' => [{ 'p' => { 'children' => [{ 'name' => 'br', 'children' => 'x' }] } },
+                                      /css rule 1 \("p"\): children\[1\]: <br> is a void element/],
+      'more than one nil child' => [{ 'p' => { 'children' => [nil, '<b>x</b>', nil] } },
+                                    /css rule 1 \("p"\): children: only one empty item.*first/],
+      'an invalid tag name' => [{ 'p' => { 'name' => 'bad name' } }, /css rule 1 \("p"\): invalid tag name "bad name", rule ignored/],
+      'an invalid child tag name' => [{ 'p' => { 'children' => [{ 'name' => '1x' }] } },
+                                      /css rule 1 \("p"\): children\[1\]: invalid tag name "1x", ignored/],
+      'props of another type' => [{ 'p' => { 'props' => 'x' } }, /css rule 1 \("p"\): props must be a mapping, ignored/],
+    }.each do |shape, (rule, message)|
+      it "warns about #{shape}" do
+        expect(warnings_for([rule])).to match(message)
+      end
+    end
+
+    it 'warns about css given as a mapping' do
+      expect(warnings_for({ 'p' => { 'props' => { 'a' => 'b' } } })).to match(/css must be a list of rules.*ignored/)
+    end
+
+    it 'skips a rule without a value instead of failing' do
+      expect(render(['p', { 'a' => { 'props' => { 'k' => 'v' } } }]).at('a')['k']).to eq('v')
+    end
+
+    it 'skips a rule with an invalid tag name' do
+      expect(render([{ 'a' => { 'name' => 'bad name', 'props' => { 'k' => 'v' } } }]).at('a')['k']).to be_nil
+    end
+
+    it 'leaves the content of an element alone when no children were built' do
+      expect(render([{ 'p' => { 'children' => [{ 'props' => { 'a' => 1 } }] } }]).at('p').inner_html)
+        .to eq('<i>1</i><i>2</i>')
+    end
+
+    it 'leaves the content alone for a child hash without a name' do
+      expect(render([{ 'p' => { 'children' => { 'props' => { 'a' => 1 } } } }]).at('p').inner_html)
+        .to eq('<i>1</i><i>2</i>')
+    end
+
+    it 'places children around the first empty item only' do
+      expect(render([{ 'p' => { 'children' => ['<b>x</b>', nil, '<u>y</u>', nil] } }]).at('p').inner_html)
+        .to eq('<b>x</b><i>1</i><i>2</i><u>y</u>')
+    end
+  end
+
+  describe 'selectors' do
+    let(:list) { '<ul><li class="a">1</li><li>2</li><li>3</li></ul>' }
+
+    it 'supports :nth-child' do
+      body = render([{ 'li:nth-child(2)' => { 'props' => { 'class' => 'two' } } }], list)
+      expect(body.css('li').map { |li| li['class'] }).to eq(['a', 'two', nil])
+    end
+
+    it 'supports :not' do
+      body = render([{ 'li:not(.a)' => { 'props' => { 'title' => 'b' } } }], list)
+      expect(body.css('li').map { |li| li['title'] }).to eq([nil, 'b', 'b'])
+    end
+
+    it 'matches elements in <head>' do
+      @processor = processor_with([{ 'title' => { 'children' => 'New' } },
+                                   { 'head' => { 'children' => [nil, '<meta name="a" content="b">'] } }])
+      doc = process_html(@processor, '<p>x</p>')
+      expect([doc.at('title').text, doc.at('head meta[name="a"]')&.[]('content')]).to eq(%w(New b))
+    end
+  end
+
+  describe 'rule order' do
+    it 'runs rules in order, each on the output of the ones before' do
+      body = render([{ 'p' => '<span class="new">s</span>' }, { 'span.new' => { 'props' => { 'title' => 'seen' } } }])
+      expect(body.at('span.new')['title']).to eq('seen')
+    end
+
+    it 'does not match elements a later rule creates' do
+      body = render([{ 'span.new' => { 'props' => { 'title' => 'seen' } } }, { 'p' => '<span class="new">s</span>' }])
+      expect(body.at('span.new').key?('title')).to be false
+    end
+
+    it 'no longer matches elements an earlier rule replaced' do
+      body = render([{ 'a' => '<b>gone</b>' }, { 'a.link' => { 'props' => { 'title' => 'x' } } }])
+      expect([body.at('a'), body.at('b').text]).to eq([nil, 'gone'])
+    end
+
+    it 'applies overlapping hash rules one after the other' do
+      body = render([{ 'a' => { 'props' => { 'title' => 'first', 'k' => '1' } } },
+                     { 'a.link' => { 'props' => { 'title' => 'second' } } }])
+      expect(%w(title k).map { |attr| body.at('a')[attr] }).to eq(%w(second 1))
+    end
+  end
+
+  describe 'void elements' do
+    it 'renames to a void element, with a warning when children are given' do
+      body = nil
+      warnings = logged { body = render([{ 'a' => { 'name' => 'img', 'children' => '<b>x</b>' } }]) }
+      expect([body.at('img')&.[]('href'), warnings]).to match(['/x', /<img> is a void element/])
+    end
+
+    it 'renames to a void element without a warning when no children are given' do
+      body = nil
+      warnings = logged { body = render([{ 'a' => { 'name' => 'img', 'props' => { 'src' => '/i.png' } } }]) }
+      expect([body.at('img')['src'], warnings]).to eq(['/i.png', ''])
     end
   end
 

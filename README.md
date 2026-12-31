@@ -1782,25 +1782,27 @@ it's very flexible, but here is example usage for modifying a document:
 jekyll-spaceship:
   element:
     css:
-      - a: '<h1>Test</h1>'                     # Replace all `a` tags (String Style)
-      - ['a.link1', 'a.link2']:                # Replace all `a.link1`, `a.link2` tags (Hash Style)
-          name: img                            # Replace element tag name
-          props:                               # Replace element properties
-            title: Good image                  # Add a title attribute
-            src: ['(^.*$)', '\0?a=123']        # Add query string to src attribute by regex pattern
+      - a.old: '<em>Gone</em>'                 # Replace all `a.old` tags (String Style)
+      - ['a.link1', 'a.link2']:                # Modify all `a.link1`, `a.link2` tags (Hash Style)
+          props:                               # Set element properties
+            title: Good link                   # Add a title attribute
+            href: ['(^.*$)', '\0?a=123']       # Add query string to href attribute by regex pattern
             style:                             # Add style attribute (Hash Style)
               color: red
               font-size: '1.2em'
+            download: true                     # Add a boolean attribute (false removes it)
+      - div.box:                               # Modify all `div.box` tags
+          name: section                        # Replace element tag name
           children:                            # Add children to the element
-            -                                  # First empty for adding after the last child node
+            -                                  # Empty item for the existing children: first, so
+                                               #   the new ones are added after them
             - "<span>Google</span>"            # First child node (String Style)
-            -                                  # Middle empty for wrapping the children nodes
             - name: span                       # Second child node (Hash Style)
               props:
                 prop1: "1"                     # Custom property1
                 prop2: "2"                     # Custom property2
                 prop3: "3"                     # Custom property3
-              children:                        # Add nested chidren nodes
+              children:                        # Add nested children nodes
                 - "<span>Jekyll</span>"        # First child node (String Style)
                 - name: span                   # Second child node (Hash Style)
                   props:                       # Add attributes to child node (Hash Style)
@@ -1808,7 +1810,6 @@ jekyll-spaceship:
                     prop2: "b"
                     prop3: "c"
                   children: "<b>Yap!</b>"      # Add children nodes (String Style)
-            -                                  # Last empty for adding before the first child node
       - table:                                 # Wrap all `table` tags in a new element
           wrap:                                # The wrapper (Hash Style, or HTML String
             name: div                          #   Style, e.g. '<div class="x"></div>')
@@ -1819,15 +1820,43 @@ jekyll-spaceship:
           children: I'm a title!               # Replace inner html to new text
 ```
 
+Props set an attribute to the value given. `true` sets a boolean attribute
+(`disabled: true` gives `disabled`), while `false` or an empty value removes
+the attribute. A `[pattern, replacement]` pair rewrites the current value (an
+empty string if there is none) with a regular expression, and a mapping is
+joined into a `style` string. Created children take props the same way.
+
+In a `children` list, one empty item (`-`) stands for the element's existing
+children: first, the new children are added after them; last, before them; in
+the middle, around them. Without an empty item, the new children replace the
+existing ones. Only one empty item is used: further ones are ignored, with a
+warning. `children` with no value empties the element. Void elements (`img`,
+`br`, `input`, `meta` and so on) can't have children.
+
+#### How rules apply
+
+Rules run in the order they are listed, and each one sees the page as the rules
+before it left it: an element replaced or renamed by one rule is no longer
+matched by the selectors of the next. Strings, in rules and in `children`, are
+raw HTML inserted as they are, so only use rules from the site's own config.
+Rules apply to the whole rendered page, including `<head>`, the layout, elements
+in code blocks written as raw HTML (`<pre><code>...`), and feed entries.
+
+Invalid selectors and regular expressions stop the build with an error naming
+the rule; rules that would do nothing, such as a selector without a value or a
+child without a `name`, are skipped with a warning.
+
 #### Example 1
 
-Automatically adds a `target="_blank" rel="noopener noreferrer"` attribute to all external links in Jekyll's content.
+Opens external links in a new tab, with `rel="noopener noreferrer"`, and adds
+an `ext-link` class to them. Links whose `href` starts with `http` (`http://`
+and `https://`) count as external, including absolute links to your own site.
 
 ```yml
 jekyll-spaceship:
   element:
     css:
-      - a:                                     # Replace all `a` tags
+      - a[href^="http"]:                       # All `a` tags linking to an http(s) URL
           props:
             class: ['(^.*$)', '\0 ext-link']   # Add `ext-link` to class by regex pattern
             target: _blank                     # Replace `target` value to `_blank`
@@ -1843,22 +1872,23 @@ Automatically adds `loading="lazy"` to `img` and `iframe` tags to natively load 
 jekyll-spaceship:
   element:
     css:
-      - a:                                     # Replace all `a` tags
+      - img, iframe:                           # All `img` and `iframe` tags
           props:                               #
             loading: lazy                      # Replace `loading` value to `lazy`
 ```
 
-In case you want to prevent loading some images/iframes lazily, add
-`loading="eager"` to their tags. This might be useful to prevent flickering of
-images during navigation (e.g. the site's logo).
-
-See the following examples to prevent lazy loading.
+In case you want to prevent loading some images lazily, give them a class,
+e.g. `eager`, and set `loading="eager"` in a later rule. This might be useful
+to prevent flickering of images during navigation (e.g. the site's logo).
 
 ```yml
 jekyll-spaceship:
   element:
     css:
-      - a:                                     # Replace all `a` tags
+      - img, iframe:                           # All `img` and `iframe` tags
+          props:                               #
+            loading: lazy                      # Replace `loading` value to `lazy`
+      - img.eager:                             # Then `img` tags with the `eager` class
           props:                               #
             loading: eager                     # Replace `loading` value to `eager`
 ```
