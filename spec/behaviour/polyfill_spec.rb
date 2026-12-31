@@ -2,9 +2,9 @@
 
 # README "7. Markdown Polyfill".
 RSpec.describe 'Markdown polyfill (README)' do
-  describe 'Escape Ordered List' do
-    let(:doc) do
-      render_page(<<~MD)
+  describe '7.1 Escape Ordered List' do
+    let(:html) do
+      render_page_html(<<~MD)
         Normal:
 
         1. List item Apple.
@@ -14,32 +14,62 @@ RSpec.describe 'Markdown polyfill (README)' do
         Escaped:
 
         \\1. List item Apple.
+
         \\3. List item Banana.
+
         \\10. List item Cafe.
       MD
     end
+    let(:doc) { Nokogiri::HTML5(html) }
 
-    # Visible text without the invisible separator the polyfill inserts.
-    def visible(node)
-      squish(node).delete("⁣")
+    it 'renders the html the README shows' do
+      expect(doc.at('body').children.select(&:element?).map(&:to_html).join("\n").gsub(/\n\s+</, "\n<"))
+        .to eq(<<~HTML.strip)
+          <p>Normal:</p>
+          <ol>
+          <li>List item Apple.</li>
+          <li>List item Banana.</li>
+          <li>List item Cafe.</li>
+          </ol>
+          <p>Escaped:</p>
+          <p>1. List item Apple.</p>
+          <p>3. List item Banana.</p>
+          <p>10. List item Cafe.</p>
+        HTML
     end
 
-    it 'renumbers a normal ordered list' do
-      expect(doc.css('ol li').map { |li| visible(li) })
-        .to eq(['List item Apple.', 'List item Banana.', 'List item Cafe.'])
-    end
-
-    it 'renders only the unescaped list as a list' do
-      expect(doc.css('ol').size).to eq(1)
-    end
-
-    it 'keeps the original numbers of an escaped list' do
-      escaped = doc.css('p').last
-      expect(visible(escaped)).to eq('1. List item Apple. 3. List item Banana. 10. List item Cafe.')
+    it 'leaves nothing invisible in the text' do
+      expect(html).not_to include("\u2063", '&#8291;')
     end
 
     it 'does not show the escaping backslash' do
-      expect(doc.css('p').last.text).not_to include('\\')
+      expect(doc.css('p').map(&:text).join).not_to include('\\')
+    end
+
+    it "is the same as writing kramdown's own escape" do
+      own = render_page_html("1\\. List item Apple.\n\n3\\. List item Banana.\n\n10\\. List item Cafe.\n")
+      expect(Nokogiri::HTML5(own).css('p').map(&:to_html)).to eq(doc.css('p').to_a.last(3).map(&:to_html))
+    end
+
+    it 'leaves paths and code alone' do
+      text = 'C:\\dir\\2.txt and \\1.foo'
+      expect(render_page(text).at('p').text).to eq(text)
+    end
+  end
+
+  describe '7.2 Highlight' do
+    it 'renders the html the README shows' do
+      html = render_page_html(<<~MD)
+        Remember: ==the meeting moved to Friday==, and ==**bring** the [slides](/slides)==.
+      MD
+      expect(html.strip).to eq(
+        '<p>Remember: <mark>the meeting moved to Friday</mark>, and <mark><strong>bring</strong> ' \
+        'the <a href="/slides">slides</a></mark>.</p>'
+      )
+    end
+
+    it 'never highlights math' do
+      expect(render_page('$a==b$ and $c==d$').css('mark')).to be_empty
     end
   end
 end

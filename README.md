@@ -189,6 +189,7 @@ valued**. I would appreciate your support! _Thank you!_
   - [6. Hybrid HTML with Markdown](#6-hybrid-html-with-markdown)
   - [7. Markdown Polyfill](#7-markdown-polyfill)
     - [7.1 Escape Ordered List](#71-escape-ordered-list)
+    - [7.2 Highlight](#72-highlight)
   - [8. Emoji Usage](#8-emoji-usage)
     - [8.1 Emoji Customizing](#81-emoji-customizing)
   - [9. Modifying Element Usage](#9-modifying-element-usage)
@@ -391,6 +392,8 @@ jekyll-spaceship:
       class: emoji
     exclude: []  # CSS selectors skipped, on top of code, pre, kbd and samp
     src: https://github.githubassets.com/images/icons/emoji/  # for images
+  polyfill:
+    highlight: true # ==text== highlights text with <mark>
 ```
 
 Listing `processors` replaces the default list. To add a processor that is not
@@ -1630,7 +1633,8 @@ It allows us to polyfill features for extending markdown syntax.
 
 #### 7.1 Escape Ordered List
 
-A backslash at begin to escape the ordered list.
+A backslash before the number keeps a line from starting an ordered list, so
+the number is shown as written:
 
 ```markdown
 Normal:
@@ -1642,25 +1646,36 @@ Normal:
 Escaped:
 
 \1. List item Apple.
+
 \3. List item Banana.
+
 \10. List item Cafe.
 ```
 
 Code above would be parsed as:
 
-```markdown
-Normal:
-
-1. List item Apple.
-2. List item Banana.
-3. List item Cafe.
-
-Escaped:
-
-1. List item Apple.
-3. List item Banana.
-10. List item Cafe.
+```html
+<p>Normal:</p>
+<ol>
+  <li>List item Apple.</li>
+  <li>List item Banana.</li>
+  <li>List item Cafe.</li>
+</ol>
+<p>Escaped:</p>
+<p>1. List item Apple.</p>
+<p>3. List item Banana.</p>
+<p>10. List item Cafe.</p>
 ```
+
+Escaped lines are text, so lines that follow each other make one paragraph,
+as any text does; separate them with blank lines, as above, to keep them
+apart.
+
+`\1.` becomes Kramdown's own escape `1\.`. We recommend writing `1\.`
+yourself: it does the same and works without this plugin too. The backslash
+is only taken away at the start of a line (after indentation, `>` or a
+bullet), before a space or the end of the line: `C:\dir\2.txt` and `\1.foo`
+stay as they are, and so does code.
 
 #### 7.2 Highlight
 
@@ -1677,9 +1692,13 @@ Code above would be parsed as:
 ```
 
 The markers must touch the highlighted text (`a == b == c` stays as it is),
-a highlight stays within one paragraph, and code is never changed. Write
-`\==` for two equals signs that shouldn't start or end a highlight. Browsers
-show `<mark>` with a yellow background; style it with CSS as you like.
+and a highlight stays within one paragraph. Code (`` `a==b` ``, fenced and
+indented blocks, `<code>` and `<pre>`) and math (`$a==b$`, `$$...$$`,
+`\(...\)`, `\[...\]`) are never highlighted, and a highlight can't start
+or end inside them. Write `\==` for two equals signs that shouldn't start
+or end a highlight; in code, alt text, link titles and html attributes,
+`\==` is left as it is. Browsers show `<mark>` with a yellow background;
+style it with CSS as you like.
 
 To turn it off:
 
