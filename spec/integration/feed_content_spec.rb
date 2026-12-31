@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
+require 'base64'
 require 'nokogiri'
+require 'zlib'
 
 # Feed-safe content (README: "Feed-safe content"): what the processors put
 # in a page for browsers becomes what a feed reader, which runs no script
@@ -137,6 +139,33 @@ RSpec.describe 'feed content (feed-processor)' do
       html = content
       expect(html.css('img').map { |img| img['alt'] }).to eq(['Checkout'])
       expect(html.at('code').text).to eq('@startuml')
+    end
+
+    it "keeps a quoted Mermaid diagram's image, its text alternative and the code around it" do
+      build(post(<<~MARKDOWN), processors: %w[mermaid-processor])
+        > ```mermaid!
+        > graph TD
+        >   accTitle: Login flow
+        >   A-->B
+        > ```
+
+        Inline code: ```mermaid! x``` stays.
+      MARKDOWN
+      html = content
+      expect(html.css('blockquote img').map { |img| [img['class'], img['alt']] }).to eq([['mermaid', 'Login flow']])
+      expect(html.at('blockquote img')['src']).to start_with('https://mermaid.ink/svg/pako:')
+      expect(html.at('code').text).to eq('mermaid! x')
+    end
+
+    it 'links to the entry for a Mermaid diagram inlined as svg' do
+      code = { 'code' => 'graph TD; A-->B', 'mermaid' => { 'theme' => 'default' } }.to_json
+      url = "https://mermaid.ink/svg/pako:#{Base64.urlsafe_encode64(Zlib::Deflate.deflate(code, Zlib::BEST_COMPRESSION), padding: false)}"
+      stub_http(url, body: '<svg id="mermaid-svg"><style>#mermaid-svg{}</style><g></g></svg>', content_type: 'image/svg+xml')
+      build(post("```mermaid!\ngraph TD; A-->B\n```\n"), processors: %w[mermaid-processor],
+                                                         sections: { 'mermaid-processor' => { 'mode' => 'pre-fetch' } })
+      html = content
+      expect(html.at('svg')).to be_nil
+      expect(html.css('a').map { |a| [a['href'], a.text] }).to eq([[URL, 'View the diagram']])
     end
 
     it 'links to the entry for a PlantUML diagram inlined as svg' do

@@ -377,8 +377,13 @@ jekyll-spaceship:
     config:
       theme: default
     mmdc_args: []           # extra Mermaid CLI arguments for local modes
+    mmdc_timeout: 60        # seconds Mermaid CLI may take for a diagram
     svg_dir: assets/mermaid # where 'pre-build' writes SVG files
-    src: https://mermaid.ink/svg/
+    server_fallback: true   # false: never send a diagram local rendering failed on to mermaid.ink
+    timeout:                # seconds, for pre-fetch
+      open: 5               # to connect to the server
+      read: 15              # to wait for its answer
+    src: https://mermaid.ink/svg/pako:{pako}  # {pako} (compressed) or {code} (base64) mark where the diagram goes
   media:
     privacy: true   # YouTube from youtube-nocookie.com, Vimeo with dnt=1
     loading: lazy   # lazy or eager
@@ -1081,7 +1086,8 @@ to it without waiting again, and a single warning is logged. The Mermaid and
 Kroki processors take the same `timeout` option and skip such servers too.
 
 An SVG fetched from the server or rendered locally is inlined without
-scripts, event handler attributes, `javascript:` links and `foreignObject`.
+scripts, event handler attributes, `javascript:` links, `foreignObject` and
+stylesheet `@import`s.
 
 #### Dark mode
 
@@ -1178,7 +1184,7 @@ On GitHub Actions, Java and Graphviz can be installed with:
 
 ### 4. Mermaid Usage
 
-[Mermaid](https://mermaid-js.github.io/) is a Javascript based diagramming and charting tool. It generates diagrams flowcharts and more, using markdown-inspired text for ease and speed.
+[Mermaid](https://mermaid.js.org/) is a Javascript based diagramming and charting tool. It generates diagrams flowcharts and more, using markdown-inspired text for ease and speed.
 
 It allows to quickly write:
 
@@ -1232,6 +1238,48 @@ Then the plugin renders ` ```mermaid ` blocks, and no Mermaid script needs to
 be added to your pages. Only that exact name is matched, so ` ```mermaid! `
 blocks are left as code blocks.
 
+Fences can use backticks or tildes (`~~~mermaid!`), and diagrams work inside
+blockquotes, alerts and list items. Anything after the fence name, e.g.
+attributes as in ` ```mermaid! {.big} `, is ignored: it is not part of the
+diagram. Code is never a diagram: markers in code spans (`` `@startmermaid` ``,
+```` ```mermaid! inline``` ````), in other code blocks (e.g. a `text` block
+showing a ` ```mermaid! ` example) and in indented code are left as they are.
+Write `\@startmermaid` and `\@endmermaid` to show the markers as text.
+
+The image's `alt` text is the diagram's `accTitle` (`accTitle: Login flow`),
+else the `title` in the diagram's front matter, else "Mermaid diagram"; images
+load lazily. An inlined `<svg>` gets `role="img"` and the same text as its
+`aria-label`, unless Mermaid labelled it already.
+
+#### Where diagrams are rendered
+
+In the default mode each diagram is an `<img>` whose URL holds the diagram
+source and its `config`, compressed, so the source is sent to mermaid.ink.
+Every reader's browser then loads the image from `mermaid.ink`, which sees
+their IP address and the page that referred them, and a site with a Content
+Security Policy must allow it: `img-src https://mermaid.ink`.
+
+In `src`, `{pako}` marks where the compressed diagram goes, and `{code}` where
+it goes in base64, uncompressed, which makes much longer URLs. A `src` without
+a placeholder gets the diagram appended in base64. A diagram whose URL is
+longer than about 8000 characters, which servers may refuse, is logged with a
+warning: render it with the `pre-build` modes instead. A `src` with any other
+placeholder is logged, and its diagrams are shown as code blocks.
+
+`pre-fetch` asks mermaid.ink while building and writes each SVG into the page,
+so readers' browsers don't contact mermaid.ink, though the build still sends
+it the diagrams. Each inlined SVG gets its own id, so several diagrams on one
+page keep their own styles. The build waits at most `timeout.open` seconds (5)
+to connect and `timeout.read` seconds (15) for each diagram. If mermaid.ink
+can't be reached or fails, the diagram links to it as in the default mode; if
+it refuses a diagram, e.g. one with a syntax error, the diagram's source is
+shown as a ` ```mermaid ` code block instead of a broken image. Either way a
+warning names the page.
+
+To keep diagrams private, render them on your machine or CI runner with a
+`pre-build` mode and set `server_fallback: false`, so they never fall back to
+mermaid.ink (see [Local pre-build rendering](#local-pre-build-rendering)).
+
 #### Diagram size
 
 In the default mode, a diagram from mermaid.ink is an `<img>` whose SVG has
@@ -1260,8 +1308,9 @@ jekyll-spaceship:
     mode: pre-fetch
 ```
 
-The SVG from mermaid.ink imports Font Awesome's stylesheet itself. With
-`pre-build-inline` (see below), also load Font Awesome in your layout, e.g.
+An inlined SVG loads no stylesheet from another site: the `@import` of Font
+Awesome in mermaid.ink's SVGs is removed, as a Content Security Policy would
+block it. Load Font Awesome in your layout instead, e.g.
 `<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.2.0/css/all.min.css">`.
 `pre-build` writes `.svg` files shown as images, so it can't show the icons
 either.
@@ -1319,6 +1368,21 @@ only rendered again when its code, `config` or `mmdc_args` change.
 If `mmdc` is not installed or fails, a warning is logged and the diagram falls
 back to `pre-fetch`, then to the configured URL: a missing `mmdc` never breaks
 the build.
+
+Mermaid CLI is stopped, with the browser it started, when it takes longer than
+`mmdc_timeout` seconds (60) for a diagram; the diagram then falls back the
+same way.
+
+To make sure no diagram ever leaves the build, set `server_fallback: false`:
+a diagram Mermaid CLI can't render is then shown as its source, in a
+` ```mermaid ` code block, with a warning, and nothing is sent to mermaid.ink.
+
+```yaml
+jekyll-spaceship:
+  mermaid:
+    mode: pre-build
+    server_fallback: false
+```
 
 ##### GitHub Actions example
 
@@ -1382,7 +1446,7 @@ jekyll-spaceship:
 ```
 
 A failed local command still follows the normal local mode → `pre-fetch` →
-configured URL fallback chain.
+configured URL fallback chain, unless `server_fallback` is `false`.
 
 ##### Troubleshooting local rendering
 

@@ -12,9 +12,10 @@ RSpec.describe 'Diagram usage (README)' do
     Zlib::Inflate.new(-Zlib::MAX_WBITS).inflate(deflated).force_encoding('UTF-8')
   end
 
+  # mermaid.ink's pako: encoding, deflated with a zlib header
   def mermaid_payload(img)
-    encoded = img['src'].split('/').last
-    JSON.parse(Base64.urlsafe_decode64(encoded + ('=' * (-encoded.size % 4))))
+    encoded = img['src'][%r{/pako:([\w-]+)\z}, 1]
+    JSON.parse(Zlib::Inflate.inflate(Base64.urlsafe_decode64(encoded + ('=' * (-encoded.size % 4)))))
   end
 
   describe 'PlantUML' do
