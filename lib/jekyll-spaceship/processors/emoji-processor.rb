@@ -27,6 +27,8 @@ module Jekyll::Spaceship
     # Never emojified, whatever the exclude setting: code, raw text,
     # and markup where an element can't go
     SKIPPED_TAGS = %w(code pre kbd samp script style textarea svg math).to_set.freeze
+    # and these, whatever the exclude setting: code block titles, plain text
+    SKIPPED_SELECTORS = ['figure.code-block > figcaption'].freeze
     IMAGE_STYLE = 'height: 1em; width: auto; vertical-align: -0.1em;'
 
     def self.config
@@ -173,7 +175,7 @@ module Jekyll::Spaceship
 
     def excluded_text_nodes(body)
       excluded = Set.new
-      config['exclude'].each do |selector|
+      (SKIPPED_SELECTORS + config['exclude']).each do |selector|
         body.css(selector).each do |node|
           node.xpath('.//text()').each { |t| excluded << t.pointer_id }
         end

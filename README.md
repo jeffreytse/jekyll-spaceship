@@ -1862,7 +1862,7 @@ custom images of the emoji set, are images in both formats.
 See the [Gemoji](https://github.com/github/gemoji) documentation for generating image files.
 
 To leave more of the page alone, add CSS selectors with `exclude`; `code`,
-`pre`, `kbd` and `samp` are always skipped:
+`pre`, `kbd`, `samp` and code block titles are always skipped:
 
 ```yml
 jekyll-spaceship:
@@ -2296,22 +2296,34 @@ plugins:
 ```
 ````
 
-The block is wrapped with a title bar above it; the code is highlighted as
-before:
+The block is wrapped in a figure with the title as its caption; the code is
+highlighted as before:
 
 ```html
-<div class="code-block">
-<div class="code-title">_config.yml</div>
+<figure class="code-block">
+<figcaption class="code-title">_config.yml</figcaption>
 <div class="language-yaml highlighter-rouge">…</div>
-</div>
+</figure>
 ```
 
-It works for backtick and tilde fences, with or without a language, in lists
-and blockquotes. The title is plain text, escaped in the page. Code blocks
-without a title are left exactly as they are, and so are title examples
-inside another fence or in indented code. Titles need Kramdown, Jekyll's
+It works for backtick and tilde fences, with or without a language, in lists,
+blockquotes and HTML blocks with `markdown="1"`. A fence gets a title only
+where Kramdown reads it as a fence: the title must be the only thing on the
+fence line besides the language. A fence line with more on it, such as
+`` ```ruby title="a.rb" linenos `` or a second `title=`, is left exactly as
+it is, and so are title examples inside another fence, in indented code, in
+HTML comments and in HTML blocks Kramdown doesn't read as Markdown. An empty
+title (`title=""`) is taken out and adds no title bar. Code blocks without a
+title are left exactly as they are.
+
+The title is plain text, escaped in the page: emoji shortcodes, math and
+`==highlights==` in it are shown as written. The title bar is part of the
+page's content, so feeds and `jsonify` output have it too; in the feed of
+the feed processor it becomes a bold line. Titles need Kramdown, Jekyll's
 default Markdown converter, and are not read from Liquid's
-`{% highlight %}` tag.
+`{% highlight %}` tag. A title isn't supported on diagram fences
+(`` ```mermaid! ``, `` ```plantuml! ``): it is left out of the diagram,
+with a warning.
 
 Pages with titled blocks get a small stylesheet, for light and dark mode. It
 comes before your own stylesheets, so your CSS overrides it. Change the class
@@ -2323,6 +2335,13 @@ jekyll-spaceship:
     css: true          # false to style titles yourself
     class: code-title  # class of the title bar
 ```
+
+A class that isn't a class name (letters, digits, `-` and `_`, not starting
+with a digit) is reported with a warning, and `code-title` is used instead.
+The stylesheet is an inline `<style data-spaceship="code">`, the same on
+every page, which a `Content-Security-Policy` can allow by its hash, with the
+default class:
+`'sha256-ELkuvRTzYXQ4WGBXkilSTi/59ajxXmbpgE65gcoL6rw='`.
 
 ### 14. Content Tabs
 
