@@ -211,6 +211,13 @@ RSpec.describe Jekyll::Spaceship::Processor do
       expect(tag).to eq('<svg class="c" width="1"></svg>')
     end
 
+    it 'drops stylesheet imports from an inlined svg, keeping its other styles' do
+      body = '<svg><style>@import url("https://cdn.example/fa.css");@import \'x.css\' screen;' \
+             'p{color:red}</style><text>@import url(a);</text></svg>'
+      tag = described_class.make_img_tag('type' => 'image/svg+xml', 'body' => body, 'class' => '')
+      expect(tag).to eq('<svg><style>p{color:red}</style><text>@import url(a);</text></svg>')
+    end
+
     it 'embeds other images as base64 data urls' do
       tag = described_class.make_img_tag('type' => 'image/png', 'body' => 'PNG', 'class' => 'c')
       expect(tag).to include('src="data:image/png;base64, UE5H')
@@ -362,6 +369,13 @@ RSpec.describe Jekyll::Spaceship::Processor do
         described_class.fetch_img_data('https://x/a.svg')
         expect(Net::HTTP).to have_received(:start).twice
       end
+    end
+
+    it 'remembers the status of a request the server refused, not of a server error' do
+      stub_http('https://x/a.svg', body: 'bad', status: 400)
+      stub_http('https://x/b.svg', body: 'down', status: 500)
+      logged { %w[a b].each { |name| described_class.fetch_img_data("https://x/#{name}.svg") } }
+      expect(%w[a b c].map { |name| described_class.refused_status("https://x/#{name}.svg") }).to eq([400, nil, nil])
     end
 
     it 'does not skip a server that answered with an error' do

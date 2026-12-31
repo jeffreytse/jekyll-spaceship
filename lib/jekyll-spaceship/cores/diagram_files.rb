@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'fileutils'
+require 'open3'
 
 module Jekyll::Spaceship
   # SVG files of diagrams rendered at build time ('pre-build' mode), by
@@ -58,6 +59,42 @@ module Jekyll::Spaceship
       dirs += ENV.fetch('PATH', '').split(File::PATH_SEPARATOR)
       dirs.product(names).map { |dir, name| File.join(dir, name) }
         .find { |bin| File.file?(bin) && File.executable?(bin) }
+    end
+
+    # Raised when a command runs longer than its timeout
+    class CommandTimeout < StandardError; end
+
+    # [stdout, stderr, status] of the command, given stdin_data; like
+    # Open3.capture3, but a command running longer than timeout seconds is
+    # killed, with the processes it started (e.g. a browser), and
+    # CommandTimeout raised.
+    def self.capture(*command, stdin_data:, timeout:)
+      group = Gem.win_platform? ? { new_pgroup: true } : { pgroup: true }
+      Open3.popen3(*command, **group) do |stdin, stdout, stderr, wait|
+        out = Thread.new { stdout.read }
+        err = Thread.new { stderr.read }
+        input = Thread.new do
+          stdin.write(stdin_data)
+        rescue IOError, SystemCallError
+          nil # the command closed its input
+        ensure
+          stdin.close unless stdin.closed?
+        end
+        unless wait.join(timeout)
+          kill_group(wait.pid)
+          wait.join
+          [input, out, err].each { |thread| thread.join(1) || thread.kill }
+          raise CommandTimeout, "timed out after #{timeout} seconds"
+        end
+        input.join
+        [out.value, err.value, wait.value]
+      end
+    end
+
+    def self.kill_group(pid)
+      Process.kill(:KILL, Gem.win_platform? ? pid : -pid)
+    rescue SystemCallError
+      nil # already gone
     end
   end
 end

@@ -366,8 +366,19 @@ module Jekyll::Spaceship
     # Servers that couldn't be reached during the current build ("host:port")
     @@unreachable_hosts = {}
 
+    # Status codes of the requests a server refused (4xx) during the
+    # current build, by url: the request itself is wrong, e.g. an invalid
+    # diagram, so a link to the url would show a broken image too
+    @@refused_requests = {}
+
     def self.reset_unreachable_hosts
       @@unreachable_hosts = {}
+      @@refused_requests = {}
+    end
+
+    # The status code the server refused url with, else nil
+    def self.refused_status(url)
+      @@refused_requests[url]
     end
 
     def self.http_timeouts(timeout)
@@ -400,7 +411,10 @@ module Jekyll::Spaceship
           use_ssl: uri.scheme == 'https',
           open_timeout: timeouts['open'], read_timeout: timeouts['read']
         ) { |http| http.request(Net::HTTP::Get.new(uri)) }
-        raise http_error(url, res) unless res.is_a?(Net::HTTPSuccess)
+        unless res.is_a?(Net::HTTPSuccess)
+          @@refused_requests[url] = res.code.to_i if res.is_a?(Net::HTTPClientError)
+          raise http_error(url, res)
+        end
 
         content_type = res.header['Content-Type']
         raise 'Unknown content type!' if content_type.nil?
@@ -476,6 +490,7 @@ module Jekyll::Spaceship
     # D2's labels), cleaned the same way. Parsed as the browser will parse
     # the inlined svg: as html.
     def self.sanitize_svg(svg, foreign_object: false)
+      svg = strip_style_imports(svg)
       return svg unless svg.match?(SVG_RISK)
 
       fragment = Nokogiri::HTML5.fragment(svg)
@@ -496,6 +511,21 @@ module Jekyll::Spaceship
         end
       end
       changed ? fragment.to_html : svg
+    end
+
+    STYLE_ELEMENT = %r{(<style\b[^>]*>)(.*?)(</style\s*>)}im.freeze
+    STYLE_IMPORT = /@import\s+(?:url\(\s*(?:"[^"]*"|'[^']*'|[^)]*)\s*\)|"[^"]*"|'[^']*')[^;{}]*;?/i.freeze
+
+    # The svg without @import rules in its styles: an inlined svg would
+    # make every reader load a stylesheet from another site (e.g. Mermaid's
+    # Font Awesome), which a Content Security Policy blocks
+    def self.strip_style_imports(svg)
+      return svg unless svg.match?(/@import/i)
+
+      svg.gsub(STYLE_ELEMENT) do
+        match = Regexp.last_match
+        "#{match[1]}#{match[2].gsub(STYLE_IMPORT, '')}#{match[3]}"
+      end
     end
 
     def self.unsafe_svg_node?(node, foreign_object)
