@@ -57,6 +57,6 @@ RSpec.describe 'Configuration (README)' do
 
   it 'runs only the processors listed in `processors`' do
     doc = render_page(":smile:\n\n| a |\n|---|\n| 1 |\n", config: { 'processors' => ['table-processor'] })
-    expect([doc.at('img.emoji'), doc.at('table')&.name]).to eq([nil, 'table'])
+    expect([doc.at('.emoji'), doc.at('table')&.name]).to eq([nil, 'table'])
   end
 end

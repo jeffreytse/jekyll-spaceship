@@ -15,7 +15,7 @@ RSpec.describe 'naming processors in _config.yml' do
       } }
     )
     doc = built.html('index.html')
-    expect(doc.at('img.icon')).not_to be_nil
+    expect(doc.at('span.icon')).not_to be_nil
     expect(doc.at('table')).not_to be_nil
     expect(JSON.parse(built.output('index.json'))).to be_a(Array)
   ensure

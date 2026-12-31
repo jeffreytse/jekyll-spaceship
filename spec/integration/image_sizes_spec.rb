@@ -10,7 +10,8 @@ RSpec.describe 'image sizes and lazy loading (image-processor)' do
       'url' => 'https://example.com',
       'jekyll-spaceship' => {
         'cache' => cache,
-        'processors' => %w[emoji-processor image-processor]
+        'processors' => %w[emoji-processor image-processor],
+        'emoji-processor' => { 'format' => 'image' }
       }
     }
   end
@@ -56,7 +57,9 @@ RSpec.describe 'image sizes and lazy loading (image-processor)' do
     expect(photo.to_h.values_at('width', 'height', 'loading', 'decoding')).to eq(%w[800 600 lazy async])
     expect(chart.to_h.values_at('width', 'height')).to eq(%w[50 25])
     expect(remote.to_h.values_at('width', 'loading')).to eq([nil, 'lazy'])
-    expect(@built.html('docs/page.html').at('img.emoji')['loading']).to be_nil
+    # as the emoji processor made it
+    expect(@built.html('docs/page.html').at('img.emoji').to_h.values_at('width', 'height', 'loading'))
+      .to eq(%w[20 20 lazy])
     expect(@built.output('docs/page.html')).to include('&lt;img src="../assets/photo.jpg"&gt;')
   end
 

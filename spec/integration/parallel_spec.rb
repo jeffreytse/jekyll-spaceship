@@ -55,7 +55,7 @@ RSpec.describe 'processing pages in parallel' do
     parallel = build(files, 3)
     expect(Process).to have_received(:fork).exactly(3).times
     expect(outputs(parallel)).to eq(outputs(serial))
-    expect(outputs(parallel)['p7.html']).to include('<img class="emoji"')
+    expect(outputs(parallel)['p7.html']).to include('<span class="emoji"')
   ensure
     serial&.cleanup
     parallel&.cleanup
@@ -65,7 +65,7 @@ RSpec.describe 'processing pages in parallel' do
     allow(Process).to receive(:fork).and_call_original
     built = build(pages(2), 4)
     expect(Process).not_to have_received(:fork)
-    expect(built.output('p1.html')).to include('<img class="emoji"')
+    expect(built.output('p1.html')).to include('<span class="emoji"')
   ensure
     built&.cleanup
   end

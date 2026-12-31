@@ -25,7 +25,7 @@ RSpec.describe 'pages a processor has nothing to do with' do
     allow(Jekyll::Spaceship::Html).to receive(:parse).and_call_original
     built = build_site({ 'hi.md' => "---\nlayout: default\n---\nHi :smile:\n" })
     expect(Jekyll::Spaceship::Html).to have_received(:parse).once
-    expect(built.html('hi.html').at('img.emoji')).not_to be_nil
+    expect(built.html('hi.html').at('span.emoji')).not_to be_nil
   ensure
     built&.cleanup
   end

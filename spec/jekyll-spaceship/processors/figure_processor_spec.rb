@@ -17,9 +17,9 @@ RSpec.describe Jekyll::Spaceship::FigureProcessor do
       expect(described_class.config).to eq('class' => 'figure', 'keep_title' => false, 'css' => false)
     end
 
-    it 'runs after the media and emoji processors' do
+    it 'runs after the media processor, and before the emoji processor so captions get emoji' do
       expect(processor.priority).to be < Jekyll::Spaceship::MediaProcessor.new.priority
-      expect(processor.priority).to be < Jekyll::Spaceship::EmojiProcessor.new.priority
+      expect(processor.priority).to be > Jekyll::Spaceship::EmojiProcessor.new.priority
     end
   end
 

@@ -30,7 +30,7 @@ RSpec.describe 'building more than once in the same process' do
     end
 
     it 'replaces each emoji once' do
-      expect(@built.html('index.html').css('img.emoji').size).to eq(1)
+      expect(@built.html('index.html').css('span.emoji').size).to eq(1)
     end
   end
 
@@ -52,11 +52,11 @@ RSpec.describe 'building more than once in the same process' do
     end
 
     it 'uses the config of the second site' do
-      expect(@second.html('index.html').at('img')['class']).to eq('second')
+      expect(@second.html('index.html').at('span[role="img"]')['class']).to eq('second')
     end
 
     it 'still builds the first site with its own config' do
-      expect(@first.html('index.html').at('img')['class']).to eq('first')
+      expect(@first.html('index.html').at('span[role="img"]')['class']).to eq('first')
     end
   end
 end

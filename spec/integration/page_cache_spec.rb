@@ -47,7 +47,7 @@ RSpec.describe 'caching processed pages between builds' do
 
     expect(runs).to eq(0)
     expect(@built.output('index.html')).to eq(first)
-    expect(@built.html('index.html').css('img.emoji').size).to eq(1)
+    expect(@built.html('index.html').css('span.emoji').size).to eq(1)
   end
 
   it 'processes a page again once its content changes' do
@@ -57,7 +57,7 @@ RSpec.describe 'caching processed pages between builds' do
     runs = emoji_runs { @built.site.process }
 
     expect(runs).to eq(1)
-    expect(@built.html('index.html').css('img.emoji').size).to eq(2)
+    expect(@built.html('index.html').css('span.emoji').size).to eq(2)
   end
 
   it 'processes pages again when the layout changes their output' do
@@ -68,7 +68,7 @@ RSpec.describe 'caching processed pages between builds' do
     runs = emoji_runs { @built.site.process }
 
     expect(runs).to eq(1)
-    expect(@built.html('index.html').css('img.emoji').size).to eq(2)
+    expect(@built.html('index.html').css('span.emoji').size).to eq(2)
   end
 
   it 'restores table attribute list definitions from a cached markdown stage' do
