@@ -5,14 +5,14 @@ require 'nokogiri'
 RSpec.describe Jekyll::Spaceship::Artwork::Templates do
   let(:settings) { Jekyll::Spaceship::ArtworkProcessor.prepare_config(Jekyll::Spaceship::ArtworkProcessor.config) }
 
-  def variables(name, title, **data)
+  def variables(name, title, look = {}, **data)
     spec = settings['artworks'][name]
-    described_class.variables(title, spec, settings, site: { 'title' => 'My <blog>', 'description' => 'Notes' },
-                                                     date: Time.utc(2024, 3, 9), author: 'Ann', tags: ['a&b'], **data)
+    described_class.variables(title, spec, look, site: { 'title' => 'My <blog>', 'description' => 'Notes' },
+                                                 date: Time.utc(2024, 3, 9), author: 'Ann', tags: ['a&b'], **data)
   end
 
-  def render(name, title)
-    svg = described_class.render(described_class.builtin(name), variables(name, title))
+  def render(name, title, style = 'aurora')
+    svg = described_class.render(described_class.builtin(name, style), variables(name, title))
     Nokogiri::XML(svg) { |config| config.strict }
   end
 
@@ -26,7 +26,7 @@ RSpec.describe Jekyll::Spaceship::Artwork::Templates do
       doc = render('card', 'Hello <World> & "friends"')
       expect(doc.root.name).to eq('svg')
       expect(size(doc)).to eq(['1200', '630', '0 0 1200 630'])
-      text = doc.css('text').map(&:text).join("\n")
+      text = doc.css('text').map { |node| node.text.split.join(' ') }.join("\n")
       expect(text).to include('Hello <World> & "friends"', 'My <blog>', 'Mar 9, 2024')
     end
 
@@ -40,8 +40,8 @@ RSpec.describe Jekyll::Spaceship::Artwork::Templates do
     it 'leaves out the site name and date unless shown' do
       spec = settings['artworks']['card'].merge('show' => [])
       svg = described_class.render(described_class.builtin('card'),
-                                   described_class.variables('Hi', spec, settings, site: { 'title' => 'My blog' },
-                                                                                   date: Time.utc(2024, 3, 9)))
+                                   described_class.variables('Hi', spec, {}, site: { 'title' => 'My blog' },
+                                                                             date: Time.utc(2024, 3, 9)))
       expect(svg).not_to include('My blog', '2024')
     end
   end

@@ -1,0 +1,23 @@
+{%- if initials.size == 1 -%}{%- assign size = 170 -%}{%- else -%}{%- assign size = 150 -%}{%- endif -%}
+{%- assign s = layout.min | divided_by: 400.0 -%}
+{%- assign ox = 400 | times: s | minus: width | divided_by: -2.0 -%}
+{%- assign oy = 400 | times: s | minus: height | divided_by: -2.0 -%}
+{%- assign c1x = 300 | times: s | plus: ox -%}
+{%- assign c1y = -40 | times: s | plus: oy -%}
+{%- assign c2x = -20 | times: s | plus: ox -%}
+{%- assign c2y = 360 | times: s | plus: oy -%}
+{%- assign cy = 200 | times: s | plus: oy -%}
+{%- assign fs = size | times: s | round -%}
+{%- if color_mode == "seeded" -%}{%- assign ink = "#fff" -%}{%- else -%}{%- assign ink = on_color -%}{%- endif -%}
+<svg xmlns="http://www.w3.org/2000/svg" width="{{ width }}" height="{{ height }}" viewBox="0 0 {{ width }} {{ height }}">
+  <defs>
+    <linearGradient id="fill" x1="0" y1="0" x2="1" y2="1" gradientTransform="rotate({{ seed.angle | modulo: 90 }} 0.5 0.5)">
+      <stop offset="0" stop-color="{{ seed.color }}"/>
+      <stop offset="1" stop-color="{{ seed.color2 }}"/>
+    </linearGradient>
+  </defs>
+  <rect width="{{ width }}" height="{{ height }}" fill="url(#fill)"/>
+  <circle cx="{{ seed.shapes[0].x | times: 120 | times: s | plus: c1x }}" cy="{{ seed.shapes[0].y | times: 120 | times: s | plus: c1y }}" r="{{ 190 | times: s | round }}" fill="#fff" fill-opacity="0.12"/>
+  <circle cx="{{ seed.shapes[1].x | times: 120 | times: s | plus: c2x }}" cy="{{ seed.shapes[1].y | times: 100 | times: s | plus: c2y }}" r="{{ 130 | times: s | round }}" fill="{{ palette.background }}" fill-opacity="0.12"/>
+  <text x="{{ width | divided_by: 2.0 | round }}" y="{{ fs | times: 0.36 | plus: cy | round }}" text-anchor="middle" font-family="{{ font_family }}" font-size="{{ fs }}" font-weight="700" letter-spacing="{{ -4 | times: s | round }}" fill="{{ ink }}"{% if rtl %} direction="rtl"{% endif %}>{{ initials }}</text>
+</svg>

@@ -1,0 +1,15 @@
+{%- assign big = width | at_least: height -%}
+{%- assign a = width | times: 0.42 | round -%}
+{%- assign b = width | times: 0.7 | round -%}
+{%- assign c = width | times: 0.2 | round -%}
+<svg xmlns="http://www.w3.org/2000/svg" width="{{ width }}" height="{{ height }}" viewBox="0 0 {{ width }} {{ height }}" preserveAspectRatio="xMidYMid slice">
+  <rect width="{{ width }}" height="{{ height }}" fill="{{ surface }}"/>
+  {%- if image %}
+  <image width="{{ width }}" height="{{ height }}" preserveAspectRatio="xMidYMid slice" href="{{ image.href }}"/>
+  <rect width="{{ width }}" height="{{ height }}" fill="{{ surface }}" fill-opacity="{{ image.opacity }}"/>
+  {%- endif %}
+  <polygon points="{{ a }},0 {{ width }},0 {{ width }},{{ height }} {{ c }},{{ height }}" fill="{{ surface2 }}"/>
+  <polygon points="{{ b }},0 {{ width }},0 {{ width }},{{ height | times: 0.55 | round }}" fill="{{ seed.color2 }}" fill-opacity="0.55"/>
+  <circle cx="{{ seed.shapes[0].x | times: width | round }}" cy="{{ seed.shapes[0].y | times: height | round }}" r="{{ seed.shapes[0].r | times: big | times: 0.5 | round }}" fill="none" stroke="{{ text_color }}" stroke-opacity="0.14" stroke-width="{{ big | divided_by: 40 }}"/>
+  <circle cx="{{ seed.shapes[1].x | times: width | round }}" cy="{{ seed.shapes[1].y | times: height | round }}" r="{{ seed.shapes[1].r | times: big | times: 0.3 | round }}" fill="{{ seed.color3 }}" fill-opacity="0.45"/>
+</svg>

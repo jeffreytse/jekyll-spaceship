@@ -61,7 +61,7 @@ RSpec.describe Jekyll::Spaceship::ArtworkProcessor do
       build('_posts/2024-01-01-a.md' => post('Hello'))
       art = artwork('a')
       expect(art.keys).to eq(%w[card background thumbnail])
-      expect(art['card']).to include('width' => 1200, 'height' => 630, 'alt' => 'Hello', 'type' => 'image/svg+xml')
+      expect(art['card']).to include('width' => 1200, 'height' => 630, 'alt' => 'Hello – My blog', 'type' => 'image/svg+xml')
       expect(art['card']['url']).to match(%r{\A/assets/artwork/card/\h{16}\.svg\z})
       expect(art['background']).to include('width' => 1920, 'height' => 1080)
       expect(art['thumbnail']).to include('width' => 400, 'height' => 400)
@@ -95,7 +95,7 @@ RSpec.describe Jekyll::Spaceship::ArtworkProcessor do
 
     it 'keeps a file of the page\'s own' do
       build('_posts/2024-01-01-a.md' => post('A', 'artwork' => '{ card: /img/mine.png }'))
-      expect(artwork('a')['card']).to eq('url' => '/img/mine.png', 'type' => 'image/png', 'alt' => 'A', 'seo' => true)
+      expect(artwork('a')['card']).to eq('url' => '/img/mine.png', 'type' => 'image/png', 'alt' => 'A – My blog', 'seo' => true)
       expect(Dir[File.join(@built.dir, '_site/assets/artwork/card/*')]).to be_empty
     end
 
@@ -185,7 +185,7 @@ RSpec.describe Jekyll::Spaceship::ArtworkProcessor do
       expect(meta('2024/01/01/a.html', 'og:image')).to eq("https://example.com#{card['url']}")
       expect(meta('2024/01/01/a.html', 'og:image:width')).to eq('1200')
       expect(meta('2024/01/01/a.html', 'og:image:height')).to eq('630')
-      expect(meta('2024/01/01/a.html', 'og:image:alt')).to eq('Hello')
+      expect(meta('2024/01/01/a.html', 'og:image:alt')).to eq('Hello – My blog')
       expect(meta('2024/01/01/a.html', 'twitter:card')).to eq('summary_large_image')
     end
 

@@ -1,0 +1,51 @@
+{%- assign u = layout.scale -%}
+{%- assign x = layout.x -%}
+{%- assign lh = layout.line_height -%}
+{%- assign top = layout.title_top -%}
+{%- assign logo_size = 34 | times: u | round -%}
+{%- assign head_y = layout.head_y -%}
+{%- assign meta_y = layout.meta_y -%}
+{%- assign rule_w = 72 | times: u | round -%}
+{%- assign rule_h = 6 | times: u | round | at_least: 2 -%}
+{%- assign rule_y = layout.title_size | times: 1.05 | plus: rule_h | times: -1 | plus: top | round -%}
+{%- if rtl -%}
+  {%- assign rule_x = x | minus: rule_w -%}
+  {%- assign logo_x = x | minus: logo_size -%}
+  {%- assign site_logo_x = 48 | times: u | round | times: -1 | plus: x -%}
+{%- else -%}
+  {%- assign rule_x = x -%}
+  {%- assign logo_x = x -%}
+  {%- assign site_logo_x = 48 | times: u | round | plus: x -%}
+{%- endif -%}
+<svg xmlns="http://www.w3.org/2000/svg" width="{{ width }}" height="{{ height }}" viewBox="0 0 {{ width }} {{ height }}">
+  <rect width="{{ width }}" height="{{ height }}" fill="{{ surface }}"/>
+  {%- if image %}
+  <image width="{{ width }}" height="{{ height }}" preserveAspectRatio="xMidYMid slice" href="{{ image.href }}"/>
+  <rect width="{{ width }}" height="{{ height }}" fill="{{ surface }}" fill-opacity="{{ image.opacity }}"/>
+  {%- endif %}
+  <g font-family="{{ font_family }}" fill="{{ text_color }}">
+    {%- if show.site and logo %}
+    <image x="{{ logo_x }}" y="{{ layout.top }}" width="{{ logo_size }}" height="{{ logo_size }}" preserveAspectRatio="xMidYMid meet" href="{{ logo.href }}"/>
+    {%- if site.title %}
+    <text x="{{ site_logo_x }}" y="{{ head_y }}" font-size="{{ 26 | times: u | round }}" font-weight="600" letter-spacing="{{ 2 | times: u | round }}" fill="{{ muted_color }}"{% if rtl %} text-anchor="end"{% endif %}>{{ site.title }}</text>
+    {%- endif %}
+    {%- elsif show.site and site.title %}
+    <text x="{{ x }}" y="{{ head_y }}" font-size="{{ 26 | times: u | round }}" font-weight="600" letter-spacing="{{ 2 | times: u | round }}" fill="{{ muted_color }}"{% if rtl %} text-anchor="end"{% endif %}>{{ site.title }}</text>
+    {%- endif %}
+    <rect x="{{ rule_x }}" y="{{ rule_y }}" width="{{ rule_w }}" height="{{ rule_h }}" fill="{{ mark_color }}"/>
+    <text font-size="{{ layout.title_size }}" font-weight="800" letter-spacing="{{ -2 | times: u | round }}"{% if rtl %} direction="rtl"{% endif %}>
+      {%- for line in title_lines %}
+      <tspan x="{{ x }}" y="{{ forloop.index0 | times: lh | plus: top }}"{% if line.fit_width %} textLength="{{ line.fit_width }}" lengthAdjust="spacingAndGlyphs"{% endif %}>{{ line.text }}</tspan>
+      {%- endfor %}
+    </text>
+    {%- assign sep = "" -%}
+    {%- capture meta -%}
+      {%- if show.date and date_text -%}{{ date_text }}{%- assign sep = " · " -%}{%- endif -%}
+      {%- if show.author and author -%}{{ sep }}{{ author }}{%- assign sep = " · " -%}{%- endif -%}
+      {%- if show.tags and tags.size > 0 -%}{{ sep }}{%- for tag in tags limit: 3 -%}{%- unless forloop.first -%}{{ " " }}{%- endunless -%}#{{ tag }}{%- endfor -%}{%- endif -%}
+    {%- endcapture -%}
+    {%- if meta != "" %}
+    <text x="{{ x }}" y="{{ meta_y }}" font-size="{{ 26 | times: u | round }}" fill="{{ muted_color }}"{% if rtl %} text-anchor="end"{% endif %}>{{ meta }}</text>
+    {%- endif %}
+  </g>
+</svg>

@@ -22,7 +22,7 @@ module Jekyll::Spaceship
             next
           end
           pieces(token, units).each do |piece|
-            if !line.empty? && width(line.join.rstrip + piece) > units
+            if !line.empty? && width(line.join + piece) > units
               lines << line.join.rstrip
               line = []
             end
@@ -70,6 +70,21 @@ module Jekyll::Spaceship
         token.each_grapheme_cluster.each_with_object(['']) do |char, pieces|
           pieces << '' if width(pieces.last + char) > units
           pieces[-1] += char
+        end
+      end
+
+      # The estimated width of a text in ems, in a bold sans-serif font:
+      # narrow, upper case and wide characters told apart
+      def self.ems(text)
+        text.to_s.each_grapheme_cluster.sum do |char|
+          case char
+          when WIDE then 1.05
+          when /[ilj.,:;'!|ftrI\s]/ then 0.32
+          when /[MWmw@%]/ then 0.88
+          when /[[:upper:]]/ then 0.7
+          when /[[:digit:]]/ then 0.6
+          else 0.56
+          end
         end
       end
 

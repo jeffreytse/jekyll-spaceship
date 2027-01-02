@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="{{ width }}" height="{{ height }}" viewBox="0 0 {{ width }} {{ height }}" preserveAspectRatio="xMidYMid slice">
+  <rect width="{{ width }}" height="{{ height }}" fill="{{ tint }}"/>
+  {%- if image %}
+  <image width="{{ width }}" height="{{ height }}" preserveAspectRatio="xMidYMid slice" href="{{ image.href }}"/>
+  <rect width="{{ width }}" height="{{ height }}" fill="{{ tint }}" fill-opacity="{{ image.opacity }}"/>
+  {%- endif %}
+</svg>

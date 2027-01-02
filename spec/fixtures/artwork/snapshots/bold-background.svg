@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+  <rect width="1920" height="1080" fill="#478415"/>
+  <polygon points="806,0 1920,0 1920,1080 384,1080" fill="#366510"/>
+  <polygon points="1344,0 1920,0 1920,594" fill="#2adf33" fill-opacity="0.55"/>
+  <circle cx="912" cy="923" r="473" fill="none" stroke="#ffffff" stroke-opacity="0.14" stroke-width="48"/>
+  <circle cx="1438" cy="737" r="156" fill="#dbe265" fill-opacity="0.45"/>
+</svg>

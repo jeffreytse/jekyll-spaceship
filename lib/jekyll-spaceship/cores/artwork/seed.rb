@@ -5,7 +5,9 @@ require 'digest'
 module Jekyll::Spaceship
   module Artwork
     # Colours, an angle and shapes drawn from a digest of the title: each
-    # page gets its own look, the same in every build.
+    # page gets its own look, the same in every build. Given a colour
+    # (from_hex), the colours are drawn from it instead, and the angle and
+    # shapes still from the title.
     module Seed
       def self.for(text)
         bytes = Digest::SHA256.digest(text.to_s).bytes
@@ -19,11 +21,32 @@ module Jekyll::Spaceship
           'color2' => hex(hue + shift, 0.74, 0.52),
           'color3' => hex(hue - shift, 0.68, 0.64),
           'dark' => hex(hue, 0.48, 0.14),
-          'shapes' => Array.new(3) do |i|
-            x, y, r = bytes[5 + (i * 3), 3]
-            { 'x' => (x / 255.0).round(3), 'y' => (y / 255.0).round(3), 'r' => (0.2 + (r / 255.0 * 0.4)).round(3) }
-          end
+          'shapes' => shapes(bytes)
         }
+      end
+
+      # The colours of a '#rgb' or '#rrggbb' colour, which is `color` as it
+      # is: its neighbours keep its saturation and lightness
+      def self.from_hex(color, text)
+        bytes = Digest::SHA256.digest(text.to_s).bytes
+        color = Color.normalize(color)
+        hue, sat, light = Color.hsl(color)
+        {
+          'hue' => hue,
+          'angle' => ((bytes[3] << 8) | bytes[4]) % 360,
+          'color' => color,
+          'color2' => Color.from_hsl(hue + 18, sat, light - 0.08),
+          'color3' => Color.from_hsl(hue - 18, sat, light + 0.08),
+          'dark' => Color.from_hsl(hue, [sat, 0.48].min, 0.14),
+          'shapes' => shapes(bytes)
+        }
+      end
+
+      def self.shapes(bytes)
+        Array.new(3) do |i|
+          x, y, r = bytes[5 + (i * 3), 3]
+          { 'x' => (x / 255.0).round(3), 'y' => (y / 255.0).round(3), 'r' => (0.2 + (r / 255.0 * 0.4)).round(3) }
+        end
       end
 
       # #rrggbb of a colour given as hue (degrees), saturation and lightness

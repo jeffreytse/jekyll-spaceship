@@ -1,0 +1,10 @@
+{%- if initials.size == 1 -%}{%- assign size = 200 -%}{%- else -%}{%- assign size = 165 -%}{%- endif -%}
+{%- assign s = layout.min | divided_by: 400.0 -%}
+{%- assign cx = width | divided_by: 2.0 -%}
+{%- assign cy = height | divided_by: 2.0 -%}
+{%- assign fs = size | times: s | round -%}
+<svg xmlns="http://www.w3.org/2000/svg" width="{{ width }}" height="{{ height }}" viewBox="0 0 {{ width }} {{ height }}">
+  <rect width="{{ width }}" height="{{ height }}" fill="{{ surface }}"/>
+  <polygon points="{{ width | times: 0.55 | round }},0 {{ width }},0 {{ width }},{{ height }} {{ width | times: 0.2 | round }},{{ height }}" fill="{{ surface2 }}"/>
+  <text x="{{ cx | round }}" y="{{ fs | times: 0.36 | plus: cy | round }}" text-anchor="middle" font-family="{{ font_family }}" font-size="{{ fs }}" font-weight="900" letter-spacing="{{ -6 | times: s | round }}" fill="{{ text_color }}"{% if rtl %} direction="rtl"{% endif %}>{{ initials }}</text>
+</svg>

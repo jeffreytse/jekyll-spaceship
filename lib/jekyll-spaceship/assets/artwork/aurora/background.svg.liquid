@@ -23,6 +23,10 @@
     </pattern>
   </defs>
   <rect width="{{ width }}" height="{{ height }}" fill="url(#base)"/>
+  {%- if image %}
+  <image width="{{ width }}" height="{{ height }}" preserveAspectRatio="xMidYMid slice" href="{{ image.href }}"/>
+  <rect width="{{ width }}" height="{{ height }}" fill="{{ surface }}" fill-opacity="{{ image.opacity }}"/>
+  {%- endif %}
   {%- for shape in seed.shapes %}
   <circle cx="{{ shape.x | times: width | round }}" cy="{{ shape.y | times: height | round }}" r="{{ shape.r | times: width | round }}" fill="url(#blob{{ forloop.index }})"/>
   {%- endfor %}

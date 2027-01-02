@@ -15,6 +15,11 @@ module Jekyll::Spaceship
     BUILTIN = %w[card background thumbnail].freeze
     SVG = 'image/svg+xml'
     PNG = 'image/png'
+    JPEG = 'image/jpeg'
+    WEBP = 'image/webp'
+    # the types of the formats, and the files' extensions
+    FORMAT_TYPES = { 'svg' => SVG, 'png' => PNG, 'jpeg' => JPEG, 'webp' => WEBP }.freeze
+    EXTENSIONS = { SVG => 'svg', PNG => 'png', JPEG => 'jpg', WEBP => 'webp' }.freeze
 
     # The artwork-processor in the processors list, or nil
     def self.processor
@@ -45,7 +50,13 @@ module Jekyll::Spaceship
   end
 end
 
+require_relative 'artwork/color'
 require_relative 'artwork/seed'
+require_relative 'artwork/data_uri'
+require_relative 'artwork/locale'
+require_relative 'artwork/fonts'
+require_relative 'artwork/styles'
+require_relative 'artwork/look'
 require_relative 'artwork/wrap'
 require_relative 'artwork/templates'
 require_relative 'artwork/renderer'
