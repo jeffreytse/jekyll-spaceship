@@ -148,6 +148,7 @@ valued**. I would appreciate your support! _Thank you!_
 - 🛰️ [Sitemap](#24-sitemap) and `robots.txt` without unpublished or duplicate pages; replaces jekyll-sitemap.
 - 📡 [Feeds](#25-feed) that read well in any feed reader, with a feed per tag or category; replaces jekyll-feed.
 - 🔍 [SEO](#26-seo) tags, even for themes without `{% seo %}`; replaces jekyll-seo-tag.
+- 🎨 [Artwork](#27-artwork): social cards, backgrounds and thumbnails made for each post.
 - ⚡ [Build cache and parallel processing](#%EF%B8%8F-configuration) for large sites.
 
 <!-- #endregion features -->
@@ -246,6 +247,11 @@ valued**. I would appreciate your support! _Thank you!_
     - [26.2 Config and Front Matter](#config-and-front-matter)
     - [26.3 Filling the Head](#filling-the-head)
     - [26.4 Migrating from jekyll-seo-tag](#migrating-from-jekyll-seo-tag)
+  - [27. Artwork](#27-artwork)
+    - [27.1 Artwork Options](#artwork-options)
+    - [27.2 Front Matter](#front-matter)
+    - [27.3 Custom Artworks](#custom-artworks)
+    - [27.4 Converting to PNG](#converting-to-png)
 - [Credits](#-credits)
 - [Contributing](#-contributing)
 - [License](#-license)
@@ -4709,6 +4715,186 @@ Spaceship differs from jekyll-seo-tag here, each a fix:
   themes without `{% seo %}`.
 
 <!-- #endregion seo -->
+
+### 27. Artwork
+<!-- #region artwork -->
+
+The artwork processor makes images for the pages of the site from templates:
+a social card for link previews, a background and a thumbnail, and any image
+of your own. Posts without an image get a card that sites such as X,
+LinkedIn and Mastodon show when the post is shared, and themes get a picture
+for headers and post lists. It is not enabled by default: add `artwork` to
+the processors you use.
+
+```yml
+jekyll-spaceship:
+  processors:
+    - defaults
+    - artwork
+```
+
+Each post then gets three artworks, each drawn from the post's title, with
+colours of its own:
+
+| Artwork | Size | Format | |
+|:--- |:--- |:--- |:--- |
+| `card` | 1200×630 | PNG | The title, the site's title and the date. It is the page's `og:image` and `twitter:image` when it has no image of its own, with the [SEO processor](#26-seo). Posts with an image (`image:` or an image in the content) get none. |
+| `background` | 1920×1080 | SVG | A gradient and shapes, without text, for a header or a page background. |
+| `thumbnail` | 400×400 | SVG | The title's initials, for post lists and archives. |
+
+A layout reads them as `page.artwork.<name>`, with `url`, `width`,
+`height`, `alt` (the title) and `type`:
+
+```liquid
+{% if page.artwork.background %}
+  <header style="background-image: url('{{ page.artwork.background.url | relative_url }}')">
+{% endif %}
+
+{% for post in site.posts %}
+  <img src="{{ post.artwork.thumbnail.url | relative_url }}" alt="" width="80" height="80">
+{% endfor %}
+```
+
+The files are written to `assets/artwork/<name>/`, named after their
+content, so a page whose title, date or template changes gets a new file,
+and pages with the same artwork share one. `page.image` is never set.
+
+#### Artwork options
+
+```yml
+jekyll-spaceship:
+  artwork:
+    output_dir: assets/artwork  # where the files are written
+    command: null               # the PNG converter; null: resvg, rsvg-convert or magick
+    timeout: 30                 # seconds the converter may take for an image
+    collections: [posts]        # the collections whose pages get artworks
+    palette:
+      background: '#0f172a'
+      foreground: '#f8fafc'
+      accent: '#38bdf8'
+    artworks:
+      card:
+        width: 1200
+        height: 630
+        format: png
+        seo: true               # the og:image of pages without an image
+        skip_if_image: true     # none for pages with an image
+        show: [site, date]      # site, date, author and tags
+      background: { width: 1920, height: 1080, format: svg }
+      thumbnail: { width: 400, height: 400, format: svg }
+```
+
+| Option | Default | |
+|:--- |:--- |:--- |
+| `output_dir` | `assets/artwork` | Where the files are written in the site, each artwork in a folder of its own. |
+| `command` | `null` | The converter making PNG files: a command (`rsvg-convert`), or a list with `{input}` (the SVG file), `{output}` (the PNG file), `{width}` and `{height}` where they go (`[resvg, '{input}', '{output}', --width, '{width}']`). `null`: the first of `resvg`, `rsvg-convert` and `magick` found on `PATH`. |
+| `timeout` | `30` | Seconds the converter may take for an image before it is stopped. |
+| `collections` | `[posts]` | The collections whose pages get artworks (`[posts, docs]`). An artwork's own `collections` replaces it. |
+| `palette` | | The colours of the card and the background: `background`, `foreground` (text) and `accent`. Each page adds colours drawn from its title. |
+| `font_family` | system fonts | The fonts of the text, with CJK and emoji fallbacks. |
+| `artworks` | `card`, `background`, `thumbnail` | The artworks, by name. `false` turns one off (`background: false`). |
+
+Each artwork has these settings:
+
+| Setting | Default | |
+|:--- |:--- |:--- |
+| `template` | the built-in one | An SVG template of the site, with Liquid (below). Needed by an artwork of your own. |
+| `width`, `height` | `1200`, `630` | The size of the image, in pixels. |
+| `format` | `svg` | `png` or `svg`. PNG needs a converter; without one, the artwork is written as SVG. |
+| `seo` | `false` | Makes the artwork the `og:image` of pages without an image (PNG only: link previews don't show SVG). |
+| `skip_if_image` | `false` | Leaves out pages with an `image:` or an image in their content. |
+| `show` | `[]` | What the card shows besides the title: `site`, `date`, `author` and `tags`. |
+| `collections` | `collections` | The collections whose pages get this artwork. |
+| `wrap`, `max_lines` | `24`, `3` | The title's lines: at most `wrap` characters each (CJK characters and emoji count two), at most `max_lines`, the last ending with `…`. |
+
+An unknown format, a bad size or an artwork that isn't a mapping is named in
+a warning (`artworks.card.width`), and the default is used.
+
+#### Front matter
+
+```yml
+artwork: false                 # no artwork for this page
+```
+
+```yml
+artwork:
+  background: false            # no background for this page
+  card: /images/my-card.png    # this page's own card, used as it is
+```
+
+A file of the page's own is used as it is, and, for an artwork with `seo`,
+as the page's `og:image` when it has no image.
+
+#### Custom artworks
+
+An artwork of your own is an SVG file of the site rendered with Liquid, such
+as `_artwork/hero.svg`:
+
+```yml
+jekyll-spaceship:
+  artwork:
+    artworks:
+      hero:
+        template: _artwork/hero.svg
+        width: 1600
+        height: 500
+        format: png
+        collections: [posts, docs]
+```
+
+```liquid
+<svg xmlns="http://www.w3.org/2000/svg" width="{{ width }}" height="{{ height }}">
+  <rect width="100%" height="100%" fill="{{ seed.color }}"/>
+  <text x="60" y="260" font-size="64" fill="{{ palette.foreground }}">
+    {% for line in lines %}<tspan x="60" dy="{% if forloop.first %}0{% else %}76{% endif %}">{{ line }}</tspan>{% endfor %}
+  </text>
+  <text x="60" y="440" font-size="28" fill="{{ palette.foreground }}">{{ date | date: "%B %-d, %Y" }}</text>
+</svg>
+```
+
+A template gets these variables, with their text already XML-escaped:
+
+| Variable | |
+|:--- |:--- |
+| `title`, `lines`, `initials` | The page's title, the title in lines (`wrap`, `max_lines`), and its initials. |
+| `site.title`, `site.description` | The site's. |
+| `date`, `author`, `tags` | The page's. |
+| `width`, `height` | The artwork's size. |
+| `palette.background`, `palette.foreground`, `palette.accent`, `font_family` | The settings. |
+| `seed.color`, `seed.color2`, `seed.color3`, `seed.dark`, `seed.hue`, `seed.angle` | Colours (`#rrggbb`) and angles drawn from the title: the same title always gets the same. |
+| `seed.shapes` | Three shapes, each with `x`, `y` (from 0 to 1) and `r` (from 0.2 to 0.6), to place things. |
+| `show.site`, `show.date`, ... | The items of `show`. |
+
+Liquid's filters and Jekyll's work in templates. The built-in templates are
+in the gem's `lib/jekyll-spaceship/assets/artwork/` folder, to start from.
+
+#### Converting to PNG
+
+Link previews need PNG or JPEG. The processor converts SVG with a converter
+found on `PATH`: [resvg](https://github.com/linebender/resvg),
+`rsvg-convert` (librsvg) or `magick` (ImageMagick), run without a shell. A
+converted image is kept in Jekyll's cache folder (`.jekyll-cache`), so
+pages that didn't change are not converted again. Without a converter, the
+build says so once, PNG artworks are written as SVG and the card is not used
+as the `og:image`.
+
+| System | Install |
+|:--- |:--- |
+| macOS | `brew install librsvg` or `brew install resvg` |
+| Debian, Ubuntu | `sudo apt-get install librsvg2-bin` |
+| Windows | `winget install ImageMagick.ImageMagick` |
+
+On GitHub Actions, install it before the build:
+
+```yml
+- run: sudo apt-get install -y librsvg2-bin fonts-noto-cjk
+```
+
+The text is drawn with the fonts of the machine that builds the site:
+install fonts for the scripts of your titles (`fonts-noto-cjk` for Chinese,
+Japanese and Korean), or name yours in `font_family`.
+
+<!-- #endregion artwork -->
 
 <!-- #endregion usage -->
 

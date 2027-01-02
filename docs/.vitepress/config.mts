@@ -292,6 +292,7 @@ export default defineConfig({
           { text: 'Media', link: '/processors/media' },
           { text: 'Image Sizes and Lazy Loading', link: '/processors/image' },
           { text: 'Figure Captions', link: '/processors/figure' },
+          { text: 'Artwork', link: '/processors/artwork' },
           { text: 'Maps and 3D Models', link: '/processors/geo' },
         ],
       },
