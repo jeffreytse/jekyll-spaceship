@@ -451,7 +451,7 @@ RSpec.describe Jekyll::Spaceship::ArtworkProcessor do
       allow(Jekyll::Spaceship::LocalDiagram).to receive(:capture) do |*command, stdin_data:, timeout:|
         lock.synchronize { most = [most, running += 1].max }
         sleep 0.03
-        File.binwrite(command.last, png_bytes(command[-2].length, 2))
+        File.binwrite(command.last, png_bytes(File.size(command[-2]), 2))
         lock.synchronize { running -= 1; calls += 1 }
         ['', '', instance_double(Process::Status, success?: true)]
       end
