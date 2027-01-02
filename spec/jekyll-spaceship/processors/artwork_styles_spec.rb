@@ -536,6 +536,7 @@ RSpec.describe Jekyll::Spaceship::ArtworkProcessor do
     end
 
     it 'keeps images it can\'t cache, with one warning' do
+      skip 'the disk cache needs Jekyll 4' unless defined?(Jekyll::Cache)
       stub_png
       locate('rsvg-convert' => '/bin/rsvg-convert')
       allow(File).to receive(:binwrite).and_call_original
