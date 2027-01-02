@@ -183,6 +183,35 @@ RSpec.describe 'SEO (seo-processor)' do
       expect(meta('a.html', 'twitter:site')).to eq('@site')
     end
 
+    describe 'from artwork' do
+      def art(type, seo: true)
+        "{ card: { url: /card.#{type.split('/').last}, type: #{type}, width: 1200, height: 630, alt: Card, seo: #{seo} } }"
+      end
+
+      it 'falls back last to an artwork for SEO, with its size and alt' do
+        build('a.md' => page('title' => 'A', 'artwork' => art('image/png')))
+        expect(meta('a.html', 'og:image')).to eq('https://example.com/card.png')
+        expect([meta('a.html', 'og:image:width'), meta('a.html', 'og:image:height'), meta('a.html', 'og:image:alt')])
+          .to eq(%w[1200 630 Card])
+        expect(meta('a.html', 'twitter:image')).to eq('https://example.com/card.png')
+        expect(meta('a.html', 'twitter:card')).to eq('summary_large_image')
+      end
+
+      it 'comes after the front matter and content images' do
+        build('a.md' => page({ 'title' => 'A', 'artwork' => art('image/png') }, "![y](/y.png)\n"),
+              'b.md' => page('title' => 'B', 'image' => '/b.png', 'artwork' => art('image/png')))
+        expect(meta('a.html', 'og:image')).to eq('https://example.com/y.png')
+        expect(meta('b.html', 'og:image')).to eq('https://example.com/b.png')
+      end
+
+      it 'is never an SVG, nor an artwork not for SEO' do
+        build('a.md' => page('title' => 'A', 'artwork' => art('image/svg+xml')),
+              'b.md' => page('title' => 'B', 'artwork' => art('image/png', seo: false)))
+        expect(meta('a.html', 'og:image')).to be_nil
+        expect(meta('b.html', 'og:image')).to be_nil
+      end
+    end
+
     it 'is an ImageObject with its details' do
       build('a.md' => page('title' => 'A', 'image' => '{ path: /a.png, width: 10, alt: Alt }'))
       expect(json_ld('a.html')['image']).to eq('url' => 'https://example.com/a.png', 'width' => 10, 'alt' => 'Alt',

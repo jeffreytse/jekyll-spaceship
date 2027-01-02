@@ -207,8 +207,29 @@ module Jekyll::Spaceship
             url = src && content_url(src)
             hash = { 'path' => src } if src
           end
+          # last, the page's artwork for link previews (artwork-processor)
+          if url.nil? && (artwork = artwork_image)
+            hash = artwork
+            url = image_url(artwork['path'])
+          end
           url ? hash.merge('path' => @text.uri_escape_text(url)) : nil
         end
+      end
+
+      # Types link previews show: not SVG
+      PREVIEW_TYPES = %w[image/png image/jpeg image/webp image/gif].freeze
+
+      # { 'path', 'width', 'height', 'alt' } of the first artwork of the
+      # page made for SEO, in a type link previews show, or nil
+      def artwork_image
+        artwork = @page['artwork']
+        return unless artwork.is_a?(Hash)
+
+        image = artwork.values.find do |value|
+          value.is_a?(Hash) && value['seo'] == true && PREVIEW_TYPES.include?(value['type']) && value['url'].is_a?(String)
+        end
+        image && { 'path' => image['url'], 'width' => image['width'], 'height' => image['height'],
+                   'alt' => image['alt'] }.compact
       end
 
       def date_published

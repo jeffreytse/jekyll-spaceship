@@ -1,0 +1,49 @@
+{%- assign n = lines | size -%}
+{%- assign shift = n | times: 39 -%}
+{%- assign top = 386 | minus: shift -%}
+<svg xmlns="http://www.w3.org/2000/svg" width="{{ width }}" height="{{ height }}" viewBox="0 0 1200 630">
+  <defs>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="{{ seed.color }}"/>
+      <stop offset="1" stop-color="{{ seed.color2 }}"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="{{ seed.color }}" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="{{ seed.color }}" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow2" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="{{ seed.color3 }}" stop-opacity="0.4"/>
+      <stop offset="1" stop-color="{{ seed.color3 }}" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="630" fill="{{ palette.background }}"/>
+  <circle cx="{{ seed.shapes[0].x | times: 160 | plus: 1000 }}" cy="{{ seed.shapes[0].y | times: 180 | plus: 20 }}" r="440" fill="url(#glow)"/>
+  <circle cx="{{ seed.shapes[1].x | times: 240 | plus: 760 }}" cy="{{ seed.shapes[1].y | times: 120 | plus: 560 }}" r="320" fill="url(#glow2)"/>
+  <g fill="none" stroke="{{ palette.foreground }}" stroke-opacity="0.08" stroke-width="2">
+    <circle cx="1090" cy="120" r="150"/>
+    <circle cx="1090" cy="120" r="230"/>
+    <circle cx="1090" cy="120" r="310"/>
+  </g>
+  <rect x="0" y="620" width="1200" height="10" fill="url(#accent)"/>
+  <g font-family="{{ font_family }}" fill="{{ palette.foreground }}">
+    {%- if show.site and site.title %}
+    <rect x="80" y="74" width="28" height="28" rx="8" fill="url(#accent)"/>
+    <text x="124" y="99" font-size="30" font-weight="600" fill-opacity="0.92">{{ site.title }}</text>
+    {%- endif %}
+    <text font-size="64" font-weight="700" letter-spacing="-1">
+      {%- for line in lines %}
+      <tspan x="80" y="{{ forloop.index0 | times: 78 | plus: top }}">{{ line }}</tspan>
+      {%- endfor %}
+    </text>
+    {%- capture meta -%}
+      {%- if show.date and date -%}{{ date | date: "%b %-d, %Y" }}{%- endif -%}
+      {%- if show.author and author -%}{%- if show.date and date %} · {% endif -%}{{ author }}{%- endif -%}
+    {%- endcapture -%}
+    {%- if meta != "" %}
+    <text x="80" y="560" font-size="28" fill-opacity="0.62">{{ meta }}</text>
+    {%- endif %}
+    {%- if show.tags and tags.size > 0 %}
+    <text x="1120" y="560" font-size="26" text-anchor="end" fill="{{ palette.accent }}">{% for tag in tags limit: 3 %}#{{ tag }}{% unless forloop.last %}  {% endunless %}{% endfor %}</text>
+    {%- endif %}
+  </g>
+</svg>
