@@ -4922,7 +4922,7 @@ Each artwork has these settings:
 | `image_background` | `false` | Draws the page's own `image:`, a file of the site, behind the artwork, under a veil of the style's colour that keeps the text readable. An artwork with `skip_if_image` has none to draw. |
 | `show` | `[]` | What the card shows besides the title: `site`, `date`, `author` and `tags`. |
 | `collections` | `collections` | The collections whose pages get this artwork. |
-| `alt` | title – site title | The image's alt text, also its `og:image:alt`: a Liquid template such as `'{{ title }} by {{ author }}'`, given `title`, `site`, `page`, `date_text`, `author`, `collection` and `description`. |
+| `alt` | title – site title | The image's alt text, also its `og:image:alt`: a Liquid template (below), given `title`, `site`, `page`, `date_text`, `author`, `collection` and `description`. |
 | `max_bytes` | `300000` for the card | A warning, once, when a file of the artwork is larger (the largest is named): link previews skip large images. `format: jpeg` or a simpler style makes smaller ones. `null`: no limit. |
 | `wrap`, `max_lines` | the size's, `3` | The title's lines: at most `wrap` characters each (CJK characters and emoji count two; by default as many as fit the width), at most `max_lines`, the last ending with `…`. |
 
@@ -5005,6 +5005,7 @@ A template gets these variables, with their text already XML-escaped:
 | `on_color`, `mark_color`, `tint` | Large text reading on `seed.color`; `seed.color` seen on `surface` (3:1); `surface` tinted with `seed.color`. |
 | `logo.href`, `image.href`, `image.opacity` | The `logo` and, with `image_background`, the page's image, as data URIs, and the veil's opacity. |
 | `show.site`, `show.date`, ... | The items of `show`. |
+| `raw.title`, `raw.site.title`, ... | Every variable above, not escaped, for filters that change text; escape the result with `xml`. |
 
 Some link previews (WhatsApp, Telegram, Slack) crop a card to its centre.
 The built-in cards keep their text and logo inside a centred safe area,
@@ -5023,12 +5024,30 @@ a title line that may not fit its width comes with `fit_width` in
 {% endfor %}
 ```
 
-Liquid's filters and Jekyll's work in templates. The built-in styles are in
+Liquid's filters and Jekyll's work in templates. As the values are
+already escaped, a filter that changes text (`upcase`, `truncate`) takes
+the raw value, and `xml` (or `escape_xml`) escapes what it gives:
+
+```liquid
+<text>{{ raw.title | upcase | xml }}</text>
+```
+
+An artwork's `alt` is a template too, given plain text:
+
+```yml
+jekyll-spaceship:
+  artwork:
+    artworks:
+      card:
+        alt: '{{ title }} by {{ author }}'
+```
+
+The built-in styles are in
 the gem's `lib/jekyll-spaceship/assets/artwork/` folder, to start from.
 
 Only files of the site's source are embedded (no URLs, no `..`, no links
-leading out of it), checked to be PNG, JPEG or SVG by their content, up to
-5 MB.
+leading out of it, no hidden files or files the site's `exclude` leaves
+out), checked to be PNG, JPEG or SVG by their content, up to 5 MB.
 
 #### Converting to PNG
 

@@ -6,13 +6,17 @@ module Jekyll::Spaceship
   module Artwork
     # SVG templates rendered with Liquid: the built-in ones ship with the
     # gem, a site's own are files of the site. Every text value a template
-    # gets is XML-escaped, so a title can't break the SVG.
+    # gets is XML-escaped, so a title can't break the SVG; `raw` has them
+    # unescaped, for filters, and `xml` escapes a result.
     module Templates
       # The source of an artwork's template: its `template` file in the
       # site. Raises for a file that can't be read.
       def self.source(site, spec)
-        path = File.expand_path(spec['template'], site.source)
-        raise Errno::ENOENT, spec['template'] unless path.start_with?(File.join(site.source, '')) && File.file?(path)
+        source = File.realpath(site.source)
+        path = File.expand_path(spec['template'], source)
+        raise Errno::ENOENT, spec['template'] unless File.file?(path)
+        # no link leading out of the site
+        raise Errno::ENOENT, spec['template'] unless File.realpath(path).start_with?(File.join(source, ''))
 
         File.read(path, encoding: 'UTF-8')
       end
@@ -69,10 +73,22 @@ module Jekyll::Spaceship
 
       # The SVG of a template (source or parsed) with the variables;
       # Liquid errors are raised. site: for Jekyll's filters.
+      # The values are XML-escaped; `raw` holds them as they are, for
+      # filters (`{{ raw.title | upcase | xml }}`).
       def self.render(template, variables, site: nil)
         template = parse(template) if template.is_a?(String)
-        options = site ? { filters: [Jekyll::Filters], registers: { site: site } } : {}
-        template.render!(escape(variables), options)
+        options = site ? { filters: [Jekyll::Filters, Filters], registers: { site: site } } : { filters: [Filters] }
+        raw = variables.reject { |key, _| key == 'raw' }
+        template.render!(escape(raw).merge('raw' => raw), options)
+      end
+
+      # Liquid filters of artwork templates
+      module Filters
+        # The text XML-escaped, to put raw text in an SVG
+        def xml(input)
+          CGI.escapeHTML(input.to_s)
+        end
+        alias escape_xml xml
       end
 
       def self.escape(value)

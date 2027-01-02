@@ -31,7 +31,7 @@ module Jekyll::Spaceship
     end
 
     # The files of the build by path relative to the site destination:
-    # SVG text or PNG bytes
+    # SVG text (with references to the files it embeds) or image bytes
     def self.files
       @files ||= {}
     end
@@ -39,6 +39,7 @@ module Jekyll::Spaceship
     def self.write(site)
       files.each do |path, data|
         dest = File.join(site.dest, path)
+        data = DataUri.expand(data) if path.end_with?('.svg')
         next if File.exist?(dest) && File.binread(dest) == data.b
 
         FileUtils.mkdir_p(File.dirname(dest))
@@ -46,7 +47,10 @@ module Jekyll::Spaceship
       end
     end
 
-    Jekyll::Hooks.register(:site, :after_reset) { Artwork.files.clear }
+    Jekyll::Hooks.register(:site, :after_reset) do
+      Artwork.files.clear
+      DataUri.embeds.clear
+    end
   end
 end
 

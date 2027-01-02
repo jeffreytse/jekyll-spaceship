@@ -252,14 +252,19 @@ RSpec.describe Jekyll::Spaceship::ArtworkProcessor do
       expect(doc('list').data['artwork']).to be_nil
     end
 
-    it 'gives drafts artworks when they are built, never future or unpublished pages' do
+    it 'gives drafts, future and unpublished pages artworks when the site builds them' do
       build({ '_drafts/d.md' => post('Draft'),
               '_posts/2999-01-01-f.md' => post('Future'),
               '_posts/2024-01-01-u.md' => post('Unpublished', 'published' => 'false') },
             {}, config: { 'show_drafts' => true, 'future' => true, 'unpublished' => true })
-      expect(artwork('d')).to be_a(Hash)
-      expect(doc('f').data['artwork']).to be_nil
-      expect(doc('u').data['artwork']).to be_nil
+      %w[d f u].each { |slug| expect(artwork(slug).keys).to include('card') }
+    end
+
+    it 'leaves future and unpublished pages to the site, which leaves them out by default' do
+      build({ '_posts/2999-01-01-f.md' => post('Future'),
+              '_posts/2024-01-01-u.md' => post('Unpublished', 'published' => 'false'),
+              '_posts/2024-01-02-a.md' => post('A') })
+      expect(@built.site.posts.docs.map { |d| d.data['title'] }).to eq(['A'])
     end
 
     it 'falls back to the slug, then the file name, without a title' do
@@ -486,6 +491,157 @@ RSpec.describe Jekyll::Spaceship::ArtworkProcessor do
     it 'accepts jpg as jpeg' do
       processor = build_processor(described_class, 'artworks' => { 'card' => { 'format' => 'jpg' } })
       expect(processor.config['artworks']['card']['format']).to eq('jpeg')
+    end
+  end
+
+  describe 'review fixes' do
+    def stub_png(calls = [])
+      allow(Jekyll::Spaceship::LocalDiagram).to receive(:capture) do |*command, stdin_data:, timeout:, env: nil|
+        calls << command
+        output = command.find { |arg| arg.to_s.match?(/artwork\.(png|jpg|webp)\z/) && !File.exist?(arg) } || command.last
+        File.binwrite(output, output.end_with?('.jpg') ? "\xFF\xD8\xFF".b : png_bytes(4, 2))
+        ['', '', instance_double(Process::Status, success?: true)]
+      end
+      calls
+    end
+
+    def locate(found)
+      allow(Jekyll::Spaceship::Artwork::Renderer).to receive(:locate) { |name| found[name] }
+    end
+
+    let(:png) { { 'artworks' => { 'card' => { 'format' => 'png' } } } }
+
+    # the images of a build stay in memory for the next one (jekyll serve)
+    it 'converts again when the converter changes' do
+      calls = stub_png
+      build({ '_posts/2024-01-01-a.md' => post('A') }, png.merge('command' => ['/bin/sh', '{input}', '{output}']))
+      @built.cleanup
+      build({ '_posts/2024-01-01-a.md' => post('A') }, png.merge('command' => ['/bin/sh', '{input}', '{output}']))
+      expect(calls.size).to eq(1)
+      @built.cleanup
+      build({ '_posts/2024-01-01-a.md' => post('A') }, png.merge('command' => ['/bin/sh', '-x', '{input}', '{output}']))
+      expect(calls.size).to eq(2)
+    end
+
+    it 'makes a JPEG once magick is there, after a build that had to write PNG' do
+      stub_png
+      locate('rsvg-convert' => '/bin/rsvg-convert')
+      jpeg = { 'artworks' => { 'card' => { 'format' => 'jpeg' } } }
+      build({ '_posts/2024-01-01-a.md' => post('A') }, jpeg)
+      expect(artwork('a')['card']['type']).to eq('image/png')
+      @built.cleanup
+      locate('rsvg-convert' => '/bin/rsvg-convert', 'magick' => '/bin/magick')
+      build({ '_posts/2024-01-01-a.md' => post('A') }, jpeg)
+      expect(artwork('a')['card']['type']).to eq('image/jpeg')
+    end
+
+    it 'keeps images it can\'t cache, with one warning' do
+      stub_png
+      locate('rsvg-convert' => '/bin/rsvg-convert')
+      allow(File).to receive(:binwrite).and_call_original
+      allow(File).to receive(:binwrite).with(%r{Jekyll--Spaceship/artwork/}, anything).and_raise(Errno::EACCES, 'cache')
+      log = logged do
+        build({ '_posts/2024-01-01-a.md' => post('A'), '_posts/2024-01-02-b.md' => post('B') }, png)
+      end
+      expect(log.scan("can't keep").size).to eq(1)
+      expect(artwork('a')['card']['type']).to eq('image/png')
+      expect(File).to exist(File.join(@built.dir, '_site', artwork('a')['card']['url']))
+    end
+
+    it 'keeps data URIs out of the SVGs it holds, putting them in as files are written' do
+      logo = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2 2"/>'
+      build({ 'assets/logo.svg' => logo, 'img/a.png' => png_bytes(2, 2),
+              '_posts/2024-01-01-a.md' => post('A', 'image' => '/img/a.png') },
+            'logo' => '/assets/logo.svg',
+            'artworks' => { 'card' => { 'skip_if_image' => false }, 'background' => { 'image_background' => true } })
+      held = Jekyll::Spaceship::Artwork.files.values.join
+      expect(held).not_to include('base64')
+      expect(held).to include('spaceship-embed:')
+      expect(svg('a', 'background')).to include("data:image/png;base64,#{[png_bytes(2, 2)].pack('m0')}")
+      expect(svg('a')).to include('data:image/svg+xml;base64,')
+      expect(svg('a')).not_to include('spaceship-embed:')
+    end
+
+    it 'gives templates raw text and an xml filter' do
+      build({ '_artwork/t.svg' => '<svg>{{ raw.title | upcase | xml }}|{{ title }}|{{ raw.site.title | escape_xml }}</svg>',
+              '_posts/2024-01-01-a.md' => post('A & b') },
+            'artworks' => { 'card' => false, 'background' => false, 'thumbnail' => false,
+                            't' => { 'template' => '_artwork/t.svg' } })
+      expect(svg('a', 't')).to eq('<svg>A &amp; B|A &amp; b|My blog</svg>')
+    end
+
+    it 'reads no template through a link out of the site' do
+      Dir.mktmpdir do |outside|
+        File.write(File.join(outside, 'secret.svg'), '<svg>secret</svg>')
+        dir = Dir.mktmpdir('spaceship-site')
+        begin
+          { '_layouts/default.html' => '{{ content }}', '_posts/2024-01-01-a.md' => post('A') }.each do |path, text|
+            FileUtils.mkdir_p(File.dirname(File.join(dir, path)))
+            File.write(File.join(dir, path), text)
+          end
+          FileUtils.mkdir_p(File.join(dir, '_artwork'))
+          File.symlink(File.join(outside, 'secret.svg'), File.join(dir, '_artwork/link.svg'))
+          reset_spaceship_processors
+          options = { 'artworks' => { 'card' => { 'format' => 'svg' }, 'hero' => { 'template' => '_artwork/link.svg' } } }
+          site = new_site(dir, 'jekyll-spaceship' => { 'processors' => ['artwork-processor'],
+                                                       'artwork-processor' => options })
+          log = logged { site.process }
+          expect(log).to include('_artwork/link.svg')
+          expect(site.posts.docs.first.data['artwork']).not_to have_key('hero')
+        ensure
+          FileUtils.rm_rf(dir)
+        end
+      end
+    end
+
+    it 'embeds no file the site excludes, and no SVG that isn\'t one' do
+      build({ 'private/logo.png' => png_bytes(2, 2), 'assets/fake.svg' => '<html><svg></svg></html>',
+              '_posts/2024-01-01-a.md' => post('A') },
+            { 'logo' => '/private/logo.png' }, config: { 'exclude' => ['private'] })
+      expect(xml('a').at('image')).to be_nil
+      expect(Jekyll::Spaceship::Artwork::DataUri.read(@built.site, '/private/logo.png').last)
+        .to eq('is not a file of the site')
+      expect(Jekyll::Spaceship::Artwork::DataUri.read(@built.site, '/assets/fake.svg').last).to include('not a PNG')
+    end
+
+    it 'reads only regular font files inside the folder, and hashes them again only when they change' do
+      Dir.mktmpdir do |outside|
+        File.write(File.join(outside, 'x.ttf'), 'outside')
+        build({ 'fonts/a.ttf' => 'font', 'fonts/big.otf' => 'x', '_posts/2024-01-01-a.md' => post('A') })
+        File.symlink(File.join(outside, 'x.ttf'), File.join(@built.dir, 'fonts/link.ttf'))
+        stub_const('Jekyll::Spaceship::Artwork::Fonts::MAX_BYTES', 3)
+        fonts = Jekyll::Spaceship::Artwork::Fonts.new(@built.site, 'fonts')
+        expect(fonts.files.map { |f| File.basename(f) }).to eq(%w[big.otf])
+        expect(Digest::SHA256).to receive(:file).once.and_call_original
+        2.times { Jekyll::Spaceship::Artwork::Fonts.new(@built.site, 'fonts').digest }
+      end
+    end
+
+    it 'writes the fontconfig file in a folder of its own, never through a link' do
+      build({ 'fonts/a.ttf' => 'font', '_posts/2024-01-01-a.md' => post('A') })
+      fonts = Jekyll::Spaceship::Artwork::Fonts.new(@built.site, 'fonts')
+      file = fonts.fontconfig(nil)
+      expect(File.dirname(file)).not_to eq(Dir.tmpdir)
+      Dir.mktmpdir do |cache|
+        target = File.join(cache, 'target')
+        File.write(target, 'keep')
+        name = File.join(cache, "fonts-#{fonts.digest[0, 16]}.conf")
+        File.symlink(target, name)
+        written = Jekyll::Spaceship::Artwork::Fonts.new(@built.site, 'fonts').fontconfig(cache)
+        expect(File.read(target)).to eq('keep')
+        expect(File.symlink?(written)).to be(false)
+        expect(File.read(written)).to include('<dir>')
+      end
+    end
+
+    it 'parses an alt template once for all pages' do
+      options = { 'artworks' => { 'card' => { 'format' => 'svg', 'alt' => '{{ title }}!' } } }
+      allow(Liquid::Template).to receive(:parse).and_call_original
+      build((1..4).to_h { |n| ["_posts/2024-01-0#{n}-p#{n}.md", post("P#{n}")] }.merge('_posts/2024-01-05-a.md' => post('A')),
+            options)
+      # checked once when the settings load, rendered from one parse
+      expect(Liquid::Template).to have_received(:parse).with('{{ title }}!', anything).at_most(2).times
+      expect(artwork('a')['card']['alt']).to eq('A!')
     end
   end
 end

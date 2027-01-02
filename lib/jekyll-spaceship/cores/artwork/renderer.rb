@@ -69,6 +69,18 @@ module Jekyll::Spaceship
         end
       end
 
+      # What an image of the format depends on besides its SVG: the
+      # converter's arguments (not the files'), and for JPEG and WebP
+      # whether magick is there to make them
+      def signature(format)
+        command = converter
+        return ['none'] if command.nil?
+
+        parts = [command.join("\0")]
+        parts << (magick ? 'magick' : 'no magick') unless format == 'png'
+        parts
+      end
+
       # [data, type] of one artwork
       def image(svg, spec, digest)
         images([[svg, spec, digest]]).first
@@ -81,24 +93,36 @@ module Jekyll::Spaceship
       end
 
       # [data, type] of the digest made before (this process, or the cache
-      # directory), else made by the block and kept
+      # directory), else made by the block and kept; an image of another
+      # type than asked for (PNG for JPEG without magick) is not kept
       def cached(digest, spec)
+        type = FORMAT_TYPES[spec['format']]
         dir = cache_dir
+        file = dir && File.join(dir, "#{digest}.#{EXTENSIONS[type]}")
         found = Renderer.memory[digest]
-        found ||= dir && [FORMAT_TYPES[spec['format']], PNG].uniq.filter_map do |type|
-          file = File.join(dir, "#{digest}.#{EXTENSIONS[type]}")
-          [File.binread(file), type] if File.file?(file)
-        end.first
+        found ||= [File.binread(file), type] if file && File.file?(file)
         found ||= yield
         return if found.nil?
+        return found unless found[1] == type
 
         @lock.synchronize { @used[digest] = found }
-        file = dir && File.join(dir, "#{digest}.#{EXTENSIONS[found[1]]}")
-        if file && !File.file?(file)
-          FileUtils.mkdir_p(dir)
-          File.binwrite(file, found[0])
-        end
+        keep(file, found[0]) if file && !File.file?(file)
         found
+      end
+
+      # Writes an image to the cache directory; failing, warns once and
+      # goes on: the image is made again next build
+      def keep(file, data)
+        FileUtils.mkdir_p(File.dirname(file))
+        File.binwrite(file, data)
+      rescue SystemCallError, IOError => e
+        @lock.synchronize do
+          next if @cache_warned
+
+          @cache_warned = true
+          @logger.warn "can't keep converted images in #{File.dirname(file)} (#{e.message}): they are converted " \
+                       'again next build'
+        end
       end
 
       # Jekyll's cache directory, unless caching is off (Jekyll 3: none)
@@ -122,7 +146,7 @@ module Jekyll::Spaceship
         Dir.mktmpdir('jekyll-spaceship-artwork') do |dir|
           input = File.join(dir, 'artwork.svg')
           output = File.join(dir, "artwork.#{direct ? EXTENSIONS[FORMAT_TYPES[format]] : 'png'}")
-          File.write(input, svg)
+          File.write(input, DataUri.expand(svg))
           values = { '{input}' => input, '{output}' => output,
                      '{width}' => spec['width'].to_s, '{height}' => spec['height'].to_s }
           args = command.map { |arg| arg.gsub(/\{(?:input|output|width|height)\}/, values) }

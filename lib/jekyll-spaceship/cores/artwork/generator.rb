@@ -39,6 +39,7 @@ module Jekyll::Spaceship
         @logo = logo
         @templates = {}
         @site_text = nil
+        @alt_templates = {}
         jobs = documents.flat_map { |doc| jobs(doc) }
         images = @renderer.images(jobs.filter_map { |job| job[:image] })
         finish(jobs, images)
@@ -48,8 +49,8 @@ module Jekyll::Spaceship
       private
 
       # The pages of the artworks' collections, `pages` being the site's
-      # HTML pages; drafts are posts when built (--drafts), future and
-      # unpublished pages and pages of a paginator are left out
+      # HTML pages, as the site reads them (drafts, future and unpublished
+      # pages as it is told to); pages of a paginator are left out
       def documents
         names = @settings['artworks'].keys.flat_map { |name| collections(name) }.uniq
         docs = @site.collections.values_at(*(names - [PAGES])).compact.flat_map(&:docs)
@@ -62,9 +63,9 @@ module Jekyll::Spaceship
       end
 
       def listed?(doc)
+        # future and unpublished pages are the site's to leave out (--future,
+        # --unpublished): those it reads get artworks
         data = doc.data
-        return false if data['published'] == false
-        return false if data['date'].is_a?(Time) && data['date'] > @site.time
         return false if doc.respond_to?(:pager) && doc.pager
         return false if data['paginate'] || (data['pagination'].is_a?(Hash) && data['pagination']['enabled'])
 
@@ -98,7 +99,8 @@ module Jekyll::Spaceship
         context = { 'title' => title, 'site' => site_text, 'page' => front_matter(data), 'collection' => label(doc),
                     'date_text' => Locale.date(data['date'], @settings['date_format'], @language),
                     'author' => author(data['author']), 'description' => description(data['description']) }
-        text = plain(Liquid::Template.parse(spec['alt']).render!(context, filters: [Jekyll::Filters], registers: { site: @site }))
+        @alt_templates[spec['alt']] ||= Liquid::Template.parse(spec['alt'], error_mode: :strict)
+        text = plain(@alt_templates[spec['alt']].render!(context, filters: [Jekyll::Filters], registers: { site: @site }))
         text || title
       rescue StandardError => e
         warn_once([:alt, spec['alt']], "artwork: alt #{spec['alt'].inspect}: #{e.message}: the title is used")
@@ -152,8 +154,9 @@ module Jekyll::Spaceship
       end
 
       def digest(name, svg, spec)
-        fonts = spec['format'] == 'svg' ? nil : @fonts.digest
-        Digest::SHA256.hexdigest([name, svg, spec['width'], spec['height'], spec['format'], fonts].join("\0"))
+        # an image also depends on the converter and its fonts
+        raster = spec['format'] == 'svg' ? [] : [@fonts.digest, *@renderer.signature(spec['format'])]
+        Digest::SHA256.hexdigest([name, svg, spec['width'], spec['height'], spec['format'], *raster].join("\0"))
       end
 
       # style, color, palette, font_family and the style's defaults
@@ -247,7 +250,7 @@ module Jekyll::Spaceship
         file = "#{Digest::SHA256.hexdigest(data)[0, 16]}.#{EXTENSIONS[type]}"
         path = File.join(@settings['output_dir'], job[:name], file)
         Artwork.files[path] = data
-        @sizes[job[:name]] << [data.bytesize, path]
+        @sizes[job[:name]] << [type == SVG ? DataUri.expanded_size(data) : data.bytesize, path]
         { 'url' => "/#{path}", 'width' => spec['width'], 'height' => spec['height'], 'alt' => job[:alt],
           'type' => type, 'seo' => spec['seo'] || nil }.compact
       end
@@ -318,23 +321,23 @@ module Jekyll::Spaceship
         text.empty? ? nil : text
       end
 
-      # The site's logo as a data URI, or nil with a warning
+      # A reference to the site's logo (DataUri.embed), or nil with a warning
       def logo
         return if @settings['logo'].nil?
 
-        uri, reason = DataUri.read(@site, @settings['logo'], max_bytes: LOGO_BYTES)
+        uri, reason = DataUri.embed(@site, @settings['logo'], max_bytes: LOGO_BYTES)
         Artwork.logger.warn "artwork: logo #{@settings['logo']} #{reason}: it is left out" if reason
         uri
       end
 
-      # The page's own image as a data URI: a file of the site only
+      # A reference to the page's own image: a file of the site only
       def background(doc)
         image = page_image(doc)
         return if image.nil?
 
-        uri, reason = DataUri.read(@site, image)
+        uri, reason = DataUri.embed(@site, image)
         if reason && !(base = @site.baseurl.to_s).empty? && image.start_with?("#{base}/")
-          uri, reason = DataUri.read(@site, image.delete_prefix(base))
+          uri, reason = DataUri.embed(@site, image.delete_prefix(base))
         end
         warn_once([:image, image], "artwork: #{Look.relative_path(doc)}: image #{image} #{reason}: not drawn") if reason
         uri
