@@ -67,9 +67,10 @@ module Jekyll::Spaceship
     # [stdout, stderr, status] of the command, given stdin_data; like
     # Open3.capture3, but a command running longer than timeout seconds is
     # killed, with the processes it started (e.g. a browser), and
-    # CommandTimeout raised.
-    def self.capture(*command, stdin_data:, timeout:)
+    # CommandTimeout raised. env: variables of the command's environment.
+    def self.capture(*command, stdin_data:, timeout:, env: nil)
       group = Gem.win_platform? ? { new_pgroup: true } : { pgroup: true }
+      command = [env, *command] if env && !env.empty?
       Open3.popen3(*command, **group) do |stdin, stdout, stderr, wait|
         out = Thread.new { stdout.read }
         err = Thread.new { stderr.read }

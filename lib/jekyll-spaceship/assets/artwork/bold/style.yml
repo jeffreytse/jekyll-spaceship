@@ -1,0 +1,10 @@
+# the page's colour in full, with large type
+palette:
+  background: '#111827'
+  foreground: '#ffffff'
+  accent: '#ffffff'
+surface: color
+title_size: 84
+line_height: 94
+# a Latin character's average width, in ems, for wrapping
+char_width: 0.6

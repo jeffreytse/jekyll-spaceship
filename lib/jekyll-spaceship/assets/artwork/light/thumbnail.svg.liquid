@@ -1,0 +1,17 @@
+{%- if initials.size == 1 -%}{%- assign size = 180 -%}{%- else -%}{%- assign size = 150 -%}{%- endif -%}
+{%- assign s = layout.min | divided_by: 400.0 -%}
+{%- assign cx = width | divided_by: 2.0 -%}
+{%- assign cy = height | divided_by: 2.0 -%}
+{%- assign fs = size | times: s | round -%}
+<svg xmlns="http://www.w3.org/2000/svg" width="{{ width }}" height="{{ height }}" viewBox="0 0 {{ width }} {{ height }}">
+  <defs>
+    <radialGradient id="blob" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="{{ seed.color }}" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="{{ seed.color }}" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="{{ width }}" height="{{ height }}" fill="{{ tint }}"/>
+  <circle cx="{{ seed.shapes[0].x | times: 160 | minus: 80 | times: s | plus: cx | round }}" cy="{{ seed.shapes[0].y | times: 160 | minus: 80 | times: s | plus: cy | round }}" r="{{ 230 | times: s | round }}" fill="url(#blob)"/>
+  <rect x="0" y="{{ 12 | times: s | round | minus: height | times: -1 }}" width="{{ width }}" height="{{ 12 | times: s | round }}" fill="{{ mark_color }}"/>
+  <text x="{{ cx | round }}" y="{{ fs | times: 0.36 | plus: cy | round }}" text-anchor="middle" font-family="{{ font_family }}" font-size="{{ fs }}" font-weight="700" letter-spacing="{{ -4 | times: s | round }}" fill="{{ text_color }}"{% if rtl %} direction="rtl"{% endif %}>{{ initials }}</text>
+</svg>

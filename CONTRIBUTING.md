@@ -72,6 +72,8 @@ bundle exec rspec --tag ~e2e                # everything except e2e
 bundle exec rspec --only-failures           # re-run what failed last time
 bundle exec rspec --seed 1234               # reproduce a random order
 UPDATE_SNAPSHOTS=1 bundle exec rspec spec/e2e   # accept new golden files
+UPDATE_ARTWORK_SNAPSHOTS=1 bundle exec rspec spec/jekyll-spaceship/cores/artwork_snapshots_spec.rb
+                                            # accept new artwork SVGs
 ```
 
 Specs run in random order. If a spec only fails with a particular seed,
@@ -79,7 +81,10 @@ it depends on state left by another spec (often class-level state in
 `Manager` or `Config`). Fix the coupling rather than the order.
 
 Golden files are reviewed like code: when you update them, check the diff
-and explain the change in your pull request.
+and explain the change in your pull request. The artwork snapshots
+(`spec/fixtures/artwork/snapshots/`) are the SVG of every built-in style
+for a fixed page: convert a changed one to PNG (`rsvg-convert file.svg -o
+file.png`) and look at it before accepting it.
 
 ### Coverage
 

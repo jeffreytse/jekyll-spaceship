@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <rect width="1200" height="630" fill="#fafaf9"/>
+  <g font-family="Inter, &#39;Helvetica Neue&#39;, Helvetica, Arial, &#39;PingFang SC&#39;, &#39;Hiragino Sans GB&#39;, &#39;Noto Sans CJK SC&#39;, &#39;Microsoft YaHei&#39;, &#39;Apple Color Emoji&#39;, &#39;Noto Color Emoji&#39;, sans-serif" fill="#1c1917">
+    <text x="100" y="93" font-size="26" font-weight="600" letter-spacing="2" fill="#6a6866">My blog</text>
+    <rect x="100" y="173" width="72" height="6" fill="#58a21a"/>
+    <text font-size="76" font-weight="800" letter-spacing="-2">
+      <tspan x="100" y="259">Building a fast</tspan>
+      <tspan x="100" y="347">static site with</tspan>
+      <tspan x="100" y="435">Jekyll</tspan>
+    </text>
+    <text x="100" y="559" font-size="26" fill="#6a6866">Mar 9, 2024</text>
+  </g>
+</svg>

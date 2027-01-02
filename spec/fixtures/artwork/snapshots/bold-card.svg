@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <rect width="1200" height="630" fill="#478415"/>
+  <polygon points="696,0 1200,0 1200,630 456,630" fill="#366510"/>
+  <polygon points="936,0 1200,0 1200,284" fill="#ffffff" fill-opacity="0.08"/>
+  <circle cx="1140" cy="594" r="250" fill="none" stroke="#ffffff" stroke-opacity="0.12" stroke-width="36"/>
+  <g font-family="Inter, &#39;Helvetica Neue&#39;, Helvetica, Arial, &#39;PingFang SC&#39;, &#39;Hiragino Sans GB&#39;, &#39;Noto Sans CJK SC&#39;, &#39;Microsoft YaHei&#39;, &#39;Apple Color Emoji&#39;, &#39;Noto Color Emoji&#39;, sans-serif" fill="#ffffff">
+    <rect x="100" y="69" width="30" height="30" fill="#ffffff"/>
+    <text x="146" y="93" font-size="30" font-weight="800">My blog</text>
+    <text font-size="84" font-weight="900" letter-spacing="-2">
+      <tspan x="100" y="253">Building a fast</tspan>
+      <tspan x="100" y="347">static site with</tspan>
+      <tspan x="100" y="441">Jekyll</tspan>
+    </text>
+    <text x="100" y="559" font-size="28" font-weight="700">Mar 9, 2024</text>
+  </g>
+</svg>

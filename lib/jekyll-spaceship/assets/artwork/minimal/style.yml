@@ -1,0 +1,10 @@
+# one flat colour and big type, nothing else
+palette:
+  background: '#fafaf9'
+  foreground: '#1c1917'
+  accent: '#57534e'
+surface: background
+title_size: 76
+line_height: 88
+# a Latin character's average width, in ems, for wrapping
+char_width: 0.6

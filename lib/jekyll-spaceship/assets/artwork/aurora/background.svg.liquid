@@ -1,0 +1,40 @@
+{%- assign cx = seed.shapes[2].x | times: width | round -%}
+{%- assign cy = seed.shapes[2].y | times: height | round -%}
+<svg xmlns="http://www.w3.org/2000/svg" width="{{ width }}" height="{{ height }}" viewBox="0 0 {{ width }} {{ height }}" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="base" x1="0" y1="0" x2="1" y2="1" gradientTransform="rotate({{ seed.angle }} 0.5 0.5)">
+      <stop offset="0" stop-color="{{ palette.background }}"/>
+      <stop offset="1" stop-color="{{ seed.dark }}"/>
+    </linearGradient>
+    {%- assign colors = "color,color2,color3" | split: "," %}
+    {%- for key in colors %}
+    <radialGradient id="blob{{ forloop.index }}" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="{{ seed[key] }}" stop-opacity="0.6"/>
+      <stop offset="0.5" stop-color="{{ seed[key] }}" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="{{ seed[key] }}" stop-opacity="0"/>
+    </radialGradient>
+    {%- endfor %}
+    <radialGradient id="vignette" cx="0.5" cy="0.5" r="0.75">
+      <stop offset="0.5" stop-color="#000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0.4"/>
+    </radialGradient>
+    <pattern id="dots" width="40" height="40" patternUnits="userSpaceOnUse">
+      <circle cx="20" cy="20" r="1.4" fill="{{ palette.foreground }}" fill-opacity="0.1"/>
+    </pattern>
+  </defs>
+  <rect width="{{ width }}" height="{{ height }}" fill="url(#base)"/>
+  {%- if image %}
+  <image width="{{ width }}" height="{{ height }}" preserveAspectRatio="xMidYMid slice" href="{{ image.href }}"/>
+  <rect width="{{ width }}" height="{{ height }}" fill="{{ surface }}" fill-opacity="{{ image.opacity }}"/>
+  {%- endif %}
+  {%- for shape in seed.shapes %}
+  <circle cx="{{ shape.x | times: width | round }}" cy="{{ shape.y | times: height | round }}" r="{{ shape.r | times: width | round }}" fill="url(#blob{{ forloop.index }})"/>
+  {%- endfor %}
+  <g fill="none" stroke="{{ palette.foreground }}" stroke-width="1.5">
+    {%- for i in (1..7) %}
+    <circle cx="{{ cx }}" cy="{{ cy }}" r="{{ i | times: 180 }}" stroke-opacity="{{ 8 | minus: i | times: 0.012 }}"/>
+    {%- endfor %}
+  </g>
+  <rect width="{{ width }}" height="{{ height }}" fill="url(#dots)"/>
+  <rect width="{{ width }}" height="{{ height }}" fill="url(#vignette)"/>
+</svg>

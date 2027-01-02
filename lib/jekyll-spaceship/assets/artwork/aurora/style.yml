@@ -1,0 +1,12 @@
+# a dark background lit by the page's colours
+palette:
+  background: '#0f172a'
+  foreground: '#f8fafc'
+  accent: '#38bdf8'
+# what the title sits on: background (palette.background) or color (the page's colour)
+surface: background
+# the title's size and line height at 1200x630, scaled to the artwork's size
+title_size: 64
+line_height: 78
+# a Latin character's average width, in ems, for wrapping
+char_width: 0.68

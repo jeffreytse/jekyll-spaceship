@@ -1,0 +1,10 @@
+# a pale background, dark text and a bar of the page's colour
+palette:
+  background: '#f8fafc'
+  foreground: '#0f172a'
+  accent: '#2563eb'
+surface: background
+title_size: 64
+line_height: 78
+# a Latin character's average width, in ems, for wrapping
+char_width: 0.6

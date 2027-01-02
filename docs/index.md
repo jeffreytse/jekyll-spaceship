@@ -62,10 +62,10 @@ features:
     link: /processors/sitemap
     linkText: Site
   - icon: 🖼️
-    title: Images
-    details: Sizes of local images, lazy loading and fetch priority, and figures with captions from image titles.
-    link: /processors/image
-    linkText: Images
+    title: Images and artwork
+    details: Sizes of local images, lazy loading and fetch priority, figures from image titles, and social cards and thumbnails made for each post.
+    link: /processors/artwork
+    linkText: Artwork
   - icon: 🏷️
     title: Code block titles
     details: "A title bar on any code block with <code>title=\"…\"</code>."

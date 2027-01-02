@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <radialGradient id="blob" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#8ce147" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#8ce147" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="630" fill="#f8fafc"/>
+  <circle cx="1090" cy="40" r="330" fill="url(#blob)"/>
+  <circle cx="1090" cy="40" r="210" fill="none" stroke="#58a21a" stroke-opacity="0.35" stroke-width="3"/>
+  <circle cx="1090" cy="40" r="130" fill="none" stroke="#58a21a" stroke-opacity="0.2" stroke-width="3"/>
+  <rect x="0" y="0" width="14" height="630" fill="#58a21a"/>
+  <g font-family="Inter, &#39;Helvetica Neue&#39;, Helvetica, Arial, &#39;PingFang SC&#39;, &#39;Hiragino Sans GB&#39;, &#39;Noto Sans CJK SC&#39;, &#39;Microsoft YaHei&#39;, &#39;Apple Color Emoji&#39;, &#39;Noto Color Emoji&#39;, sans-serif" fill="#0f172a">
+    <rect x="100" y="69" width="26" height="26" rx="13" fill="#58a21a"/>
+    <text x="140" y="93" font-size="28" font-weight="600" fill="#616674">My blog</text>
+    <text font-size="64" font-weight="700" letter-spacing="-1">
+      <tspan x="100" y="308">Building a fast static</tspan>
+      <tspan x="100" y="386">site with Jekyll</tspan>
+    </text>
+    <text x="100" y="559" font-size="28" fill="#616674">Mar 9, 2024</text>
+  </g>
+</svg>

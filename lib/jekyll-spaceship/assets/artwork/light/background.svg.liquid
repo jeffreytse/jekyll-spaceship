@@ -1,0 +1,28 @@
+{%- assign big = width | at_least: height -%}
+<svg xmlns="http://www.w3.org/2000/svg" width="{{ width }}" height="{{ height }}" viewBox="0 0 {{ width }} {{ height }}" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="base" x1="0" y1="0" x2="1" y2="1" gradientTransform="rotate({{ seed.angle }} 0.5 0.5)">
+      <stop offset="0" stop-color="{{ surface }}"/>
+      <stop offset="1" stop-color="{{ tint }}"/>
+    </linearGradient>
+    {%- assign colors = "color,color2,color3" | split: "," %}
+    {%- for key in colors %}
+    <radialGradient id="blob{{ forloop.index }}" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="{{ seed[key] }}" stop-opacity="0.3"/>
+      <stop offset="1" stop-color="{{ seed[key] }}" stop-opacity="0"/>
+    </radialGradient>
+    {%- endfor %}
+    <pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse">
+      <path d="M48 0H0V48" fill="none" stroke="{{ mark_color }}" stroke-opacity="0.07" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="{{ width }}" height="{{ height }}" fill="url(#base)"/>
+  {%- if image %}
+  <image width="{{ width }}" height="{{ height }}" preserveAspectRatio="xMidYMid slice" href="{{ image.href }}"/>
+  <rect width="{{ width }}" height="{{ height }}" fill="{{ surface }}" fill-opacity="{{ image.opacity }}"/>
+  {%- endif %}
+  {%- for shape in seed.shapes %}
+  <circle cx="{{ shape.x | times: width | round }}" cy="{{ shape.y | times: height | round }}" r="{{ shape.r | times: big | round }}" fill="url(#blob{{ forloop.index }})"/>
+  {%- endfor %}
+  <rect width="{{ width }}" height="{{ height }}" fill="url(#grid)"/>
+</svg>

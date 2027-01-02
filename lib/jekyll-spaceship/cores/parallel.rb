@@ -103,6 +103,35 @@ module Jekyll::Spaceship
       end
     end
 
+    # The block's results for the items, in their order, computed by up to
+    # `jobs` threads at once: for work waiting on other programs (image
+    # converters), which threads run side by side. An error of the block
+    # is raised once every thread is done.
+    def self.map(items, jobs)
+      jobs = [jobs.to_i, items.size].min
+      return items.map { |item| yield(item) } if jobs < 2
+
+      queue = Queue.new
+      items.each_with_index { |item, index| queue << [item, index] }
+      queue.close
+      results = Array.new(items.size)
+      errors = []
+      Array.new(jobs) do
+        Thread.new do
+          while (item, index = queue.pop)
+            begin
+              results[index] = yield(item)
+            rescue StandardError => e
+              errors << e
+            end
+          end
+        end
+      end.each(&:join)
+      raise errors.first unless errors.empty?
+
+      results
+    end
+
     # Split pages into `count` slices of about the same size, largest first.
     def self.split(items, count)
       slices = Array.new(count) { [] }

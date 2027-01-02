@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="base" x1="0" y1="0" x2="1" y2="1" gradientTransform="rotate(64 0.5 0.5)">
+      <stop offset="0" stop-color="#0f172a"/>
+      <stop offset="1" stop-color="#223513"/>
+    </linearGradient>
+    <radialGradient id="blob1" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#8ce147" stop-opacity="0.6"/>
+      <stop offset="0.5" stop-color="#8ce147" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#8ce147" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="blob2" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#2adf33" stop-opacity="0.6"/>
+      <stop offset="0.5" stop-color="#2adf33" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#2adf33" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="blob3" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#dbe265" stop-opacity="0.6"/>
+      <stop offset="0.5" stop-color="#dbe265" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#dbe265" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="vignette" cx="0.5" cy="0.5" r="0.75">
+      <stop offset="0.5" stop-color="#000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0.4"/>
+    </radialGradient>
+    <pattern id="dots" width="40" height="40" patternUnits="userSpaceOnUse">
+      <circle cx="20" cy="20" r="1.4" fill="#f8fafc" fill-opacity="0.1"/>
+    </pattern>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#base)"/>
+  <circle cx="912" cy="923" r="947" fill="url(#blob1)"/>
+  <circle cx="1438" cy="737" r="520" fill="url(#blob2)"/>
+  <circle cx="745" cy="567" r="653" fill="url(#blob3)"/>
+  <g fill="none" stroke="#f8fafc" stroke-width="1.5">
+    <circle cx="745" cy="567" r="180" stroke-opacity="0.084"/>
+    <circle cx="745" cy="567" r="360" stroke-opacity="0.072"/>
+    <circle cx="745" cy="567" r="540" stroke-opacity="0.06"/>
+    <circle cx="745" cy="567" r="720" stroke-opacity="0.048"/>
+    <circle cx="745" cy="567" r="900" stroke-opacity="0.036"/>
+    <circle cx="745" cy="567" r="1080" stroke-opacity="0.024"/>
+    <circle cx="745" cy="567" r="1260" stroke-opacity="0.012"/>
+  </g>
+  <rect width="1920" height="1080" fill="url(#dots)"/>
+  <rect width="1920" height="1080" fill="url(#vignette)"/>
+</svg>

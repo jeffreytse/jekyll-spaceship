@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400">
+  <defs>
+    <linearGradient id="fill" x1="0" y1="0" x2="1" y2="1" gradientTransform="rotate(88 0.5 0.5)">
+      <stop offset="0" stop-color="#8f47e1"/>
+      <stop offset="1" stop-color="#d92adf"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#fill)"/>
+  <circle cx="358.32" cy="-21.16" r="190" fill="#fff" fill-opacity="0.12"/>
+  <circle cx="98.56" cy="427.5" r="130" fill="#0f172a" fill-opacity="0.12"/>
+  <text x="200" y="261" text-anchor="middle" font-family="Inter, &#39;Helvetica Neue&#39;, Helvetica, Arial, &#39;PingFang SC&#39;, &#39;Hiragino Sans GB&#39;, &#39;Noto Sans CJK SC&#39;, &#39;Microsoft YaHei&#39;, &#39;Apple Color Emoji&#39;, &#39;Noto Color Emoji&#39;, sans-serif" font-size="170" font-weight="700" letter-spacing="-4" fill="#fff">使</text>
+</svg>
