@@ -1,6 +1,6 @@
 ---
 title: "Artwork"
-description: "Social cards, backgrounds and thumbnails made from templates for each post, with the card as the og:image of posts without one."
+description: "Social cards, backgrounds and thumbnails made from templates for each post, in four styles or your own, with rules and colours by page, and the card as the og:image of posts without one."
 ---
 
 # Artwork
@@ -11,7 +11,8 @@ description: "Social cards, backgrounds and thumbnails made from templates for e
 
 <Unreleased since="0.11.0">
 
-The `artwork` processor is new in this version.
+The `artwork` processor is new in this version, with its styles (`aurora`,
+`light`, `minimal`, `bold`), rules, colours, fonts and JPEG and WebP output.
 
 </Unreleased>
 
