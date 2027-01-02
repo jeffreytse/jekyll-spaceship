@@ -74,13 +74,14 @@ module Jekyll::Spaceship
       text = +''
       last = 0
       ranges.each do |from, to|
-        text << content[last...from] << mark(content[from...to])
+        text << content.byteslice(last...from) << mark(content.byteslice(from...to))
         last = to
       end
-      text << content[last..]
+      text << content.byteslice(last, content.bytesize - last)
     end
 
-    # [from, to) offsets of what kramdown doesn't read as markdown, in order
+    # [from, to) offsets of what kramdown doesn't read as markdown, in order.
+    # Offsets count bytes, as StringScanner#pos does, not characters.
     def block_ranges(content)
       @ranges = []
       @lines = StringScanner.new(content)
@@ -92,7 +93,7 @@ module Jekyll::Spaceship
         start = @lines.pos
         line = @lines.scan_until(/\n|\z/)
         body = line.sub(QUOTE, '')
-        body_start = start + line.size - body.size
+        body_start = start + line.bytesize - body.bytesize
         if fence
           @ranges << [start, @lines.pos]
           fence = nil if body.match?(/\A {0,3}#{Regexp.escape(fence[0])}{#{fence.size},}[ \t]*$/)
@@ -119,7 +120,7 @@ module Jekyll::Spaceship
       end
 
       inner = body.lstrip
-      inner_start = body_start + body.size - inner.size
+      inner_start = body_start + body.bytesize - inner.bytesize
       @list = nil if @list && @prev == :blank && indent < @list && !inner.match?(LIST_ITEM)
       if (fence = inner[FENCE]) && !(fence.start_with?('`') && inner.match?(/\A`+[^`\n]*`/))
         @ranges << [start, @lines.pos]
@@ -133,12 +134,12 @@ module Jekyll::Spaceship
 
     def read_block(inner, inner_start, indent)
       @prev =
-        if inner.start_with?('<!--') && (close = @lines.string.index('-->', inner_start + 4))
-          raw(inner_start, close + 3)
+        if inner.start_with?('<!--') && (close = comment_end(inner_start + 4))
+          raw(inner_start, close)
         elsif inner.start_with?('<') && (tag = block_tag(inner_start))
           tag
         elsif inner.match?(REFERENCE)
-          @ranges << [inner_start, inner_start + inner.chomp.size]
+          @ranges << [inner_start, inner_start + inner.chomp.bytesize]
           :block
         elsif (item = inner[LIST_ITEM]) && !inner.match?(THEMATIC_BREAK)
           @list = indent + item.size
@@ -198,7 +199,13 @@ module Jekyll::Spaceship
           depth += 1
         end
       end
-      @tags.string.size
+      @tags.string.bytesize
+    end
+
+    # Where the comment opened before from ends: after its -->
+    def comment_end(from)
+      @tags.pos = from
+      @tags.skip_until(/-->/) && @tags.pos
     end
 
     # Leaves out [from, to); what follows on the line is a paragraph

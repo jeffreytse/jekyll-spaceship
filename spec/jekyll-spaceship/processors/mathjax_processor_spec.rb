@@ -208,6 +208,12 @@ RSpec.describe Jekyll::Spaceship::MathjaxProcessor do
         expect(html).not_to include('<em>')
       end
 
+      it 'leaves raw html and references alone after characters of more than one byte' do
+        markdown = "♜ ♝ ♛ $x_1$\n\n<div>\nraw $a_b$ ♚\n</div>\n\n[ref ♞]: /a_b.jpg \"An_image\"\n\n$y_1$ ♟\n"
+        expect(process_markdown(mathjax, markdown))
+          .to eq("♜ ♝ ♛ $x\\_1$\n\n<div>\nraw $a_b$ ♚\n</div>\n\n[ref ♞]: /a_b.jpg \"An_image\"\n\n$y\\_1$ ♟\n")
+      end
+
       it 'sees math in block html when kramdown parses it (parse_block_html)' do
         processor = mathjax
         site = double(config: { 'kramdown' => { 'parse_block_html' => true } })
